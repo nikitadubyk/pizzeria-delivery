@@ -81,7 +81,8 @@ DATABASE_URL="postgresql://admin:123@localhost:5432/pizzeria_delivery"
 ```
 
 Copy the super administrator settings from `.env.example` into `.env`, replace
-the example credentials, and use a password with at least 12 characters:
+the example credentials, and use a password with at least 12 characters and at
+most 72 bytes in UTF-8:
 
 ```bash
 SUPER_ADMIN_EMAIL="admin@example.com"
@@ -92,7 +93,7 @@ SUPER_ADMIN_NAME="Super Admin"
 Apply migrations and seed the super administrator:
 
 ```bash
-npx prisma migrate deploy
+npm run db:migrate:deploy
 npm run db:seed
 ```
 
@@ -108,10 +109,15 @@ npm run dev
 npm run build
 npm run start
 npm run lint
+npm run db:migrate:deploy
 npm run db:seed
 npm run docker:compose
 npm run docker:compose:down
 ```
+
+For deployment, build with `npm run build`, then run
+`npm run db:migrate:deploy` as a separate release step against the target
+`DATABASE_URL` before starting the new build.
 
 ## Development Notes
 

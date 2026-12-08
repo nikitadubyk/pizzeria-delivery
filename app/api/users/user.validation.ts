@@ -1,5 +1,4 @@
 import {
-  MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   RESTAURANT_USER_ROLES,
   USER_EMAIL_MAX_LENGTH,
@@ -9,6 +8,7 @@ import {
   USER_PHONE_PATTERN,
 } from "@/api-contracts";
 import { createSearchPaginationSchema } from "@/app/api/common/list-query";
+import { passwordByteLengthTest } from "@/lib/validation/password";
 import * as yup from "yup";
 
 const nameSchema = yup
@@ -26,10 +26,7 @@ const passwordSchema = yup
     MIN_PASSWORD_LENGTH,
     `Пароль должен содержать не менее ${MIN_PASSWORD_LENGTH} символов`
   )
-  .max(
-    MAX_PASSWORD_LENGTH,
-    `Пароль не должен превышать ${MAX_PASSWORD_LENGTH} символов`
-  )
+  .test(passwordByteLengthTest)
   .required("Пароль обязателен");
 
 export const superAdminLoginRequestSchema = yup.object({

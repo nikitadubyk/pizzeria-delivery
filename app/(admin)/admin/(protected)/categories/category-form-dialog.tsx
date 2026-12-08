@@ -4,11 +4,15 @@ import { IconCategoryPlus, IconEdit } from "@tabler/icons-react";
 import { Formik, type FormikHelpers } from "formik";
 
 import { Button, Dialog, InputField, ToggleField } from "@/components/ui";
-import { showSuccessNotification } from "@/components/ui/notification";
+import {
+  showErrorNotification,
+  showSuccessNotification,
+} from "@/components/ui/notification";
 import {
   useCreateCategoryMutation,
   useUpdateCategoryMutation,
 } from "@/store/api/categories.api";
+import { getApiErrorMessage } from "@/store/api/error";
 
 import {
   categoryFormValidationSchema,
@@ -51,8 +55,10 @@ export function CategoryFormDialog({
 
       resetForm();
       onClose();
-    } catch {
-      // Axios interceptor displays the API error notification.
+    } catch (error) {
+      showErrorNotification({
+        message: getApiErrorMessage(error, "Не удалось сохранить категорию"),
+      });
     }
   };
 

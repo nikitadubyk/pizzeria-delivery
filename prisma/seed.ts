@@ -1,9 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import bcrypt from "bcryptjs";
 
 import { PrismaClient } from "../app/generated/prisma/client";
-
-const BCRYPT_ROUNDS = 12;
+import { hashPassword } from "../lib/auth/crypto";
 
 function requireEnv(
   name: "DATABASE_URL" | "SUPER_ADMIN_EMAIL" | "SUPER_ADMIN_PASSWORD"
@@ -26,7 +24,7 @@ const adapter = new PrismaPg({ connectionString: databaseUrl });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const passwordHash = await hashPassword(password);
   const existingSuperAdmin = await prisma.user.findFirst({
     where: {
       role: "SUPER_ADMIN",

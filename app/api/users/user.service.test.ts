@@ -98,6 +98,13 @@ describe("UserService", () => {
     assert.equal(await service.verifyPassword("wrong-password", hash), false);
   });
 
+  it("rejects an oversized UTF-8 password before hashing", async () => {
+    const service = new UserService(emptyRepository, tokenService);
+    await assert.rejects(service.hashPassword("я".repeat(37)), {
+      status: HttpStatus.BAD_REQUEST,
+    });
+  });
+
   it("logs in a super admin and returns a token pair", async () => {
     const passwordService = new UserService(emptyRepository, tokenService);
     const password = await passwordService.hashPassword("strong-password");

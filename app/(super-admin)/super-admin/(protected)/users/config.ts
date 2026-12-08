@@ -1,7 +1,6 @@
 import * as yup from "yup";
 
 import {
-  MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   RESTAURANT_USER_ROLES,
   USER_EMAIL_MAX_LENGTH,
@@ -11,6 +10,7 @@ import {
   type RestaurantUserDto,
   type RestaurantUserRole,
 } from "@/api-contracts";
+import { passwordByteLengthTest } from "@/lib/validation/password";
 
 import type { UserFormValues } from "./types";
 
@@ -51,10 +51,7 @@ export const getUserFormValidationSchema = (
       .ensure(),
     password: yup
       .string()
-      .max(
-        MAX_PASSWORD_LENGTH,
-        `Пароль не должен превышать ${MAX_PASSWORD_LENGTH} символов`
-      )
+      .test(passwordByteLengthTest)
       .test(
         "password-required-or-long-enough",
         `Пароль должен содержать не менее ${MIN_PASSWORD_LENGTH} символов`,

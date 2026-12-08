@@ -3,8 +3,12 @@
 import { IconUserCheck, IconUserOff } from "@tabler/icons-react";
 
 import { Button, Dialog } from "@/components/ui";
-import { showSuccessNotification } from "@/components/ui/notification";
+import {
+  showErrorNotification,
+  showSuccessNotification,
+} from "@/components/ui/notification";
 import { useUpdateEmployeeStatusMutation } from "@/store/api/employees.api";
+import { getApiErrorMessage } from "@/store/api/error";
 
 import type { EmployeeStatusDialogProps } from "./types";
 
@@ -31,8 +35,13 @@ export function EmployeeStatusDialog({
           : "Сотрудник отключён",
       });
       onClose();
-    } catch {
-      // Axios interceptor displays the API error notification.
+    } catch (error) {
+      showErrorNotification({
+        message: getApiErrorMessage(
+          error,
+          "Не удалось изменить статус сотрудника"
+        ),
+      });
     }
   };
 

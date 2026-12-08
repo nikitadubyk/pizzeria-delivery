@@ -2,6 +2,7 @@
 
 import { IconEdit, IconUserPlus } from "@tabler/icons-react";
 import { Formik, type FormikHelpers } from "formik";
+import { useState } from "react";
 
 import { MIN_PASSWORD_LENGTH } from "@/api-contracts";
 import {
@@ -11,13 +12,17 @@ import {
   PasswordField,
   PhoneInputField,
 } from "@/components/ui";
-import { showSuccessNotification } from "@/components/ui/notification";
+import {
+  showErrorNotification,
+  showSuccessNotification,
+} from "@/components/ui/notification";
 import { Details } from "@/components/details";
 import {
   useCreateEmployeeMutation,
   useGetEmployeeQuery,
   useUpdateEmployeeMutation,
 } from "@/store/api/employees.api";
+import { getApiErrorMessage } from "@/store/api/error";
 
 import {
   getEmployeeFormInitialValues,
@@ -41,11 +46,33 @@ export function EmployeeFormDialog({
     { skip: !employeeId }
   );
   const employee = query.currentData;
+  const [formSession, setFormSession] = useState({
+    opened,
+    employeeId,
+    employee,
+  });
+
+  // Capture the first result for each opening, even when it arrives after the dialog opens.
+  if (
+    formSession.opened !== opened ||
+    formSession.employeeId !== employeeId ||
+    (opened && !formSession.employee && employee)
+  ) {
+    setFormSession({
+      opened,
+      employeeId,
+      employee: opened ? employee : formSession.employee,
+    });
+  }
+
+  const hasData = !isEditing || employee !== undefined;
 
   const handleSubmit = async (
     values: EmployeeFormValues,
     { resetForm }: FormikHelpers<EmployeeFormValues>
   ) => {
+    if (!hasData) return;
+
     const profile = {
       name: values.name.trim(),
       phone: values.phone,
@@ -70,25 +97,22 @@ export function EmployeeFormDialog({
 
       resetForm();
       onClose();
-    } catch {
-      // Axios interceptor displays the API error notification.
+    } catch (error) {
+      showErrorNotification({
+        message: getApiErrorMessage(error, "Не удалось сохранить сотрудника"),
+      });
     }
   };
 
   return (
     <Formik
       enableReinitialize
-      initialValues={getEmployeeFormInitialValues(employee ?? null)}
+      initialValues={getEmployeeFormInitialValues(formSession.employee ?? null)}
       onSubmit={handleSubmit}
       validationSchema={getEmployeeFormValidationSchema(isEditing)}
     >
       {({ dirty, handleSubmit, isSubmitting, resetForm }) => {
-        const pending =
-          isSubmitting ||
-          isCreating ||
-          isUpdating ||
-          query.isLoading ||
-          query.isFetching;
+        const pending = isSubmitting || isCreating || isUpdating;
         const handleClose = () => {
           if (pending) return;
           resetForm();
@@ -108,7 +132,7 @@ export function EmployeeFormDialog({
                   Отменить
                 </Button>
                 <Button
-                  disabled={!dirty || pending}
+                  disabled={!hasData || !dirty || pending}
                   loading={pending}
                   type="submit"
                 >
@@ -136,9 +160,10 @@ export function EmployeeFormDialog({
             <Details
               className={isEditing ? "min-h-48" : undefined}
               errorMessage="Не удалось загрузить сотрудника"
-              query={query}
+              hasData={hasData}
+              query={{ ...query, isLoading: !hasData && query.isFetching }}
             >
-              {!isEditing || employee ? (
+              {hasData ? (
                 <div className="gap-md grid">
                   <InputField
                     autoComplete="name"

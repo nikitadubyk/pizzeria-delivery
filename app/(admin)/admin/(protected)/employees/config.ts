@@ -1,13 +1,13 @@
 import * as yup from "yup";
 
 import {
-  MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
   USER_PHONE_PATTERN,
   type EmployeeDto,
 } from "@/api-contracts";
+import { passwordByteLengthTest } from "@/lib/validation/password";
 
 import type { EmployeeFormValues } from "./types";
 
@@ -39,10 +39,7 @@ export const getEmployeeFormValidationSchema = (
       .ensure(),
     password: yup
       .string()
-      .max(
-        MAX_PASSWORD_LENGTH,
-        `Пароль не должен превышать ${MAX_PASSWORD_LENGTH} символов`
-      )
+      .test(passwordByteLengthTest)
       .test(
         "password-required-on-create",
         `Пароль должен содержать не менее ${MIN_PASSWORD_LENGTH} символов`,

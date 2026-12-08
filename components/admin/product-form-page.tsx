@@ -31,6 +31,7 @@ import { useProductImageSave } from "@/hooks/use-product-image-save";
 import { formatKopecks } from "@/lib/price";
 import { useGetAddonOptionsQuery } from "@/store/api/addons.api";
 import { useGetCategoryOptionsQuery } from "@/store/api/categories.api";
+import { getApiErrorMessage } from "@/store/api/error";
 import {
   useCreateProductMutation,
   useGetProductQuery,
@@ -56,31 +57,33 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
   const { isSavingImage, saveProductImage, uploadProgress, uploadStage } =
     useProductImageSave();
   const {
-    data: product,
+    currentData: product,
     isError: isProductError,
     isFetching: isProductFetching,
-    isLoading: isProductLoading,
     refetch: refetchProduct,
   } = useGetProductQuery(
     { productId: productId ?? "" },
     { skip: productId === undefined }
   );
   const {
-    data: categoriesData,
+    currentData: categoriesData,
     isError: isCategoriesError,
     isFetching: isCategoriesFetching,
-    isLoading: isCategoriesLoading,
     refetch: refetchCategories,
   } = useGetCategoryOptionsQuery();
   const {
-    data: addonsData,
+    currentData: addonsData,
     isError: isAddonsError,
     isFetching: isAddonsFetching,
-    isLoading: isAddonsLoading,
     refetch: refetchAddons,
   } = useGetAddonOptionsQuery();
   const categories = categoriesData ?? [];
   const addons = addonsData ?? [];
+  const hasCategories = categories.length > 0;
+  const hasData =
+    categoriesData !== undefined &&
+    addonsData !== undefined &&
+    (!isEditing || product !== undefined);
   const categoryOptions = categories.map((category) => ({
     label: category.name,
     value: category.id,
@@ -91,8 +94,6 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
     }`,
     value: addon.id,
   }));
-  const isLoading =
-    isCategoriesLoading || isAddonsLoading || (isEditing && isProductLoading);
   const isFetching =
     isCategoriesFetching ||
     isAddonsFetching ||
@@ -105,6 +106,8 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
     values: ProductFormValues,
     helpers: FormikHelpers<ProductFormValues>
   ) => {
+    if (!hasData || !hasCategories) return;
+
     let savedProduct: ProductDto | null = null;
     const data = getProductRequestData(values);
 
@@ -126,8 +129,10 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
       helpers.resetForm();
       router.push(ROUTES.ADMIN.MENU);
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Не удалось сохранить продукт";
+      const errorMessage = getApiErrorMessage(
+        error,
+        error instanceof Error ? error.message : "Не удалось сохранить продукт"
+      );
 
       showErrorNotification({
         message:
@@ -175,23 +180,13 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
       <Details
         className="min-h-96 md:min-h-[32rem]"
         errorMessage="Не удалось загрузить данные формы"
-        query={{ isError, isFetching, isLoading }}
+        hasData={hasData}
+        query={{ isError, isFetching, isLoading: !hasData && isFetching }}
         onRetry={retry}
       >
-        {categories.length === 0 ? (
-          <EmptyState
-            action={
-              <Button component={Link} href={ROUTES.ADMIN.CATEGORIES}>
-                Создать категорию
-              </Button>
-            }
-            icon={<IconPizza size={32} />}
-            title="Сначала добавьте категорию"
-            description="Каждый продукт должен относиться к категории меню."
-          />
-        ) : (
+        {hasData ? (
           <Formik
-            enableReinitialize
+            key={productId ?? "new"}
             initialValues={getProductFormInitialValues(
               product ?? null,
               categories[0]?.id
@@ -201,6 +196,21 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
           >
             {({ dirty, isSubmitting, setFieldValue, values }) => {
               const pending = isSubmitting || isSaving;
+
+              if (!hasCategories && !dirty) {
+                return (
+                  <EmptyState
+                    action={
+                      <Button component={Link} href={ROUTES.ADMIN.CATEGORIES}>
+                        Создать категорию
+                      </Button>
+                    }
+                    icon={<IconPizza size={32} />}
+                    title="Сначала добавьте категорию"
+                    description="Каждый продукт должен относиться к категории меню."
+                  />
+                );
+              }
 
               return (
                 <Form
@@ -219,7 +229,12 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                       <SelectField
                         allowDeselect={false}
                         data={categoryOptions}
-                        disabled={pending}
+                        description={
+                          hasCategories
+                            ? undefined
+                            : "Добавьте категорию, чтобы сохранить продукт"
+                        }
+                        disabled={pending || !hasCategories}
                         searchable
                         label="Категория"
                         name="categoryId"
@@ -323,7 +338,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                       Отменить
                     </Button>
                     <Button
-                      disabled={!dirty || pending}
+                      disabled={!dirty || pending || !hasCategories}
                       leftSection={
                         <IconDeviceFloppy aria-hidden="true" size={18} />
                       }
@@ -337,7 +352,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
               );
             }}
           </Formik>
-        )}
+        ) : null}
       </Details>
     </section>
   );

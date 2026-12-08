@@ -9,6 +9,7 @@ import { Button, EmptyState } from "./ui";
 export type DetailsProps = {
   children?: ReactNode;
   className?: string;
+  hasData?: boolean;
   query?: {
     isLoading?: boolean;
     isFetching?: boolean;
@@ -23,6 +24,7 @@ export type DetailsProps = {
 export function Details({
   children,
   className,
+  hasData = false,
   query,
   errorMessage = "Не удалось загрузить данные",
   onRetry,
@@ -36,13 +38,36 @@ export function Details({
   } = query ?? {};
   const retry = onRetry ?? refetch;
   const pending = isLoading || (isError && isFetching);
+  const retryButton = retry && (
+    <Button
+      type="button"
+      leftSection={<IconRefresh aria-hidden="true" size={18} />}
+      onClick={() => {
+        retry();
+      }}
+    >
+      Повторить
+    </Button>
+  );
 
   return (
     <div
       className={cn("relative min-h-40 min-w-0", className)}
-      aria-busy={isLoading || isFetching}
+      aria-busy={!hasData && (isLoading || isFetching)}
     >
-      {pending ? (
+      {hasData ? (
+        <>
+          {isError && !isFetching ? (
+            <div className="gap-sm bg-warning-soft p-sm mb-3 flex flex-wrap items-center justify-between rounded-lg">
+              <span className="text-warning-active text-sm" role="alert">
+                Не удалось обновить данные. Показаны ранее загруженные данные.
+              </span>
+              {retryButton}
+            </div>
+          ) : null}
+          {children}
+        </>
+      ) : pending ? (
         <Loader className="absolute inset-0 min-h-0" label={loadingLabel} />
       ) : isError ? (
         <div
@@ -52,19 +77,7 @@ export function Details({
           <EmptyState
             title={errorMessage}
             description="Проверьте соединение и попробуйте ещё раз."
-            action={
-              retry && (
-                <Button
-                  type="button"
-                  leftSection={<IconRefresh aria-hidden="true" size={18} />}
-                  onClick={() => {
-                    retry();
-                  }}
-                >
-                  Повторить
-                </Button>
-              )
-            }
+            action={retryButton}
           />
         </div>
       ) : (

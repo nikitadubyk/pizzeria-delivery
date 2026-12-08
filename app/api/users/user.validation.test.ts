@@ -79,6 +79,25 @@ describe("user request validation", () => {
     assert.equal(result.role, "OWNER");
   });
 
+  it("accepts 72 UTF-8 bytes and rejects longer passwords on creation and reset", async () => {
+    const password = "я".repeat(36);
+    const profile = { name: "Анна Иванова", phone: "+79991234567" };
+    const forms = [
+      [createRestaurantUserRequestSchema, { ...profile, restaurantId: "restaurant-id", role: "OWNER" }],
+      [createEmployeeRequestSchema, profile],
+      [updateRestaurantUserRequestSchema, {}],
+    ] as const;
+
+    for (const [schema, input] of forms) {
+      const result = await schema.validate({ ...input, password });
+      assert.equal(result.password, password);
+      await assert.rejects(
+        schema.validate({ ...input, password: `${password}a` }),
+        /72 байта в UTF-8/
+      );
+    }
+  });
+
   it("normalizes blank optional email values to null", async () => {
     for (const email of ["", "   ", null]) {
       const result = await createRestaurantUserRequestSchema.validate({

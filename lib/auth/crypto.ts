@@ -5,9 +5,17 @@ import {
   TokenSecret,
   TOKEN_SECRET_MIN_LENGTH,
 } from "@/app/api/users/config";
+import {
+  isPasswordWithinByteLimit,
+  PASSWORD_BYTE_LIMIT_MESSAGE,
+} from "@/lib/validation/password";
 
-export const hashPassword = (password: string): Promise<string> =>
-  bcrypt.hash(password, BCRYPT_ROUNDS);
+export const hashPassword = async (password: string): Promise<string> => {
+  if (!isPasswordWithinByteLimit(password)) {
+    throw new ApiError(PASSWORD_BYTE_LIMIT_MESSAGE, HttpStatus.BAD_REQUEST);
+  }
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
+};
 
 export const verifyPassword = (
   password: string,
