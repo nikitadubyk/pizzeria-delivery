@@ -48,6 +48,7 @@ describe("restaurant RTK Query session", () => {
           restaurantAuthApi.endpoints.loginRestaurant.initiate({
             login: "owner@example.com",
             password: "password",
+            slug: "pizza-a",
           })
         )
         .unwrap();
@@ -56,6 +57,7 @@ describe("restaurant RTK Query session", () => {
         .dispatch(restaurantAuthApi.endpoints.getRestaurantMe.initiate())
         .unwrap();
       assert.equal(calls[0].headers.get("Authorization"), undefined);
+      assert.deepEqual(calls[0].params, { slug: "pizza-a" });
       assert.equal(
         calls[1].headers.get("Authorization"),
         "Bearer restaurant-token"
@@ -162,6 +164,7 @@ describe("restaurant RTK Query session", () => {
       restaurantAuthApi.endpoints.loginRestaurant.initiate({
         login: "owner@example.com",
         password: "password",
+        slug: "pizza-a",
       })
     );
     await requestStarted;

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RestaurantAuthGuard } from "../auth-guard";
+import { RestaurantAuthGuard } from "@/components/admin/restaurant-auth-guard";
 
 export default function RestaurantLoginLayout({
   children,

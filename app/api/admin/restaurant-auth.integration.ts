@@ -10,6 +10,8 @@ async function main(): Promise<void> {
   const password = `test-${suffix}`;
   const passwordHash = await hashPassword(password);
   const phoneBase = randomInt(1000000000, 9000000000);
+  const slug = (point: string) => `test-${point}-${suffix}`;
+  const adminPath = (point: string) => `/r/${slug(point)}/admin`;
   const request = (path: string, token?: string) =>
     fetch(`${base}${path}`, {
       redirect: "manual",
@@ -20,7 +22,7 @@ async function main(): Promise<void> {
       const restaurant = await systemDb.restaurant.create({
         data: {
           name: `Integration ${point} ${suffix}`,
-          slug: `test-${point}-${suffix}`,
+          slug: slug(point),
         },
       });
       ids.push(restaurant.id);
@@ -45,19 +47,25 @@ async function main(): Promise<void> {
         password: passwordHash,
       },
     });
-    const login = async (
+    const loginRequest = (
       point: string,
       login = `${point}-${suffix}@example.com`
-    ) => {
-      const response = await fetch(`${base}/api/admin/login`, {
+    ) =>
+      fetch(`${base}/api/admin/login?slug=${slug(point)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ login, password, restaurantId: ids[1] }),
       });
+    const login = async (point: string, login?: string) => {
+      const response = await loginRequest(point, login);
       assert.equal(response.status, 200);
       assert.equal(response.headers.get("set-cookie"), null);
       return (await response.json()).accessToken as string;
     };
+    assert.equal(
+      (await loginRequest("b", `a-${suffix}@example.com`)).status,
+      401
+    );
     const ownerToken = await login("a");
     const otherToken = await login("b");
     const employeeToken = await login("a", employee.email!);
@@ -84,7 +92,7 @@ async function main(): Promise<void> {
         body: JSON.stringify({ isAvailable }),
       });
     const isOnStorefront = async () => {
-      const response = await request(`/r/test-a-${suffix}`);
+      const response = await request(`/r/${slug("a")}`);
       assert.equal(response.status, 200);
       return (await response.text()).includes(`id="product-${product.id}"`);
     };
@@ -136,18 +144,17 @@ async function main(): Promise<void> {
       headers: { cookie: `pizzeria_restaurant_session=${ownerToken}` },
     });
     assert.equal(oldCookie.status, 401);
-    const invalid = await fetch(`${base}/api/admin/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ login: "invalid", password }),
-    });
+    const invalid = await loginRequest("a", "invalid");
     assert.equal(invalid.status, 400);
-    const loginPage = await request("/admin/login");
+    const loginPage = await request(`${adminPath("a")}/login`);
     assert.equal(loginPage.status, 200);
     assert(!(await loginPage.text()).includes('name="slug"'));
-    for (const [token, id] of [
-      [ownerToken, ids[0]],
-      [otherToken, ids[1]],
+    assert.equal((await request("/admin")).status, 404);
+    assert.equal((await request("/admin/login")).status, 404);
+    assert.equal((await request(`${adminPath("missing")}/login`)).status, 404);
+    for (const [token, id, point] of [
+      [ownerToken, ids[0], "a"],
+      [otherToken, ids[1], "b"],
     ]) {
       const me = await request("/api/admin/me", token);
       assert.equal(me.status, 200);
@@ -157,9 +164,12 @@ async function main(): Promise<void> {
         token
       );
       assert.equal((await injected.json()).restaurant.id, id);
-      assert.equal((await request("/admin", token)).status, 200);
+      assert.equal((await request(adminPath(point), token)).status, 200);
     }
-    assert.equal((await request("/admin", employeeToken)).status, 200);
+    assert.equal(
+      (await request(`${adminPath("a")}/menu`, employeeToken)).status,
+      200
+    );
     assert.equal(
       (await request("/api/super-admin/me", employeeToken)).status,
       401

@@ -12,7 +12,7 @@ import {
   showErrorNotification,
   showSuccessNotification,
 } from "@/components/ui/notification";
-import { ROUTES } from "@/config/routes";
+import { useRestaurantAdmin } from "@/components/admin/restaurant-auth-guard";
 import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
 import { formatDateTime } from "@/lib/date";
 import {
@@ -26,6 +26,7 @@ import type { ProductDetailsPageProps } from "./types";
 
 export function ProductDetailsPage({ productId }: ProductDetailsPageProps) {
   const router = useRouter();
+  const { routes } = useRestaurantAdmin();
   const [deleteDialogOpened, setDeleteDialogOpened] = useState(false);
   const [deleteProduct, { isLoading: isDeleting }] = useDeleteProductMutation();
   const { data: product, ...queryProps } = useGetProductQuery({ productId });
@@ -37,7 +38,7 @@ export function ProductDetailsPage({ productId }: ProductDetailsPageProps) {
       await deleteProduct({ productId: product.id }).unwrap();
       showSuccessNotification({ message: "Продукт удалён" });
       setDeleteDialogOpened(false);
-      router.replace(ROUTES.ADMIN.MENU);
+      router.replace(routes.MENU);
     } catch {
       showErrorNotification({ message: "Не удалось удалить продукт" });
     }
@@ -65,7 +66,7 @@ export function ProductDetailsPage({ productId }: ProductDetailsPageProps) {
         <div className="gap-sm flex w-full flex-wrap sm:w-auto">
           <Button
             component={Link}
-            href={ROUTES.ADMIN.MENU}
+            href={routes.MENU}
             leftSection={<IconArrowLeft aria-hidden="true" size={18} />}
             variant="secondary"
           >
@@ -75,7 +76,7 @@ export function ProductDetailsPage({ productId }: ProductDetailsPageProps) {
             <RestaurantPermissionGate permission={P.MENU_MANAGE}>
               <Button
                 component={Link}
-                href={ROUTES.ADMIN.menuEditProduct(product.id)}
+                href={routes.menuEditProduct(product.id)}
                 leftSection={<IconEdit aria-hidden="true" size={18} />}
                 variant="secondary"
               >

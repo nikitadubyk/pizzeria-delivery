@@ -24,7 +24,7 @@ import {
   showErrorNotification,
   showSuccessNotification,
 } from "@/components/ui/notification";
-import { ROUTES } from "@/config/routes";
+import { useRestaurantAdmin } from "@/components/admin/restaurant-auth-guard";
 import { useRestaurantPermission } from "@/hooks/use-restaurant-permission";
 import { useSearchPagination } from "@/hooks/use-search-pagination";
 import { useSearchQueryValue } from "@/hooks/use-search-query-value";
@@ -44,6 +44,7 @@ const PRODUCTS_PER_PAGE = 20;
 
 export function ProductList() {
   const router = useRouter();
+  const { routes } = useRestaurantAdmin();
   const search = useSearchQueryValue();
   const [page, setPage] = useSearchPagination(search);
   const [productToDelete, setProductToDelete] = useState<ProductDto | null>(
@@ -213,7 +214,7 @@ export function ProductList() {
                   aria-label={`Изменить ${product.name}`}
                   className="w-full whitespace-nowrap md:!size-8 md:!min-w-8 md:!p-0 2xl:!h-8 2xl:!w-auto 2xl:!px-3"
                   component={Link}
-                  href={ROUTES.ADMIN.menuEditProduct(product.id)}
+                  href={routes.menuEditProduct(product.id)}
                   size="xs"
                   variant="ghost"
                 >
@@ -259,7 +260,7 @@ export function ProductList() {
               <Button
                 className="w-full md:w-auto"
                 component={Link}
-                href={ROUTES.ADMIN.MENU_CREATE_PRODUCT}
+                href={routes.MENU_CREATE_PRODUCT}
                 leftSection={<IconPlus aria-hidden="true" size={18} />}
               >
                 Новый продукт
@@ -298,7 +299,7 @@ export function ProductList() {
                   }
                   minWidth={canManage ? 1000 : 900}
                   onRowClick={(product) =>
-                    router.push(ROUTES.ADMIN.menuProduct(product.id))
+                    router.push(routes.menuProduct(product.id))
                   }
                   pagination={{
                     ariaLabel: "Страницы списка продуктов",

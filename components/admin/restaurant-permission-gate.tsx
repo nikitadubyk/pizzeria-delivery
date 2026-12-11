@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Typography } from "@/components/ui";
-import { ROUTES } from "@/config/routes";
+import { useRestaurantAdmin } from "./restaurant-auth-guard";
 import { useRestaurantPermission } from "@/hooks/use-restaurant-permission";
 import type { RestaurantPermission } from "@/lib/auth/restaurant-permissions";
 
@@ -25,6 +25,7 @@ export function RestaurantPermissionPage({
   permission,
   children,
 }: Omit<RestaurantPermissionGateProps, "fallback">) {
+  const { routes } = useRestaurantAdmin();
   return (
     <RestaurantPermissionGate
       permission={permission}
@@ -36,7 +37,7 @@ export function RestaurantPermissionPage({
           </Typography>
           <Link
             className="text-primary focus-visible:outline-primary underline focus-visible:outline focus-visible:outline-2"
-            href={ROUTES.ADMIN.ROOT}
+            href={routes.ROOT}
           >
             На главную админки
           </Link>

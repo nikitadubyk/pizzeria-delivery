@@ -7,7 +7,7 @@ import { useAppStore } from "@/store/hooks";
 import { Alert } from "@mantine/core";
 import { MAX_PASSWORD_LENGTH, USER_EMAIL_MAX_LENGTH } from "@/api-contracts";
 import { Button, InputField, PasswordField, Typography } from "@/components/ui";
-import { ROUTES } from "@/config/routes";
+import { useRestaurantAdmin } from "@/components/admin/restaurant-auth-guard";
 import { getApiErrorMessage } from "@/store/api/error";
 import {
   restaurantAuthApi,
@@ -23,6 +23,7 @@ import {
 export function RestaurantLoginForm() {
   const router = useRouter();
   const store = useAppStore();
+  const { restaurant, routes } = useRestaurantAdmin();
   const [loginRestaurant, { isLoading }] = useLoginRestaurantMutation();
   const activeRequest = useRef<ReturnType<typeof loginRestaurant> | null>(null);
 
@@ -38,7 +39,7 @@ export function RestaurantLoginForm() {
     <main className="p-md sm:p-xl grid min-h-dvh place-items-center">
       <section className="border-border bg-background p-lg sm:p-xl w-full max-w-[440px] rounded-2xl border shadow-xl">
         <div className="mb-xl gap-sm grid">
-          <Typography variant="h2">Вход в ресторан</Typography>
+          <Typography variant="h1">Вход в «{restaurant.name}»</Typography>
           <Typography muted>Для владельцев и сотрудников пиццерии</Typography>
         </div>
         <Formik
@@ -50,6 +51,7 @@ export function RestaurantLoginForm() {
             const request = loginRestaurant({
               ...values,
               login: values.login.trim(),
+              slug: restaurant.slug,
             });
             activeRequest.current = request;
             try {
@@ -62,7 +64,7 @@ export function RestaurantLoginForm() {
               saveRestaurantToken(accessToken);
               store.dispatch(restaurantAuthApi.util.resetApiState());
               store.dispatch(setRestaurantToken(accessToken));
-              router.replace(ROUTES.ADMIN.ROOT);
+              router.replace(routes.ROOT);
             } catch (error) {
               if (
                 activeRequest.current !== request ||

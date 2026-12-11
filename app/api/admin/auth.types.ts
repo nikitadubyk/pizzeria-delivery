@@ -1,6 +1,6 @@
 import type { Restaurant, User } from '@/app/generated/prisma/client';
 
-type RestaurantAuthIdentity = Pick<Restaurant, 'id' | 'name' | 'status'>;
+type RestaurantAuthIdentity = Pick<Restaurant, 'id' | 'name' | 'slug' | 'status'>;
 
 export type RestaurantAuthUser = User & {
   restaurant: RestaurantAuthIdentity | null;

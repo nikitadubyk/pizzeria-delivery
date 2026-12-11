@@ -60,12 +60,13 @@ export class RestaurantAuthService {
     })
   ) {}
 
-  async login(input: RestaurantLoginInput): Promise<string> {
+  async login(slug: string, input: RestaurantLoginInput): Promise<string> {
     const candidates = await this.repository.findCandidates(input.login);
     const user = candidates.length === 1 ? candidates[0] : null;
     if (
       !user?.restaurantId ||
-      !(await verifyPassword(input.password, user.password))
+      !(await verifyPassword(input.password, user.password)) ||
+      user.restaurant?.slug !== slug
     ) {
       throw new ApiError(
         'Неверный email, телефон или пароль',

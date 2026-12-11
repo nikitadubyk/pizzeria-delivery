@@ -1,17 +1,22 @@
+export function restaurantAdminRoutes(slug: string) {
+  const root = `/r/${encodeURIComponent(slug)}/admin`;
+
+  return {
+    ROOT: root,
+    LOGIN: `${root}/login`,
+    CATEGORIES: `${root}/categories`,
+    ADDONS: `${root}/addons`,
+    MENU: `${root}/menu`,
+    MENU_CREATE_PRODUCT: `${root}/menu/new`,
+    menuProduct: (productId: string) => `${root}/menu/${productId}`,
+    menuEditProduct: (productId: string) => `${root}/menu/${productId}/edit`,
+    ORDERS: `${root}/orders`,
+    SETTINGS: `${root}/settings`,
+    EMPLOYEES: `${root}/employees`,
+  } as const;
+}
+
 export const ROUTES = {
-  ADMIN: {
-    ROOT: "/admin",
-    LOGIN: "/admin/login",
-    CATEGORIES: "/admin/categories",
-    ADDONS: "/admin/addons",
-    MENU: "/admin/menu",
-    MENU_CREATE_PRODUCT: "/admin/menu/new",
-    menuProduct: (productId: string) => `/admin/menu/${productId}`,
-    menuEditProduct: (productId: string) => `/admin/menu/${productId}/edit`,
-    ORDERS: "/admin/orders",
-    SETTINGS: "/admin/settings",
-    EMPLOYEES: "/admin/employees",
-  },
   SUPER_ADMIN: {
     LOGIN: "/super-admin/login",
     RESTAURANTS: "/super-admin/restaurants",

@@ -1,7 +1,7 @@
 "use client";
 
 import { Typography } from "@/components/ui";
-import { useRestaurantIdentity } from "../auth-guard";
+import { useRestaurantIdentity } from "@/components/admin/restaurant-auth-guard";
 
 export default function RestaurantAdminPage() {
   const user = useRestaurantIdentity();

@@ -7,7 +7,7 @@ import { DELIVERY_PRICE_MAX } from "@/api-contracts";
 import {
   getRestaurantSettingsRequest,
   restaurantSettingsFormValidationSchema,
-} from "@/app/(admin)/admin/(protected)/settings/config";
+} from "@/app/r/[slug]/admin/(protected)/settings/config";
 
 import { updateRestaurantSettingsRequestSchema } from "./restaurant-settings.validation";
 

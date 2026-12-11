@@ -21,65 +21,65 @@ import {
   RESTAURANT_PERMISSION as P,
   type RestaurantPermission,
 } from "@/lib/auth/restaurant-permissions";
-import { ROUTES } from "@/config/routes";
-import { useRestaurantIdentity } from "@/app/(admin)/admin/auth-guard";
-
-const menuItems: (AdminMenuItem & { permission: RestaurantPermission })[] = [
-  {
-    href: ROUTES.ADMIN.ROOT,
-    permission: P.ADMIN_ACCESS,
-    icon: IconHome,
-    label: "Главная",
-  },
-  {
-    href: ROUTES.ADMIN.CATEGORIES,
-    permission: P.MENU_READ,
-    icon: IconCategory,
-    label: "Категории",
-  },
-  {
-    href: ROUTES.ADMIN.ADDONS,
-    permission: P.MENU_READ,
-    icon: IconPlus,
-    label: "Добавки",
-  },
-  {
-    href: ROUTES.ADMIN.MENU,
-    permission: P.MENU_READ,
-    icon: IconPizza,
-    label: "Меню",
-  },
-  {
-    href: ROUTES.ADMIN.ORDERS,
-    permission: P.ORDERS_READ,
-    icon: IconReceipt,
-    label: "Заказы",
-  },
-  {
-    href: ROUTES.ADMIN.EMPLOYEES,
-    permission: P.EMPLOYEES_READ,
-    icon: IconUsers,
-    label: "Доступ сотрудников",
-  },
-  {
-    href: ROUTES.ADMIN.SETTINGS,
-    permission: P.SETTINGS_MANAGE,
-    icon: IconSettings,
-    label: "Настройки",
-  },
-];
+import { useRestaurantAdmin, useRestaurantIdentity } from "./restaurant-auth-guard";
 
 export function RestaurantAdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const store = useAppStore();
   const user = useRestaurantIdentity();
+  const { routes } = useRestaurantAdmin();
   const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  const menuItems: (AdminMenuItem & { permission: RestaurantPermission })[] = [
+    {
+      href: routes.ROOT,
+      permission: P.ADMIN_ACCESS,
+      icon: IconHome,
+      label: "Главная",
+    },
+    {
+      href: routes.CATEGORIES,
+      permission: P.MENU_READ,
+      icon: IconCategory,
+      label: "Категории",
+    },
+    {
+      href: routes.ADDONS,
+      permission: P.MENU_READ,
+      icon: IconPlus,
+      label: "Добавки",
+    },
+    {
+      href: routes.MENU,
+      permission: P.MENU_READ,
+      icon: IconPizza,
+      label: "Меню",
+    },
+    {
+      href: routes.ORDERS,
+      permission: P.ORDERS_READ,
+      icon: IconReceipt,
+      label: "Заказы",
+    },
+    {
+      href: routes.EMPLOYEES,
+      permission: P.EMPLOYEES_READ,
+      icon: IconUsers,
+      label: "Доступ сотрудников",
+    },
+    {
+      href: routes.SETTINGS,
+      permission: P.SETTINGS_MANAGE,
+      icon: IconSettings,
+      label: "Настройки",
+    },
+  ];
 
   const handleLogout = () => {
     try {
       clearRestaurantToken();
       syncRestaurantSession(store);
-      router.replace(ROUTES.ADMIN.LOGIN);
+      router.replace(routes.LOGIN);
     } catch {
       setLogoutError("Не удалось выйти. Попробуйте ещё раз.");
     }

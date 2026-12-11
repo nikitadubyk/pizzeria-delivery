@@ -1,6 +1,6 @@
 "use client";
 
-import { useRestaurantIdentity } from "@/app/(admin)/admin/auth-guard";
+import { useRestaurantIdentity } from "@/components/admin/restaurant-auth-guard";
 import {
   hasRestaurantPermission,
   type RestaurantPermission,

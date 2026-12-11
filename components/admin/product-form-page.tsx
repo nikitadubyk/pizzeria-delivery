@@ -32,7 +32,7 @@ import {
   showErrorNotification,
   showSuccessNotification,
 } from "@/components/ui/notification";
-import { ROUTES } from "@/config/routes";
+import { useRestaurantAdmin } from "./restaurant-auth-guard";
 import { useProductImageSave } from "@/hooks/use-product-image-save";
 import { formatKopecks } from "@/lib/money";
 import { useGetAddonOptionsQuery } from "@/store/api/addons.api";
@@ -62,6 +62,7 @@ const productBadgeOptions = PRODUCT_BADGES.map((badge) => ({
 
 export function ProductFormPage({ productId }: ProductFormPageProps) {
   const router = useRouter();
+  const { routes } = useRestaurantAdmin();
   const isEditing = productId !== undefined;
   const formRef = useRef<FormikProps<ProductFormValues>>(null);
   const [createProduct, { isLoading: isCreating }] = useCreateProductMutation();
@@ -142,7 +143,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
         message: product ? "Продукт обновлён" : "Продукт создан",
       });
       helpers.resetForm();
-      router.push(ROUTES.ADMIN.MENU);
+      router.push(routes.MENU);
     } catch (error) {
       const errorMessage = getApiErrorMessage(
         error,
@@ -157,7 +158,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
       });
 
       if (!product && savedProduct) {
-        router.replace(ROUTES.ADMIN.menuEditProduct(savedProduct.id));
+        router.replace(routes.menuEditProduct(savedProduct.id));
       }
     } finally {
       helpers.setSubmitting(false);
@@ -184,7 +185,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
         <Button
           disabled={isSaving}
           leftSection={<IconArrowLeft aria-hidden="true" size={18} />}
-          onClick={() => router.push(ROUTES.ADMIN.MENU)}
+          onClick={() => router.push(routes.MENU)}
           type="button"
           variant="secondary"
         >
@@ -217,7 +218,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                 return (
                   <EmptyState
                     action={
-                      <Button component={Link} href={ROUTES.ADMIN.CATEGORIES}>
+                      <Button component={Link} href={routes.CATEGORIES}>
                         Создать категорию
                       </Button>
                     }
@@ -372,7 +373,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                   <div className="gap-sm border-border pt-md flex flex-col-reverse border-t sm:flex-row sm:justify-end">
                     <Button
                       disabled={pending}
-                      onClick={() => router.push(ROUTES.ADMIN.MENU)}
+                      onClick={() => router.push(routes.MENU)}
                       type="button"
                       variant="secondary"
                     >

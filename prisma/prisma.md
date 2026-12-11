@@ -105,7 +105,8 @@ database-level boundary.
 ## Restaurant admin authentication
 
 The current scope includes login, the admin shell, placeholder sections and a shared permission foundation.
-`/admin/login` accepts only an email or phone and password. The trusted
+`/r/[slug]/admin/login` takes the restaurant from the URL and accepts an email
+or phone and password. The trusted
 `findRestaurantUsersForLogin` infrastructure helper looks up staff accounts
 across restaurants for authentication only; it grants no business-data access.
 Staff phone numbers and case-insensitive emails are globally unique across
@@ -115,7 +116,13 @@ service also rejects ambiguous identities defensively.
 
 `app/api/admin/auth.service.ts` verifies credentials and creates an identity.
 `auth.repository.ts` owns database queries, `auth.validation.ts` owns input
-validation. The login form calls POST /api/admin/login and stores the returned token in localStorage. The RTK Query API loads GET /api/admin/me; RestaurantAuthGuard protects every page in the protected layout and exposes the verified identity through context. Formik and the API share lib/validation/restaurant-login.ts.
+validation. The login form calls `POST /api/admin/login?slug=<slug>` and stores
+the returned token in localStorage. The service verifies the slug against the
+staff account's restaurant before issuing a token. The RTK Query API loads
+`GET /api/admin/me`. RestaurantAuthGuard exposes the verified identity to the
+protected pages when its restaurant ID matches the restaurant resolved from
+`/r/[slug]/admin`. Formik and the API share
+`lib/validation/restaurant-login.ts`.
 Password helpers and `lib/auth/jwt.service.ts` are shared with super admin.
 
 The restaurant id in the signed session comes from the authenticated User row,

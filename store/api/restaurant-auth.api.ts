@@ -41,9 +41,14 @@ export const restaurantAuthApi = createApi({
   endpoints: (builder) => ({
     loginRestaurant: builder.mutation<
       RestaurantLoginResponse,
-      RestaurantLoginInput
+      RestaurantLoginInput & { slug: string }
     >({
-      query: (data) => ({ url: URL.RESTAURANT_LOGIN, method: "POST", data }),
+      query: ({ slug, ...data }) => ({
+        url: URL.RESTAURANT_LOGIN,
+        method: "POST",
+        params: { slug },
+        data,
+      }),
     }),
     getRestaurantMe: builder.query<RestaurantIdentity, void>({
       query: () => ({ url: URL.RESTAURANT_ME, method: "GET" }),

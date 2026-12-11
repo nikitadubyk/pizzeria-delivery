@@ -272,13 +272,14 @@ export type RestaurantDb = ReturnType<typeof getRestaurantDb>;
 export const restaurantIdentitySelect = {
   id: true,
   name: true,
+  slug: true,
   status: true,
 } as const;
 
 /** Resolves the tenant for the public storefront by its unique slug. */
 export function findPublicRestaurantBySlug(
   slug: string
-): Promise<Pick<Restaurant, "id" | "name" | "status"> | null> {
+): Promise<Pick<Restaurant, "id" | "name" | "slug" | "status"> | null> {
   return systemDb.restaurant.findUnique({
     where: { slug, status: { not: "ARCHIVED" } },
     select: restaurantIdentitySelect,

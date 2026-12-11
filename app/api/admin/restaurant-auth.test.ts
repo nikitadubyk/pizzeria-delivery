@@ -40,6 +40,7 @@ function fixture() {
     restaurant: {
       id,
       name: id,
+      slug: id,
       status: "ACTIVE",
     },
   }));
@@ -52,7 +53,10 @@ function fixture() {
   };
   const service = new RestaurantAuthService(repository);
   const login = (index = 0) =>
-    service.login({ login: users[index].email!, password: "test-password" });
+    service.login(users[index].restaurant!.slug, {
+      login: users[index].email!,
+      password: "test-password",
+    });
   return { users, service, login };
 }
 
@@ -161,7 +165,7 @@ describe("Restaurant login service", () => {
       process.env.ACCESS_TOKEN_SECRET = previous;
     }
   });
-  it("finds owner and employee without slug and signs their database restaurant id", async () => {
+  it("signs the database restaurant id when the slug matches the account", async () => {
     const { users, service, login } = fixture();
     for (const index of [0, 1]) {
       const token = await login(index);
@@ -173,9 +177,20 @@ describe("Restaurant login service", () => {
     }
   });
 
+  it("rejects valid credentials for another restaurant's slug", async () => {
+    const { users, service } = fixture();
+    await assert.rejects(
+      service.login(users[1].restaurant!.slug, {
+        login: users[0].email!,
+        password: "test-password",
+      }),
+      { status: 401 }
+    );
+  });
+
   it("supports phone login", async () => {
     const { users, service } = fixture();
-    const token = await service.login({
+    const token = await service.login(users[1].restaurant!.slug, {
       login: users[1].phone!,
       password: "test-password",
     });
@@ -201,11 +216,17 @@ describe("Restaurant login service", () => {
   it("rejects wrong passwords, missing accounts and ambiguous logins", async () => {
     const { users, service, login } = fixture();
     await assert.rejects(
-      service.login({ login: users[0].email!, password: "wrong" }),
+      service.login(users[0].restaurant!.slug, {
+        login: users[0].email!,
+        password: "wrong",
+      }),
       { status: 401 }
     );
     await assert.rejects(
-      service.login({ login: "missing", password: "wrong" }),
+      service.login(users[0].restaurant!.slug, {
+        login: "missing",
+        password: "wrong",
+      }),
       { status: 401 }
     );
     users[1].email = users[0].email;

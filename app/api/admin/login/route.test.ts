@@ -5,7 +5,7 @@ import { GET } from "../me/route";
 
 it("rejects invalid login input and missing/malformed Bearer headers", async () => {
   const invalid = await POST(
-    new Request("http://localhost/api/admin/login", {
+    new Request("http://localhost/api/admin/login?slug=pizza-a", {
       method: "POST",
       body: JSON.stringify({ login: "invalid", password: "" }),
     })
@@ -21,5 +21,21 @@ it("rejects invalid login input and missing/malformed Bearer headers", async () 
       })
     );
     assert.equal(response.status, 401);
+  }
+});
+
+it("requires a valid restaurant slug in the login URL", async () => {
+  for (const search of ["", "?slug=Bad_slug"]) {
+    const response = await POST(
+      new Request(`http://localhost/api/admin/login${search}`, {
+        method: "POST",
+        body: JSON.stringify({
+          login: "owner@example.com",
+          password: "password",
+          slug: "pizza-a",
+        }),
+      })
+    );
+    assert.equal(response.status, 400);
   }
 });

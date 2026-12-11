@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/hooks";
 import type { RestaurantIdentity } from "@/api-contracts";
 import { Details } from "@/components/details";
-import { ROUTES } from "@/config/routes";
+import { restaurantAdminRoutes } from "@/config/routes";
 import { useGetRestaurantMeQuery } from "@/store/api/restaurant-auth.api";
 import { clearRestaurantToken } from "@/store/auth/restaurant-auth-storage";
 import { syncRestaurantSession } from "@/store/auth/restaurant-session";
@@ -15,9 +15,35 @@ import {
   setRestaurantStorageError,
 } from "@/store/slices/restaurant-auth.slice";
 
+type RestaurantAdminScope = { id: string; name: string; slug: string };
+
+const RestaurantAdminContext = createContext<RestaurantAdminScope | null>(null);
 const RestaurantIdentityContext = createContext<RestaurantIdentity | null>(
   null
 );
+
+export function RestaurantAdminProvider({
+  restaurant,
+  children,
+}: {
+  restaurant: RestaurantAdminScope;
+  children: ReactNode;
+}) {
+  return (
+    <RestaurantAdminContext.Provider value={restaurant}>
+      {children}
+    </RestaurantAdminContext.Provider>
+  );
+}
+
+export function useRestaurantAdmin(): {
+  restaurant: RestaurantAdminScope;
+  routes: ReturnType<typeof restaurantAdminRoutes>;
+} {
+  const restaurant = useContext(RestaurantAdminContext);
+  if (!restaurant) throw new Error("RestaurantAdminProvider is required");
+  return { restaurant, routes: restaurantAdminRoutes(restaurant.slug) };
+}
 
 export function useRestaurantIdentity(): RestaurantIdentity {
   const identity = useContext(RestaurantIdentityContext);
@@ -34,6 +60,8 @@ export function RestaurantAuthGuard({
 }) {
   const router = useRouter();
   const store = useAppStore();
+  const { restaurant, routes } = useRestaurantAdmin();
+  const { ROOT: adminHref, LOGIN: loginHref } = routes;
   const {
     token,
     ready,
@@ -53,6 +81,9 @@ export function RestaurantAuthGuard({
   });
   const unauthorized =
     isError && error && "status" in error && error.status === 401;
+  const identity = user?.restaurant.id === restaurant.id ? user : null;
+  const redirectToLogin = !guest && (!token || Boolean(user && !identity));
+  const redirectToAdmin = guest && Boolean(token && identity && !isError);
 
   useEffect(() => {
     if (!ready || storageError) return;
@@ -66,29 +97,29 @@ export function RestaurantAuthGuard({
       syncRestaurantSession(store);
       return;
     }
-    if (!token && !guest) router.replace(ROUTES.ADMIN.LOGIN);
-    if (token && user && !isError && guest) router.replace(ROUTES.ADMIN.ROOT);
+    if (redirectToLogin) router.replace(loginHref);
+    if (redirectToAdmin) router.replace(adminHref);
   }, [
-    guest,
-    isError,
+    adminHref,
     isFetching,
+    loginHref,
     ready,
+    redirectToAdmin,
+    redirectToLogin,
     router,
     storageError,
     store,
-    token,
     unauthorized,
-    user,
   ]);
 
   const checking =
     !ready ||
     (!storageError &&
-      ((!token && !guest) ||
+      (redirectToLogin ||
+        redirectToAdmin ||
         Boolean(
           token && (unauthorized || isUninitialized || (!user && !isError))
-        ) ||
-        Boolean(guest && token && user && !isError)));
+        )));
 
   return (
     <Details
@@ -102,7 +133,7 @@ export function RestaurantAuthGuard({
       loadingLabel="Проверка входа…"
       onRetry={() => (storageError ? syncRestaurantSession(store) : refetch())}
     >
-      <RestaurantIdentityContext.Provider value={user ?? null}>
+      <RestaurantIdentityContext.Provider value={identity}>
         {children}
       </RestaurantIdentityContext.Provider>
     </Details>
