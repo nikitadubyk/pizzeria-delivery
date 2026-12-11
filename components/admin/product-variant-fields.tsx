@@ -16,7 +16,7 @@ import {
   Typography,
 } from "@/components/ui";
 
-import { createEmptyProductVariant } from "./product-form-page.config";
+import { createEmptyProductVariant } from "./config";
 import type { ProductFormValues } from "./product-form-page.types";
 
 type ProductVariantFieldsProps = {

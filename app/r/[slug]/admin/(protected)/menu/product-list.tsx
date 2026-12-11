@@ -1,11 +1,12 @@
 "use client";
 
+import { ActionIcon } from "@mantine/core";
 import { IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import type { ProductDto } from "@/api-contracts";
+import type { ProductDto, ProductMoveRequest } from "@/api-contracts";
 import {
   RestaurantPermissionGate,
   RestaurantPermissionPage,
@@ -31,40 +32,78 @@ import { useSearchQueryValue } from "@/hooks/use-search-query-value";
 import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
 import { formatDateTime } from "@/lib/date";
 import { getProductStorefrontBlocker } from "@/lib/product-storefront";
+import { createQueryUrl } from "@/lib/url-query";
+import { useGetCategoryOptionsQuery } from "@/store/api/categories.api";
 import {
   useDeleteProductMutation,
   useGetProductsQuery,
+  useMoveProductMutation,
   useUpdateProductAvailabilityMutation,
 } from "@/store/api/products.api";
 
+import {
+  CATEGORY_QUERY_PARAM,
+  getCategoryNeighbor,
+  MOVE_ACTIONS,
+  PRODUCTS_PER_PAGE,
+} from "./config";
 import { ProductDeleteDialog } from "./product-delete-dialog";
 import { ProductImage } from "./product-image";
-
-const PRODUCTS_PER_PAGE = 20;
 
 export function ProductList() {
   const router = useRouter();
   const { routes } = useRestaurantAdmin();
+  const categoryId =
+    useSearchParams().get(CATEGORY_QUERY_PARAM)?.trim() || null;
   const search = useSearchQueryValue();
-  const [page, setPage] = useSearchPagination(search);
+  const [page, setPage] = useSearchPagination(
+    JSON.stringify([search, categoryId])
+  );
   const [productToDelete, setProductToDelete] = useState<ProductDto | null>(
     null
   );
   const [deleteDialogOpened, setDeleteDialogOpened] = useState(false);
+  const [moveStatus, setMoveStatus] = useState("");
+  const [searchReset, setSearchReset] = useState(0);
   const canManage = useRestaurantPermission(P.MENU_MANAGE);
   const canManageStopList = useRestaurantPermission(P.STOP_LIST_MANAGE);
   const [deleteProduct, { isLoading: isDeleting }] = useDeleteProductMutation();
+  const [moveProduct, { isLoading: isMoving }] = useMoveProductMutation();
   const [updateProductAvailability, { isLoading: isUpdatingAvailability }] =
     useUpdateProductAvailabilityMutation();
+  const categoriesQuery = useGetCategoryOptionsQuery();
   const query = useGetProductsQuery({
     page,
     limit: PRODUCTS_PER_PAGE,
+    categoryId: categoryId ?? undefined,
+    groupByCategory: true,
     search: search || undefined,
   });
-  const { data } = query;
+  const { currentData: data } = query;
   const products = data?.items ?? [];
   const total = data?.pagination.total ?? 0;
   const totalPages = Math.max(1, data?.pagination.totalPages ?? 1);
+  const canMove = canManage && !search;
+  const isMovePending = isMoving || query.isFetching || query.isError;
+
+  const handleCategoryChange = (nextCategoryId: string | null): void => {
+    const { pathname, search: currentQuery } = window.location;
+    if (nextCategoryId === null) {
+      setSearchReset((reset) => reset + 1);
+      setPage(1);
+    }
+
+    const url =
+      nextCategoryId === null
+        ? pathname
+        : createQueryUrl(pathname, currentQuery, {
+            [CATEGORY_QUERY_PARAM]: nextCategoryId,
+          });
+
+    if (url !== pathname + currentQuery) {
+      window.history.pushState(null, "", url);
+    }
+  };
 
   const openDeleteDialog = (product: ProductDto) => {
     setProductToDelete(product);
@@ -110,6 +149,22 @@ export function ProductList() {
     }
   };
 
+  const handleMove = async (
+    product: ProductDto,
+    data: ProductMoveRequest,
+    directionLabel: string
+  ): Promise<void> => {
+    setMoveStatus("");
+    try {
+      await moveProduct({ productId: product.id, data }).unwrap();
+      setMoveStatus(`Продукт «${product.name}» перемещён ${directionLabel}.`);
+    } catch {
+      showErrorNotification({
+        message: "Не удалось переместить продукт. Попробуйте ещё раз",
+      });
+    }
+  };
+
   const columns: readonly TableColumn<ProductDto>[] = [
     {
       key: "image",
@@ -133,20 +188,6 @@ export function ProductList() {
         </div>
       ),
       width: 220,
-    },
-    {
-      key: "category",
-      header: "Категория",
-      render: (product) => (
-        <span className="break-words">{product.category.name}</span>
-      ),
-      width: 110,
-    },
-    {
-      key: "sortOrder",
-      header: "Порядок",
-      render: (product) => product.sortOrder,
-      width: 80,
     },
     {
       key: "isAvailable",
@@ -208,36 +249,75 @@ export function ProductList() {
             header: "Действия",
             align: "right" as const,
             mobileLayout: "full" as const,
-            render: (product: ProductDto) => (
-              <div className="gap-xs grid w-full grid-cols-1 md:flex md:w-auto md:flex-nowrap md:justify-end">
-                <Button
-                  aria-label={`Изменить ${product.name}`}
-                  className="w-full whitespace-nowrap md:!size-8 md:!min-w-8 md:!p-0 2xl:!h-8 2xl:!w-auto 2xl:!px-3"
-                  component={Link}
-                  href={routes.menuEditProduct(product.id)}
-                  size="xs"
-                  variant="ghost"
-                >
-                  <IconEdit aria-hidden="true" size={16} />
-                  <span className="ml-1 md:sr-only 2xl:not-sr-only">
+            render: (product: ProductDto, rowIndex: number) => (
+              <div className="gap-xs grid grid-cols-2 md:flex md:items-center md:justify-end">
+                {canMove && (
+                  <div className="md:gap-xs contents md:flex">
+                    {MOVE_ACTIONS.map(({ direction, label, Icon, offset }) => {
+                      const boundaryId =
+                        direction === "up"
+                          ? data?.pageNeighbors?.beforeProductId
+                          : data?.pageNeighbors?.afterProductId;
+                      const neighborId = getCategoryNeighbor(
+                        product,
+                        products[rowIndex + offset],
+                        boundaryId
+                      );
+                      const unavailable = !neighborId || isMovePending;
+                      const actionLabel = `Переместить «${product.name}» ${label}`;
+
+                      return (
+                        <ActionIcon
+                          aria-disabled={unavailable}
+                          aria-label={actionLabel}
+                          className="max-md:w-full"
+                          color="dough"
+                          data-disabled={unavailable || undefined}
+                          key={direction}
+                          onClick={() => {
+                            if (neighborId && !isMovePending) {
+                              void handleMove(
+                                product,
+                                { direction, neighborId },
+                                label
+                              );
+                            }
+                          }}
+                          radius="xl"
+                          size="xl"
+                          title={actionLabel}
+                          variant="subtle"
+                        >
+                          <Icon aria-hidden="true" size={18} />
+                        </ActionIcon>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="md:gap-xs contents md:flex">
+                  <Button
+                    aria-label={`Изменить ${product.name}`}
+                    component={Link}
+                    href={routes.menuEditProduct(product.id)}
+                    leftSection={<IconEdit aria-hidden="true" size={16} />}
+                    size="xs"
+                    variant="ghost"
+                  >
                     Изменить
-                  </span>
-                </Button>
-                <Button
-                  aria-label={`Удалить ${product.name}`}
-                  className="w-full whitespace-nowrap md:!size-8 md:!min-w-8 md:!p-0 2xl:!h-8 2xl:!w-auto 2xl:!px-3"
-                  onClick={() => openDeleteDialog(product)}
-                  size="xs"
-                  variant="danger"
-                >
-                  <IconTrash aria-hidden="true" size={16} />
-                  <span className="ml-1 md:sr-only 2xl:not-sr-only">
+                  </Button>
+                  <Button
+                    aria-label={`Удалить ${product.name}`}
+                    leftSection={<IconTrash aria-hidden="true" size={16} />}
+                    onClick={() => openDeleteDialog(product)}
+                    size="xs"
+                    variant="danger"
+                  >
                     Удалить
-                  </span>
-                </Button>
+                  </Button>
+                </div>
               </div>
             ),
-            width: 100,
+            width: canMove ? 310 : 205,
           },
         ]
       : []),
@@ -272,16 +352,68 @@ export function ProductList() {
             <div className="gap-xs flex flex-col sm:flex-row sm:items-center sm:justify-between">
               <SearchInput
                 className="sm:max-w-md"
+                key={searchReset}
                 placeholder="Найти продукт..."
               />
               <Typography className="text-right" muted variant="caption">
                 {search ? "Найдено" : "Всего"}: {total}
               </Typography>
             </div>
+            <div
+              aria-busy={categoriesQuery.isLoading}
+              aria-label="Фильтр по категориям"
+              className="gap-xs flex min-w-0 shrink-0 items-center overflow-x-auto px-1 py-1"
+              role="group"
+            >
+              <Button
+                aria-pressed={categoryId === null}
+                className="shrink-0"
+                onClick={() => handleCategoryChange(null)}
+                size="sm"
+                variant={categoryId === null ? "primary" : "secondary"}
+              >
+                Все
+              </Button>
+              {categoriesQuery.data?.map(({ id, name }) => (
+                <Button
+                  aria-pressed={categoryId === id}
+                  className="shrink-0"
+                  key={id}
+                  onClick={() => handleCategoryChange(id)}
+                  size="sm"
+                  variant={categoryId === id ? "primary" : "secondary"}
+                >
+                  {name}
+                </Button>
+              ))}
+            </div>
+            {categoriesQuery.isError && (
+              <div className="gap-xs flex flex-wrap items-center" role="alert">
+                <Typography muted variant="caption">
+                  Не удалось загрузить категории.
+                </Typography>
+                <Button
+                  onClick={() => void categoriesQuery.refetch()}
+                  size="xs"
+                  variant="ghost"
+                >
+                  Повторить
+                </Button>
+              </div>
+            )}
+            {canManage && search && (
+              <Typography muted variant="caption">
+                Чтобы изменить порядок продуктов, очистите поиск.
+              </Typography>
+            )}
+            <span className="sr-only" role="status">
+              {moveStatus}
+            </span>
 
             <Details
               className="flex min-h-0 flex-1 flex-col"
               errorMessage="Не удалось загрузить продукты"
+              hasData={Boolean(data)}
               query={query}
             >
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -291,13 +423,19 @@ export function ProductList() {
                   emptyState={
                     search
                       ? "По вашему запросу продукты не найдены"
-                      : "Продукты пока не добавлены"
+                      : categoryId
+                        ? "В этой категории продукты не найдены"
+                        : "Продукты пока не добавлены"
                   }
+                  getRowGroup={(product) => ({
+                    key: product.categoryId,
+                    label: product.category.name,
+                  })}
                   getRowKey={(product) => product.id}
                   getRowAriaLabel={(product) =>
                     `Открыть детали продукта ${product.name}`
                   }
-                  minWidth={canManage ? 1000 : 900}
+                  minWidth={canManage ? (canMove ? 880 : 780) : 630}
                   onRowClick={(product) =>
                     router.push(routes.menuProduct(product.id))
                   }

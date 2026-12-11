@@ -1,5 +1,6 @@
 import type {
   CreateProductRequest,
+  MoveProductApiRequest,
   ProductDto,
   ProductListQuery,
   ProductListResponse,
@@ -15,7 +16,7 @@ import { restaurantAuthApi } from "./restaurant-auth.api";
 export const PRODUCT_TAG = "Product" as const;
 
 type ProductListApiQuery = ResolvedSearchPaginationQuery &
-  Pick<ProductListQuery, "categoryId" | "isAvailable">;
+  Pick<ProductListQuery, "categoryId" | "groupByCategory" | "isAvailable">;
 
 export const productsApi = restaurantAuthApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -45,6 +46,14 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
     updateProduct: builder.mutation<ProductDto, UpdateProductApiRequest>({
       query: ({ productId, data }) => ({
         url: API_ROUTES.restaurantProduct(productId),
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: [PRODUCT_TAG],
+    }),
+    moveProduct: builder.mutation<null, MoveProductApiRequest>({
+      query: ({ productId, data }) => ({
+        url: API_ROUTES.restaurantProductPosition(productId),
         method: "PATCH",
         data,
       }),
@@ -121,6 +130,7 @@ export const {
   useDeleteProductMutation,
   useGetProductQuery,
   useGetProductsQuery,
+  useMoveProductMutation,
   useRemoveProductImageMutation,
   useUpdateProductMutation,
   useUpdateProductAvailabilityMutation,

@@ -1,5 +1,6 @@
 import type {
   CreateProductRequest,
+  ProductMoveRequest,
   ProductVariantRequest,
   UpdateProductRequest,
 } from "@/api-contracts";
@@ -10,6 +11,14 @@ import { getRestaurantDb } from "@/lib/prisma";
 import { PRODUCT_VARIANTS_REQUIRED_MESSAGE } from "@/lib/validation/catalog";
 
 import { productImageStorage } from "./product-image.storage";
+import {
+  findCategoryProductPositions,
+  getNextProductSortOrder,
+  getProductMoveChanges,
+  productOrder,
+  withProductOrderTransaction,
+  writeProductPositions,
+} from "./product-order";
 import { productInclude } from "./product.projection";
 import {
   productVariantService,
@@ -177,6 +186,18 @@ export class ProductService {
     }
   }
 
+  async move(
+    restaurantId: string,
+    productId: string,
+    input: ProductMoveRequest
+  ): Promise<void> {
+    try {
+      await this.repository.move(restaurantId, productId, input);
+    } catch (error) {
+      mapRepositoryError(error);
+    }
+  }
+
   async attachUploadedImage(
     restaurantId: string,
     productId: string,
@@ -307,7 +328,7 @@ export class ProductService {
 const productRepository: ProductRepository = {
   findPage: async (
     restaurantId,
-    { page, limit, search, categoryId, isAvailable }
+    { page, limit, search, categoryId, groupByCategory, isAvailable }
   ) => {
     const db = getRestaurantDb(restaurantId);
     const where: Prisma.ProductWhereInput = {
@@ -328,17 +349,46 @@ const productRepository: ProductRepository = {
           }
         : {}),
     };
-    const [items, total] = await db.$transaction([
+    const { skip, take } = getOffsetPagination({ page, limit });
+    const includeNeighbors =
+      groupByCategory && !search && isAvailable === undefined;
+    const leadingRows = includeNeighbors && skip > 0 ? 1 : 0;
+    const [rows, total] = await db.$transaction([
       db.product.findMany({
         where,
         include: productInclude,
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        ...getOffsetPagination({ page, limit }),
+        orderBy: groupByCategory
+          ? [
+              { category: { sortOrder: "asc" } },
+              { categoryId: "asc" },
+              ...productOrder,
+            ]
+          : productOrder,
+        skip: skip - leadingRows,
+        take: take + leadingRows + (includeNeighbors ? 1 : 0),
       }),
       db.product.count({ where }),
     ]);
 
-    return { items, total };
+    if (!includeNeighbors) return { items: rows, total };
+
+    const items = rows.slice(leadingRows, leadingRows + take);
+    const before = leadingRows ? rows[0] : undefined;
+    const after = rows[leadingRows + take];
+    return {
+      items,
+      total,
+      pageNeighbors: {
+        beforeProductId:
+          before && before.categoryId === items[0]?.categoryId
+            ? before.id
+            : null,
+        afterProductId:
+          after && after.categoryId === items.at(-1)?.categoryId
+            ? after.id
+            : null,
+      },
+    };
   },
   findById: async (restaurantId, productId) => {
     const db = getRestaurantDb(restaurantId);
@@ -371,23 +421,27 @@ const productRepository: ProductRepository = {
     removableIngredients,
     addons
   ) => {
-    const db = getRestaurantDb(restaurantId);
-    return db.product.create({
-      data: {
-        ...data,
-        restaurantId,
-        variants: {
-          create: productVariantService.createForNewProduct(variants),
+    return withProductOrderTransaction(restaurantId, async (db) =>
+      db.product.create({
+        data: {
+          ...data,
+          sortOrder:
+            data.sortOrder ??
+            (await getNextProductSortOrder(db, data.categoryId)),
+          restaurantId,
+          variants: {
+            create: productVariantService.createForNewProduct(variants),
+          },
+          removableIngredients: {
+            create: [...removableIngredients],
+          },
+          addons: {
+            create: [...addons],
+          },
         },
-        removableIngredients: {
-          create: [...removableIngredients],
-        },
-        addons: {
-          create: [...addons],
-        },
-      },
-      include: productInclude,
-    });
+        include: productInclude,
+      })
+    );
   },
   update: async (
     restaurantId,
@@ -397,61 +451,99 @@ const productRepository: ProductRepository = {
     removableIngredients,
     addons
   ) => {
-    const db = getRestaurantDb(restaurantId);
     const { categoryId, ...productData } = data;
     const existingVariants = variants?.filter((variant) => variant.id) ?? [];
     const newVariants = variants?.filter((variant) => !variant.id) ?? [];
     const existingVariantIds = existingVariants.map((variant) => variant.id!);
 
-    return db.product.update({
-      where: { id: productId },
-      data: {
-        ...productData,
-        ...(categoryId
-          ? {
-              category: {
-                connect: {
-                  restaurantId_id: { restaurantId, id: categoryId },
+    const save = (
+      db: Pick<ReturnType<typeof getRestaurantDb>, "product">,
+      sortOrder?: number
+    ) =>
+      db.product.update({
+        where: { id: productId },
+        data: {
+          ...productData,
+          sortOrder,
+          ...(categoryId
+            ? {
+                category: {
+                  connect: {
+                    restaurantId_id: { restaurantId, id: categoryId },
+                  },
                 },
-              },
-            }
-          : {}),
-        ...(variants
-          ? {
-              variants: {
-                deleteMany:
-                  existingVariantIds.length > 0
-                    ? { id: { notIn: existingVariantIds } }
-                    : {},
-                update: existingVariants.map(({ id, ...variant }) => ({
-                  where: { id },
-                  data: variant,
-                })),
-                create: productVariantService.createForExistingProduct(
-                  restaurantId,
-                  newVariants
-                ),
-              },
-            }
-          : {}),
-        ...(removableIngredients
-          ? {
-              removableIngredients: {
-                deleteMany: {},
-                create: [...removableIngredients],
-              },
-            }
-          : {}),
-        ...(addons
-          ? {
-              addons: {
-                deleteMany: {},
-                create: [...addons],
-              },
-            }
-          : {}),
-      },
-      include: productInclude,
+              }
+            : {}),
+          ...(variants
+            ? {
+                variants: {
+                  deleteMany:
+                    existingVariantIds.length > 0
+                      ? { id: { notIn: existingVariantIds } }
+                      : {},
+                  update: existingVariants.map(({ id, ...variant }) => ({
+                    where: { id },
+                    data: variant,
+                  })),
+                  create: productVariantService.createForExistingProduct(
+                    restaurantId,
+                    newVariants
+                  ),
+                },
+              }
+            : {}),
+          ...(removableIngredients
+            ? {
+                removableIngredients: {
+                  deleteMany: {},
+                  create: [...removableIngredients],
+                },
+              }
+            : {}),
+          ...(addons
+            ? {
+                addons: {
+                  deleteMany: {},
+                  create: [...addons],
+                },
+              }
+            : {}),
+        },
+        include: productInclude,
+      });
+
+    if (categoryId === undefined && productData.sortOrder === undefined) {
+      return save(getRestaurantDb(restaurantId));
+    }
+
+    return withProductOrderTransaction(restaurantId, async (db) => {
+      if (categoryId === undefined || productData.sortOrder !== undefined) {
+        return save(db, productData.sortOrder);
+      }
+
+      const current = await db.product.findUniqueOrThrow({
+        where: { id: productId },
+        select: { categoryId: true },
+      });
+      const sortOrder =
+        current.categoryId === categoryId
+          ? undefined
+          : await getNextProductSortOrder(db, categoryId);
+      return save(db, sortOrder);
+    });
+  },
+  move: async (restaurantId, productId, input) => {
+    await withProductOrderTransaction(restaurantId, async (db) => {
+      const product = await db.product.findUniqueOrThrow({
+        where: { id: productId },
+        select: { categoryId: true },
+      });
+      const positions = await findCategoryProductPositions(
+        db,
+        product.categoryId
+      );
+      const changes = getProductMoveChanges(positions, productId, input);
+      await writeProductPositions(db, changes);
     });
   },
   updateAvailability: async (restaurantId, productId, isAvailable) => {

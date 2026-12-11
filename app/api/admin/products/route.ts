@@ -1,9 +1,7 @@
 import type {
   CreateProductRequest,
   ProductDto,
-  ProductListQuery,
   ProductListResponse,
-  ResolvedSearchPaginationQuery,
 } from "@/api-contracts";
 import { createPaginationMeta } from "@/app/api/common/list-query";
 import { ApiResponse, HttpStatus } from "@/app/api/common/api-response";
@@ -13,6 +11,7 @@ import {
 } from "@/app/api/common/validate-request";
 import { toProductDto } from "@/app/api/products/product.mapper";
 import { productService } from "@/app/api/products/product.service";
+import type { ResolvedProductListQuery } from "@/app/api/products/types";
 import {
   createProductRequestSchema,
   productListQuerySchema,
@@ -25,16 +24,13 @@ export const GET = async (request: Request) => {
   try {
     const [identity, query] = await Promise.all([
       requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_READ),
-      validateRequestData<
-        ResolvedSearchPaginationQuery &
-          Pick<ProductListQuery, "categoryId" | "isAvailable">
-      >(
+      validateRequestData<ResolvedProductListQuery>(
         Object.fromEntries(new URL(request.url).searchParams),
         productListQuerySchema
       ),
     ]);
     const { page, limit } = query;
-    const { items, total } = await productService.getPage(
+    const { items, total, pageNeighbors } = await productService.getPage(
       identity.restaurant.id,
       query
     );
@@ -42,6 +38,7 @@ export const GET = async (request: Request) => {
     return ApiResponse.success<ProductListResponse>({
       items: items.map(toProductDto),
       pagination: createPaginationMeta({ page, limit, total }),
+      pageNeighbors,
     });
   } catch (error) {
     return ApiResponse.fromError(error, "Не удалось получить продукты");

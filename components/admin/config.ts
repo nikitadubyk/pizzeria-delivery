@@ -6,7 +6,6 @@ import {
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   PRODUCT_DISCOUNT_PERCENT_MAX,
   PRODUCT_NAME_MAX_LENGTH,
-  PRODUCT_SORT_ORDER_MAX,
   PRODUCT_VARIANT_NAME_MAX_LENGTH,
   PRODUCT_VARIANT_PRICE_MAX,
   PRODUCT_VARIANT_WEIGHT_MAX_LENGTH,
@@ -17,7 +16,6 @@ import {
 import { formatKopecks, fromKopecks, toKopecks } from "@/lib/money";
 import {
   PRODUCT_VARIANTS_REQUIRED_MESSAGE,
-  createSortOrderSchema,
   hasNamedProductVariants,
   hasUniqueIds,
   productBadgeSchema,
@@ -49,7 +47,6 @@ export const getProductFormInitialValues = (
   description: product?.description ?? "",
   baseComposition: product?.baseComposition ?? "",
   addonIds: product?.addons.map(({ addonId }) => addonId) ?? [],
-  sortOrder: product?.sortOrder ?? 0,
   isAvailable: product?.isAvailable ?? false,
   image: null,
   removeImage: false,
@@ -77,7 +74,6 @@ export const getProductRequestData = (
   description: values.description.trim() || null,
   baseComposition: values.baseComposition.trim() || null,
   addonIds: values.addonIds,
-  sortOrder: Number(values.sortOrder),
   ...(values.isAvailable === initialAvailability
     ? {}
     : { isAvailable: values.isAvailable }),
@@ -139,9 +135,6 @@ export const productFormValidationSchema: yup.ObjectSchema<ProductFormValues> =
       )
       .test("unique-addons", "Добавки не должны повторяться", hasUniqueIds)
       .required("Укажите доступные добавки"),
-    sortOrder: createSortOrderSchema(PRODUCT_SORT_ORDER_MAX)
-      .typeError("Введите целое число")
-      .required("Введите порядок продукта"),
     isAvailable: yup.boolean().required("Укажите видимость продукта"),
     image: yup
       .mixed<File>()

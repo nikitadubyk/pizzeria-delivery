@@ -38,6 +38,8 @@ export type AppTableProps<T> = {
   columns: readonly TableColumn<T>[];
   rows: readonly T[];
   getRowKey: (row: T, rowIndex: number) => Key;
+  /** Adds headings to rows already arranged in contiguous groups. */
+  getRowGroup?: (row: T) => { key: Key; label: string };
   /** Accessible label for an interactive row. */
   getRowAriaLabel?: (row: T, rowIndex: number) => string;
   /** Makes both the desktop row and mobile card keyboard-accessible. */
@@ -71,6 +73,7 @@ export function Table<T>({
   columns,
   displayMode = "responsive",
   emptyState = "Нет данных",
+  getRowGroup,
   getRowKey,
   getRowAriaLabel,
   maxHeight,
@@ -82,6 +85,22 @@ export function Table<T>({
   stickyHeader = true,
   tableProps,
 }: AppTableProps<T>) {
+  const rowGroups: {
+    key: Key;
+    label?: string;
+    rows: { row: T; rowIndex: number }[];
+  }[] = [];
+
+  rows.forEach((row, rowIndex) => {
+    const group = getRowGroup?.(row) ?? { key: "rows" };
+    let activeGroup = rowGroups.at(-1);
+    if (!activeGroup || activeGroup.key !== group.key) {
+      activeGroup = { ...group, rows: [] };
+      rowGroups.push(activeGroup);
+    }
+    activeGroup.rows.push({ row, rowIndex });
+  });
+
   const isInteractiveTarget = (target: EventTarget | null) =>
     target instanceof Element &&
     Boolean(
@@ -171,9 +190,20 @@ export function Table<T>({
               </MantineTable.Tr>
             </MantineTable.Thead>
 
-            <MantineTable.Tbody>
-              {rows.length > 0 ? (
-                rows.map((row, rowIndex) => (
+            {rowGroups.map(({ key, label, rows: groupRows }) => (
+              <MantineTable.Tbody aria-label={label} key={key}>
+                {label !== undefined && (
+                  <MantineTable.Tr>
+                    <MantineTable.Th
+                      className="!bg-surface text-text text-sm font-extrabold"
+                      colSpan={Math.max(columns.length, 1)}
+                      scope="rowgroup"
+                    >
+                      {label}
+                    </MantineTable.Th>
+                  </MantineTable.Tr>
+                )}
+                {groupRows.map(({ row, rowIndex }) => (
                   <MantineTable.Tr
                     className={cn(
                       onRowClick &&
@@ -194,8 +224,11 @@ export function Table<T>({
                       </MantineTable.Td>
                     ))}
                   </MantineTable.Tr>
-                ))
-              ) : (
+                ))}
+              </MantineTable.Tbody>
+            ))}
+            {rowGroups.length === 0 && (
+              <MantineTable.Tbody>
                 <MantineTable.Tr>
                   <MantineTable.Td
                     className="text-muted py-10 text-center text-sm"
@@ -204,8 +237,8 @@ export function Table<T>({
                     {emptyState}
                   </MantineTable.Td>
                 </MantineTable.Tr>
-              )}
-            </MantineTable.Tbody>
+              </MantineTable.Tbody>
+            )}
           </MantineTable>
         </MantineTable.ScrollContainer>
       </div>
@@ -218,76 +251,93 @@ export function Table<T>({
           displayMode === "cards" && "grid",
           displayMode === "table" && "hidden"
         )}
-        role="list"
+        role={getRowGroup ? undefined : "list"}
       >
-        {rows.length > 0 ? (
-          rows.map((row, rowIndex) => {
-            const visibleColumns = columns.filter(
-              (column) => column.mobileLayout !== "hidden"
-            );
-            const primaryColumns = visibleColumns.filter(
-              (column) => column.mobileLayout === "primary"
-            );
-            const detailColumns = visibleColumns.filter(
-              (column) =>
-                column.mobileLayout !== "primary" &&
-                column.mobileLayout !== "full"
-            );
-            const fullWidthColumns = visibleColumns.filter(
-              (column) => column.mobileLayout === "full"
-            );
-
-            return (
-              <article
-                className={cn(
-                  "border-border bg-background relative grid min-w-0 gap-3 rounded-lg border p-3 shadow-sm md:gap-4 md:p-4",
-                  onRowClick &&
-                    "hover:bg-surface focus-visible:outline-primary-active cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
-                )}
-                key={getRowKey(row, rowIndex)}
-                role="listitem"
-                {...getInteractiveRowProps(row, rowIndex)}
+        {rowGroups.length > 0 ? (
+          rowGroups.map(({ key, label, rows: groupRows }) => (
+            <div className="contents" key={key}>
+              {label !== undefined && (
+                <h2 className="text-text mt-2 px-1 text-sm font-extrabold">
+                  {label}
+                </h2>
+              )}
+              <div
+                aria-label={label}
+                className={
+                  label === undefined ? "contents" : "grid gap-2 md:gap-3"
+                }
+                role={label === undefined ? undefined : "list"}
               >
-                {primaryColumns.length > 0 ? (
-                  <header className="border-border text-text grid gap-1 border-b pb-2 text-lg leading-snug font-extrabold md:pb-3">
-                    {primaryColumns.map((column) => (
-                      <div key={column.key}>
-                        <span className="sr-only">
-                          {column.mobileLabel ?? column.header}:{" "}
-                        </span>
-                        {column.render(row, rowIndex)}
-                      </div>
-                    ))}
-                  </header>
-                ) : null}
+                {groupRows.map(({ row, rowIndex }) => {
+                  const visibleColumns = columns.filter(
+                    (column) => column.mobileLayout !== "hidden"
+                  );
+                  const primaryColumns = visibleColumns.filter(
+                    (column) => column.mobileLayout === "primary"
+                  );
+                  const detailColumns = visibleColumns.filter(
+                    (column) =>
+                      column.mobileLayout !== "primary" &&
+                      column.mobileLayout !== "full"
+                  );
+                  const fullWidthColumns = visibleColumns.filter(
+                    (column) => column.mobileLayout === "full"
+                  );
 
-                <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-2 md:gap-x-4 md:gap-y-3">
-                  {detailColumns.map((column) => (
-                    <div
+                  return (
+                    <article
                       className={cn(
-                        "grid min-w-0 gap-1",
-                        column.mobileFullWidth && "col-span-2"
+                        "border-border bg-background relative grid min-w-0 gap-3 rounded-lg border p-3 shadow-sm md:gap-4 md:p-4",
+                        onRowClick &&
+                          "hover:bg-surface focus-visible:outline-primary-active cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                       )}
-                      key={column.key}
+                      key={getRowKey(row, rowIndex)}
+                      role="listitem"
+                      {...getInteractiveRowProps(row, rowIndex)}
                     >
-                      <dt className="text-muted text-sm leading-snug">
-                        {column.mobileLabel ?? column.header}
-                      </dt>
-                      <dd className="text-text m-0 min-w-0 text-left text-sm leading-snug font-semibold">
-                        {column.render(row, rowIndex)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                      {primaryColumns.length > 0 ? (
+                        <header className="border-border text-text grid gap-1 border-b pb-2 text-lg leading-snug font-extrabold md:pb-3">
+                          {primaryColumns.map((column) => (
+                            <div key={column.key}>
+                              <span className="sr-only">
+                                {column.mobileLabel ?? column.header}:{" "}
+                              </span>
+                              {column.render(row, rowIndex)}
+                            </div>
+                          ))}
+                        </header>
+                      ) : null}
 
-                {fullWidthColumns.map((column) => (
-                  <div className="min-w-0" key={column.key}>
-                    {column.render(row, rowIndex)}
-                  </div>
-                ))}
-              </article>
-            );
-          })
+                      <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-2 md:gap-x-4 md:gap-y-3">
+                        {detailColumns.map((column) => (
+                          <div
+                            className={cn(
+                              "grid min-w-0 gap-1",
+                              column.mobileFullWidth && "col-span-2"
+                            )}
+                            key={column.key}
+                          >
+                            <dt className="text-muted text-sm leading-snug">
+                              {column.mobileLabel ?? column.header}
+                            </dt>
+                            <dd className="text-text m-0 min-w-0 text-left text-sm leading-snug font-semibold">
+                              {column.render(row, rowIndex)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+
+                      {fullWidthColumns.map((column) => (
+                        <div className="min-w-0" key={column.key}>
+                          {column.render(row, rowIndex)}
+                        </div>
+                      ))}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))
         ) : (
           <div className="border-border bg-surface text-muted rounded-lg border border-dashed px-4 py-8 text-center text-sm">
             {emptyState}

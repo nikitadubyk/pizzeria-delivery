@@ -8,7 +8,7 @@ import {
   getProductFormInitialValues,
   getProductRequestData,
   productFormValidationSchema,
-} from "@/components/admin/product-form-page.config";
+} from "@/components/admin/config";
 
 import {
   createProductRequestSchema,

@@ -3,6 +3,7 @@ import {
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   PRODUCT_LIST_DEFAULT_LIMIT,
   PRODUCT_LIST_MAX_LIMIT,
+  PRODUCT_MOVE_DIRECTIONS,
   PRODUCT_NAME_MAX_LENGTH,
   PRODUCT_SORT_ORDER_MAX,
   PRODUCT_VARIANT_NAME_MAX_LENGTH,
@@ -11,6 +12,7 @@ import {
   PRODUCT_VARIANTS_MAX_COUNT,
   PRODUCT_INGREDIENTS_MAX_COUNT,
   PRODUCT_ADDONS_MAX_COUNT,
+  type ProductMoveRequest,
 } from "@/api-contracts";
 import { createSearchPaginationSchema } from "@/app/api/common/list-query";
 import {
@@ -154,12 +156,22 @@ export const productListQuerySchema = createSearchPaginationSchema({
   maxLimit: PRODUCT_LIST_MAX_LIMIT,
 }).shape({
   categoryId: yup.string().trim().optional(),
+  groupByCategory: yup.boolean().optional(),
   isAvailable: productFields.isAvailable.optional(),
 });
 
 export const productPathParamsSchema = yup.object({
   productId: requiredIdSchema("Идентификатор продукта обязателен"),
 });
+
+export const moveProductRequestSchema: yup.ObjectSchema<ProductMoveRequest> =
+  yup.object({
+    direction: yup
+      .mixed<ProductMoveRequest["direction"]>()
+      .oneOf(PRODUCT_MOVE_DIRECTIONS, "Выберите направление перемещения")
+      .required("Выберите направление перемещения"),
+    neighborId: requiredIdSchema("Укажите соседний продукт"),
+  });
 
 export const updateProductAvailabilityRequestSchema = yup.object({
   isAvailable: productFields.isAvailable.required("Укажите видимость продукта"),

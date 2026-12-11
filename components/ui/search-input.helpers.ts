@@ -1,3 +1,5 @@
+import { createQueryUrl } from "@/lib/url-query";
+
 export const SEARCH_QUERY_PARAM = "search";
 export const PAGE_QUERY_PARAM = "page";
 
@@ -9,17 +11,8 @@ export function createSearchUrl(
   serializedSearchParams: string,
   value: string
 ) {
-  const search = normalizeSearchQuery(value);
-  const searchParams = new URLSearchParams(serializedSearchParams);
-
-  if (search) {
-    searchParams.set(SEARCH_QUERY_PARAM, search);
-  } else {
-    searchParams.delete(SEARCH_QUERY_PARAM);
-  }
-
-  searchParams.delete(PAGE_QUERY_PARAM);
-
-  const query = searchParams.toString();
-  return query ? `${pathname}?${query}` : pathname;
+  return createQueryUrl(pathname, serializedSearchParams, {
+    [SEARCH_QUERY_PARAM]: normalizeSearchQuery(value) || null,
+    [PAGE_QUERY_PARAM]: null,
+  });
 }

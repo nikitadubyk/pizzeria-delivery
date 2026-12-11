@@ -16,7 +16,6 @@ export type ProductFormValues = {
   description: string;
   baseComposition: string;
   addonIds: string[];
-  sortOrder: number;
   isAvailable: boolean;
   image: File | null;
   removeImage: boolean;

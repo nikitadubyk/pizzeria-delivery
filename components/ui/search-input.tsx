@@ -1,7 +1,7 @@
 "use client";
 
 import { IconSearch, IconX } from "@tabler/icons-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 
 import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
@@ -32,9 +32,7 @@ export function SearchInput({
   placeholder = "Поиск...",
   ...props
 }: SearchInputProps) {
-  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const serializedSearchParams = searchParams.toString();
   const search = normalizeSearchQuery(searchParams.get(SEARCH_QUERY_PARAM));
   const [draft, setDraft] = useState(() => ({
     observedSearch: search,
@@ -42,16 +40,14 @@ export function SearchInput({
   }));
   const value = draft.observedSearch === search ? draft.value : search;
 
-  const updateUrl = useCallback(
-    (nextValue: string) => {
-      window.history.replaceState(
-        null,
-        "",
-        createSearchUrl(pathname, serializedSearchParams, nextValue)
-      );
-    },
-    [pathname, serializedSearchParams]
-  );
+  const updateUrl = useCallback((nextValue: string) => {
+    const { pathname, search: currentQuery } = window.location;
+    window.history.replaceState(
+      null,
+      "",
+      createSearchUrl(pathname, currentQuery, nextValue)
+    );
+  }, []);
 
   useEffect(() => {
     const normalizedValue = normalizeSearchQuery(value);

@@ -34,6 +34,8 @@ export const API_ROUTES = {
     `${URL.RESTAURANT_PRODUCTS}/${productId}/image`,
   restaurantProductAvailability: (productId: string) =>
     `${URL.RESTAURANT_PRODUCTS}/${productId}/availability`,
+  restaurantProductPosition: (productId: string) =>
+    `${URL.RESTAURANT_PRODUCTS}/${productId}/position`,
   superAdminRestaurant: (restaurantId: string) =>
     `${URL.SUPER_ADMIN_RESTAURANTS}/${restaurantId}`,
   superAdminUser: (userId: string) => `${URL.SUPER_ADMIN_USERS}/${userId}`,

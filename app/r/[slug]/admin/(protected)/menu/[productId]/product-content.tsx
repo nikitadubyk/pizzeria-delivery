@@ -56,7 +56,6 @@ export function ProductContent({ product }: ProductContentProps) {
               label="Базовый состав"
               value={product.baseComposition}
             />
-            <DetailField label="Порядок" value={product.sortOrder} />
           </dl>
         </div>
       </section>
