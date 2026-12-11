@@ -23,12 +23,13 @@ const createProduct = (
   baseComposition: "Тесто, томаты, моцарелла",
   imageUrl: null,
   imageKey: null,
+  badge: null,
+  discountPercent: null,
   sortOrder: 10,
-  isPublished: false,
-  isAvailable: true,
+  isAvailable: false,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-  category: { id: "category-id", name: "Пицца" },
+  category: { id: "category-id", name: "Пицца", isPublished: true },
   variants: [],
   removableIngredients: [],
   addons: [],
@@ -112,7 +113,7 @@ describe("ProductService", () => {
       service.create("restaurant-id", {
         categoryId: "category-id",
         name: "Маргарита",
-        variants: [],
+        variants: [{ price: 57_900 }],
         removableIngredientIds: ["other-restaurant-ingredient"],
       }),
       (error: unknown) =>
@@ -131,7 +132,7 @@ describe("ProductService", () => {
       service.create("restaurant-id", {
         categoryId: "category-id",
         name: "Маргарита",
-        variants: [],
+        variants: [{ price: 57_900 }],
         addonIds: ["other-restaurant-addon"],
       }),
       (error: unknown) =>
@@ -163,7 +164,7 @@ describe("ProductService", () => {
     await service.create("restaurant-id", {
       categoryId: "category-id",
       name: "Маргарита",
-      variants: [],
+      variants: [{ price: 57_900 }],
       removableIngredientIds: ["mozzarella"],
       addonIds: ["extra-cheese"],
     });
@@ -236,21 +237,27 @@ describe("ProductService", () => {
     assert.deepEqual(calls, ["variant-30:30 см:0,new:40 см:1"]);
   });
 
-  it("passes an empty variant list through so all variants can be removed", async () => {
-    let receivedVariantCount: number | undefined;
+  it("rejects saving a product with an empty variant list", async () => {
     const service = new ProductService(
       createRepository({
-        update: async (_restaurantId, _productId, _data, variants) => {
-          receivedVariantCount = variants?.length;
-          return createProduct();
-        },
+        create: async () => assert.fail("Product creation must not run"),
+        update: async () => assert.fail("Product update must not run"),
       }),
       createImageStorage()
     );
 
-    await service.update("restaurant-id", "product-id", { variants: [] });
-
-    assert.equal(receivedVariantCount, 0);
+    await assert.rejects(
+      service.create("restaurant-id", {
+        categoryId: "category-id",
+        name: "Маргарита",
+        variants: [],
+      }),
+      /Добавьте хотя бы один вариант с ценой/
+    );
+    await assert.rejects(
+      service.update("restaurant-id", "product-id", { variants: [] }),
+      /Добавьте хотя бы один вариант с ценой/
+    );
   });
 
   it("updates only product availability inside the authenticated restaurant", async () => {

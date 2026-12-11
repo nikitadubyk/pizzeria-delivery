@@ -27,7 +27,7 @@ export const GET = async (request: Request) => {
       requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_READ),
       validateRequestData<
         ResolvedSearchPaginationQuery &
-          Pick<ProductListQuery, "categoryId" | "isPublished">
+          Pick<ProductListQuery, "categoryId" | "isAvailable">
       >(
         Object.fromEntries(new URL(request.url).searchParams),
         productListQuerySchema

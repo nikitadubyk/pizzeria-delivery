@@ -1,27 +1,16 @@
-"use client";
-
 import { IconArrowRight } from "@tabler/icons-react";
 
-import { AppFooter } from "@/components/app-footer";
-import { PageContainer } from "@/components/page-container";
 import {
   Badge,
   Button,
   Card,
-  CategoryTabs,
   PromoSlider,
   type PromoSliderItem,
 } from "@/components/ui";
-import { useIsMobile, useIsTablet } from "@/hooks";
+import { toKopecks } from "@/lib/money";
+import { formatStorefrontPrice } from "@/lib/price";
 
 import { menuCategories, promoOffers } from "./config";
-import { formatPrice, getCategoryIcon } from "./helpers";
-
-const categoryTabs = menuCategories.map((category) => ({
-  icon: getCategoryIcon(category.icon),
-  id: category.id,
-  label: category.label,
-}));
 
 const promoItems: PromoSliderItem[] = promoOffers.map((offer) => ({
   ...offer,
@@ -38,11 +27,12 @@ function MenuSections() {
   return (
     <div className="grid gap-12">
       {menuCategories.map((category) => (
-        <section className="scroll-mt-40" id={category.id} key={category.id}>
+        <section
+          className="scroll-mt-(--storefront-scroll-offset)"
+          id={category.id}
+          key={category.id}
+        >
           <div className="mb-5 flex flex-wrap items-baseline gap-2">
-            <span className="text-primary-active">
-              {getCategoryIcon(category.icon)}
-            </span>
             <h2 className="text-text m-0 text-2xl font-extrabold">
               {category.label}
             </h2>
@@ -51,22 +41,17 @@ function MenuSections() {
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
             {category.products.map((product) => (
               <Card
-                actionLabel="Выбрать"
-                description={
-                  <>
-                    {product.description}
-                    <span className="text-text/70 mt-2 block font-bold">
-                      {product.weight}
-                    </span>
-                  </>
-                }
-                imageLabel={`Фото: ${product.name}`}
+                badge={product.badge}
+                imageSrc={`/menu/${product.id}.webp`}
                 key={product.id}
-                price={formatPrice(product.price)}
                 title={product.name}
+                {...formatStorefrontPrice(
+                  toKopecks(product.price),
+                  product.discountPercent
+                )}
               />
             ))}
           </div>
@@ -77,51 +62,21 @@ function MenuSections() {
 }
 
 export function HomePage() {
-  const isMobile = useIsMobile();
-  const isTablet = useIsTablet();
-  const hasCompactHeader = isMobile || isTablet;
-
   return (
     <>
-      <main className="bg-background text-text flex-1 pt-6 pb-20 sm:pt-8">
-        <PageContainer>
-          <h1 className="sr-only">Меню пиццерии Вкусно Дома</h1>
+      <h1 className="sr-only">Меню пиццерии Вкусно Дома</h1>
 
-          <div id="promotions" className="scroll-mt-32">
-            <PromoSlider items={promoItems} />
-          </div>
+      <div id="promotions" className="scroll-mt-(--storefront-scroll-offset)">
+        <PromoSlider items={promoItems} />
+      </div>
 
-          <section aria-labelledby="menu-title" className="mt-8" id="menu">
-            <div className="mb-3 flex items-end justify-between gap-4">
-              <div>
-                <p className="text-primary-active m-0 text-sm font-extrabold uppercase">
-                  Готовим после заказа
-                </p>
-                <h2
-                  className="text-text m-0 mt-1 text-3xl font-extrabold"
-                  id="menu-title"
-                >
-                  Наше меню
-                </h2>
-              </div>
-              <p className="text-muted m-0 hidden max-w-[24rem] text-right text-sm sm:block">
-                Выберите категорию или прокрутите страницу — активная вкладка
-                переключится автоматически.
-              </p>
-            </div>
-
-            <CategoryTabs
-              className="mb-8"
-              items={categoryTabs}
-              offset={hasCompactHeader ? 64 : 128}
-              stickyTop={hasCompactHeader ? 64 : 110}
-            />
-
-            <MenuSections />
-          </section>
-        </PageContainer>
-      </main>
-      <AppFooter />
+      <section
+        aria-label="Меню"
+        className="mt-8 scroll-mt-(--storefront-scroll-offset)"
+        id="menu"
+      >
+        <MenuSections />
+      </section>
     </>
   );
 }

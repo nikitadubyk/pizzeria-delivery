@@ -12,6 +12,13 @@ export const PRODUCT_VARIANT_PRICE_MAX = 2_147_483_647;
 export const PRODUCT_VARIANTS_MAX_COUNT = 50;
 export const PRODUCT_INGREDIENTS_MAX_COUNT = 50;
 export const PRODUCT_ADDONS_MAX_COUNT = 50;
+export const PRODUCT_DISCOUNT_PERCENT_MAX = 100;
+export const PRODUCT_BADGES = ["BEST_PRICE", "NEW"] as const;
+export type ProductBadge = (typeof PRODUCT_BADGES)[number];
+export const PRODUCT_BADGE_LABELS = {
+  BEST_PRICE: "Суперцена",
+  NEW: "Новинка",
+} as const satisfies Record<ProductBadge, string>;
 export const PRODUCT_IMAGE_MIME_TYPES = [
   "image/jpeg",
   "image/png",
@@ -25,13 +32,15 @@ export type ProductDto = {
   category: {
     id: string;
     name: string;
+    isPublished: boolean;
   };
   name: string;
   description: string | null;
   baseComposition: string | null;
   imageUrl: string | null;
+  badge: ProductBadge | null;
+  discountPercent: number | null;
   sortOrder: number;
-  isPublished: boolean;
   isAvailable: boolean;
   variants: ProductVariantDto[];
   removableIngredients: ProductRemovableIngredientDto[];
@@ -80,7 +89,7 @@ export type ProductPathParams = {
 
 export type ProductListQuery = SearchPaginationQuery & {
   categoryId?: string;
-  isPublished?: boolean;
+  isAvailable?: boolean;
 };
 
 export type ProductListResponse = PaginatedResponse<ProductDto>;
@@ -90,8 +99,10 @@ export type CreateProductRequest = {
   name: string;
   description?: string | null;
   baseComposition?: string | null;
+  badge?: ProductBadge | null;
+  discountPercent?: number | null;
   sortOrder?: number;
-  isPublished?: boolean;
+  isAvailable?: boolean;
   variants: ProductVariantRequest[];
   removableIngredientIds?: string[];
   addonIds?: string[];

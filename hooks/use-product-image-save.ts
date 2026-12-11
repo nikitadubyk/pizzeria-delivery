@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { uploadProductImage } from "@/lib/images/image-upload";
+import { normalizeImageProgress } from "@/lib/images/progress";
 import {
   PRODUCT_TAG,
   productsApi,
@@ -39,11 +40,11 @@ export function useProductImageSave() {
           productId,
           onCompressionProgress: (progress) => {
             setUploadStage("Сжатие изображения");
-            setUploadProgress(progress);
+            setUploadProgress(normalizeImageProgress(progress));
           },
           onUploadProgress: (progress) => {
             setUploadStage("Загрузка изображения");
-            setUploadProgress(progress);
+            setUploadProgress(normalizeImageProgress(progress));
           },
         });
         dispatch(productsApi.util.invalidateTags([PRODUCT_TAG]));

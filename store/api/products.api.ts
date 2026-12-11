@@ -15,7 +15,7 @@ import { restaurantAuthApi } from "./restaurant-auth.api";
 export const PRODUCT_TAG = "Product" as const;
 
 type ProductListApiQuery = ResolvedSearchPaginationQuery &
-  Pick<ProductListQuery, "categoryId" | "isPublished">;
+  Pick<ProductListQuery, "categoryId" | "isAvailable">;
 
 export const productsApi = restaurantAuthApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -25,14 +25,14 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
         method: "GET",
         params,
       }),
-      providesTags: [PRODUCT_TAG],
+      providesTags: [PRODUCT_TAG, "Category"],
     }),
     getProduct: builder.query<ProductDto, ProductPathParams>({
       query: ({ productId }) => ({
         url: API_ROUTES.restaurantProduct(productId),
         method: "GET",
       }),
-      providesTags: [PRODUCT_TAG],
+      providesTags: [PRODUCT_TAG, "Category"],
     }),
     createProduct: builder.mutation<ProductDto, CreateProductRequest>({
       query: (data) => ({
@@ -65,6 +65,7 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
       ) => {
         const listPatches = productsApi.util
           .selectCachedArgsForQuery(getState(), "getProducts")
+          .filter((query) => query.isAvailable === undefined)
           .map((query) =>
             dispatch(
               productsApi.util.updateQueryData(

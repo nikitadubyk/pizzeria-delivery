@@ -12,8 +12,11 @@ import {
 const createRepository = (
   overrides: Partial<RestaurantSettingsRepository> = {}
 ): RestaurantSettingsRepository => ({
-  find: async () => ({ deliveryPrice: 0 }),
-  update: async (_restaurantId, data) => data,
+  find: async () => ({ deliveryPrice: 0, primaryColor: null }),
+  update: async (_restaurantId, data) => ({
+    ...data,
+    primaryColor: data.primaryColor ?? null,
+  }),
   ...overrides,
 });
 
@@ -23,13 +26,14 @@ describe("RestaurantSettingsService", () => {
       createRepository({
         find: async (restaurantId) => {
           assert.equal(restaurantId, "restaurant-id");
-          return { deliveryPrice: 30_000 };
+          return { deliveryPrice: 30_000, primaryColor: null };
         },
       })
     );
 
     assert.deepEqual(await service.get("restaurant-id"), {
       deliveryPrice: 30_000,
+      primaryColor: null,
     });
   });
 
@@ -39,14 +43,14 @@ describe("RestaurantSettingsService", () => {
         update: async (restaurantId, data) => {
           assert.equal(restaurantId, "restaurant-id");
           assert.deepEqual(data, { deliveryPrice: 45_000 });
-          return data;
+          return { ...data, primaryColor: null };
         },
       })
     );
 
     assert.deepEqual(
       await service.update("restaurant-id", { deliveryPrice: 45_000 }),
-      { deliveryPrice: 45_000 }
+      { deliveryPrice: 45_000, primaryColor: null }
     );
   });
 

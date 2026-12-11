@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { validateYupSchema } from "formik";
+
+import { HttpStatus } from "@/app/api/common/api-response";
+import { validateRequestData } from "@/app/api/common/validate-request";
+import {
+  getProductFormInitialValues,
+  getProductRequestData,
+  productFormValidationSchema,
+} from "@/components/admin/product-form-page.config";
 
 import {
   createProductRequestSchema,
@@ -17,7 +26,7 @@ describe("product request validation", () => {
         description: " ",
         baseComposition: " Тесто, соус, сыр ",
         sortOrder: 10,
-        isPublished: true,
+        isAvailable: true,
         variants: [
           {
             name: " 30 см ",
@@ -39,7 +48,7 @@ describe("product request validation", () => {
       description: null,
       baseComposition: "Тесто, соус, сыр",
       sortOrder: 10,
-      isPublished: true,
+      isAvailable: true,
       variants: [
         {
           name: "30 см",
@@ -53,8 +62,8 @@ describe("product request validation", () => {
 
   it("applies list defaults and casts filters", async () => {
     assert.deepEqual(
-      await productListQuerySchema.validate({ isPublished: "false" }),
-      { page: 1, limit: 20, isPublished: false }
+      await productListQuerySchema.validate({ isAvailable: "false" }),
+      { page: 1, limit: 20, isAvailable: false }
     );
   });
 
@@ -67,7 +76,29 @@ describe("product request validation", () => {
     );
   });
 
-  it("accepts only the availability flag for stop-list updates", async () => {
+  it("sets and clears product promotions, and rejects invalid promotions", async () => {
+    for (const promotion of [
+      { badge: "NEW", discountPercent: 20 },
+      { badge: "BEST_PRICE", discountPercent: 100 },
+      { badge: null, discountPercent: null },
+    ]) {
+      assert.deepEqual(
+        await updateProductRequestSchema.validate(promotion),
+        promotion
+      );
+    }
+
+    for (const invalid of [
+      { badge: "HIT" },
+      { discountPercent: 0 },
+      { discountPercent: 12.5 },
+      { discountPercent: 101 },
+    ]) {
+      await assert.rejects(updateProductRequestSchema.validate(invalid));
+    }
+  });
+
+  it("accepts only the visibility flag for quick updates", async () => {
     assert.deepEqual(
       await updateProductAvailabilityRequestSchema.validate(
         {
@@ -81,6 +112,19 @@ describe("product request validation", () => {
       { isAvailable: false }
     );
     await assert.rejects(updateProductAvailabilityRequestSchema.validate({}));
+  });
+
+  it("only sends edited visibility when updating a product", () => {
+    const values = getProductFormInitialValues(null, "category-id");
+    values.variants[0].price = 579;
+
+    assert.equal(getProductRequestData(values).isAvailable, false);
+    assert.equal(getProductRequestData(values, false).isAvailable, undefined);
+    assert.equal(
+      getProductRequestData({ ...values, isAvailable: true }, false)
+        .isAvailable,
+      true
+    );
   });
 
   it("normalizes a list search", async () => {
@@ -102,26 +146,102 @@ describe("product request validation", () => {
     );
   });
 
-  it("accepts an empty variant list and requires integer prices in kopecks", async () => {
+  it("requires a variant and accepts a single unnamed variant", async () => {
+    const product = { categoryId: "category-id", name: "Маргарита" };
+    const variants = [{ price: 57_900 }];
+
     assert.deepEqual(
-      await createProductRequestSchema.validate({
-        categoryId: "category-id",
-        name: "Маргарита",
-        variants: [],
-      }),
-      {
-        categoryId: "category-id",
-        name: "Маргарита",
-        variants: [],
-      }
+      await createProductRequestSchema.validate({ ...product, variants }),
+      { ...product, variants }
+    );
+    assert.deepEqual(await updateProductRequestSchema.validate({ variants }), {
+      variants,
+    });
+    await assert.rejects(
+      createProductRequestSchema.validate(product),
+      /Добавьте хотя бы один вариант с ценой/
     );
     await assert.rejects(
-      createProductRequestSchema.validate({
-        categoryId: "category-id",
-        name: "Маргарита",
-        variants: [{ price: 57_900.5 }],
-      })
+      createProductRequestSchema.validate({ ...product, variants: [] }),
+      /Добавьте хотя бы один вариант с ценой/
     );
+    await assert.rejects(
+      updateProductRequestSchema.validate({ variants: [] }),
+      /Добавьте хотя бы один вариант с ценой/
+    );
+  });
+
+  it("requires integer variant prices in kopecks", async () => {
+    for (const price of [undefined, 57_900.5]) {
+      await assert.rejects(
+        createProductRequestSchema.validate({
+          categoryId: "category-id",
+          name: "Маргарита",
+          variants: [{ price }],
+        }),
+        /Цена варианта/
+      );
+    }
+  });
+
+  it("reports invalid variant payloads as localized bad requests", async () => {
+    const product = { categoryId: "category-id", name: "Маргарита" };
+    const cases = [
+      { variants: [null], message: "Некорректный вариант продукта" },
+      {
+        variants: [{ name: "30 см", price: 57_900 }, null],
+        message: "Некорректный вариант продукта",
+      },
+      { variants: [0], message: "Некорректный вариант продукта" },
+      { variants: [{ price: 57_900, name: [] }], message: "Введите текст" },
+      { variants: {}, message: "Укажите варианты продукта списком" },
+    ];
+
+    for (const { variants, message } of cases) {
+      const expected = { status: HttpStatus.BAD_REQUEST, message };
+      await assert.rejects(
+        validateRequestData(
+          { ...product, variants },
+          createProductRequestSchema
+        ),
+        expected
+      );
+      await assert.rejects(
+        validateRequestData({ variants }, updateProductRequestSchema),
+        expected
+      );
+    }
+  });
+
+  it("starts the form with an unnamed variant that requires a price", async () => {
+    const values = getProductFormInitialValues(null, "category-id");
+    values.name = "Маргарита";
+
+    assert.equal(values.variants.length, 1);
+    assert.equal(values.variants[0].price, "");
+    await assert.rejects(
+      validateYupSchema(values, productFormValidationSchema),
+      /Введите цену/
+    );
+    await assert.rejects(
+      validateYupSchema(
+        { ...values, variants: [] },
+        productFormValidationSchema
+      ),
+      /Добавьте хотя бы один вариант с ценой/
+    );
+
+    values.variants[0].price = "579.50";
+    await validateYupSchema(values, productFormValidationSchema);
+    assert.deepEqual(getProductRequestData(values).variants, [
+      {
+        id: undefined,
+        name: null,
+        price: 57_950,
+        weight: null,
+        isAvailable: true,
+      },
+    ]);
   });
 
   it("requires names when a product has multiple variants", async () => {
@@ -139,7 +259,7 @@ describe("product request validation", () => {
       {
         categoryId: "category-id",
         name: "Маргарита",
-        variants: [],
+        variants: [{ price: 57_900 }],
         removableIngredientIds: [" mozzarella "],
         addonIds: [" extra-cheese "],
       },
@@ -155,17 +275,19 @@ describe("product request validation", () => {
       createProductRequestSchema.validate({
         categoryId: "category-id",
         name: "Маргарита",
-        variants: [],
+        variants: [{ price: 57_900 }],
         removableIngredientIds: ["cheese", "cheese"],
-      })
+      }),
+      /Ингредиент выбран несколько раз/i
     );
     await assert.rejects(
       createProductRequestSchema.validate({
         categoryId: "category-id",
         name: "Маргарита",
-        variants: [],
+        variants: [{ price: 57_900 }],
         addonIds: ["extra-cheese", "extra-cheese"],
-      })
+      }),
+      /Добавка выбрана несколько раз/i
     );
   });
 });

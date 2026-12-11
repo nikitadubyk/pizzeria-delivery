@@ -31,8 +31,8 @@ export function ProductVariantFields({ disabled }: ProductVariantFieldsProps) {
       <div>
         <Typography variant="h3">Варианты продукта</Typography>
         <Typography muted variant="bodySm">
-          Варианты можно не добавлять. Для простой фиксированной цены добавьте
-          один вариант без названия.
+          Укажите хотя бы один вариант с ценой. Для единственного варианта
+          название можно оставить пустым.
         </Typography>
       </div>
 
@@ -54,7 +54,9 @@ export function ProductVariantFields({ disabled }: ProductVariantFieldsProps) {
                 />
                 <PriceInputField
                   disabled={disabled}
-                  label="Цена, ₽"
+                  label={
+                    values.discountPercent ? "Цена до скидки, ₽" : "Цена, ₽"
+                  }
                   name={`variants.${index}.price`}
                 />
                 <InputField
@@ -75,7 +77,7 @@ export function ProductVariantFields({ disabled }: ProductVariantFieldsProps) {
                   <Button
                     aria-label={`Удалить вариант ${index + 1}`}
                     className="w-full min-[769px]:!w-11 min-[769px]:!px-0"
-                    disabled={disabled}
+                    disabled={disabled || values.variants.length === 1}
                     onClick={() => remove(index)}
                     type="button"
                     variant="danger"

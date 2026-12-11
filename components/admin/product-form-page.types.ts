@@ -1,19 +1,23 @@
+import type { ProductBadge } from "@/api-contracts/products";
+
 export type ProductVariantFormValues = {
   id?: string;
   name: string;
-  price: number;
+  price: number | string;
   weight: string;
   isAvailable: boolean;
 };
 
 export type ProductFormValues = {
+  badge: ProductBadge | null;
+  discountPercent: string;
   categoryId: string;
   name: string;
   description: string;
   baseComposition: string;
   addonIds: string[];
   sortOrder: number;
-  isPublished: boolean;
+  isAvailable: boolean;
   image: File | null;
   removeImage: boolean;
   variants: ProductVariantFormValues[];

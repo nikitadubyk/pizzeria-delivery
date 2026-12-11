@@ -2,12 +2,11 @@ import * as yup from "yup";
 
 import {
   RESTAURANT_NAME_MAX_LENGTH,
-  RESTAURANT_SLUG_MAX_LENGTH,
-  RESTAURANT_SLUG_PATTERN,
   RESTAURANT_STATUSES,
   type RestaurantDto,
   type RestaurantStatus,
 } from "@/api-contracts";
+import { restaurantSlugSchema } from "@/lib/validation/restaurant-slug";
 
 import type { RestaurantFormValues } from "./restaurant-form-dialog.types";
 
@@ -30,19 +29,7 @@ export const restaurantFormValidationSchema: yup.ObjectSchema<RestaurantFormValu
         `Название не должно превышать ${RESTAURANT_NAME_MAX_LENGTH} символов`
       )
       .required("Введите название ресторана"),
-    slug: yup
-      .string()
-      .trim()
-      .lowercase()
-      .max(
-        RESTAURANT_SLUG_MAX_LENGTH,
-        `Slug не должен превышать ${RESTAURANT_SLUG_MAX_LENGTH} символов`
-      )
-      .matches(
-        RESTAURANT_SLUG_PATTERN,
-        "Используйте строчные латинские буквы, цифры и одиночные дефисы"
-      )
-      .required("Введите slug ресторана"),
+    slug: restaurantSlugSchema.required("Введите slug ресторана"),
     status: yup
       .mixed<RestaurantStatus>()
       .oneOf(RESTAURANT_STATUSES, "Выберите корректный статус")

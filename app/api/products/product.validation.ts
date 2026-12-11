@@ -13,6 +13,14 @@ import {
   PRODUCT_ADDONS_MAX_COUNT,
 } from "@/api-contracts";
 import { createSearchPaginationSchema } from "@/app/api/common/list-query";
+import {
+  PRODUCT_VARIANTS_REQUIRED_MESSAGE,
+  createSortOrderSchema,
+  hasNamedProductVariants,
+  hasUniqueIds,
+  productBadgeSchema,
+  productDiscountPercentSchema,
+} from "@/lib/validation/catalog";
 import * as yup from "yup";
 
 const requiredIdSchema = (message: string) =>
@@ -21,19 +29,12 @@ const requiredIdSchema = (message: string) =>
 const nullableTextSchema = (maxLength: number, message: string) =>
   yup
     .string()
-    .trim()
+    .typeError("Введите текст")
     .max(maxLength, message)
-    .transform((value) => (value === "" ? null : value))
+    .transform((value: unknown) =>
+      typeof value === "string" ? value.trim() || null : value
+    )
     .nullable();
-
-const sortOrderSchema = yup
-  .number()
-  .integer("Порядок продукта должен быть целым числом")
-  .min(0, "Порядок продукта не должен быть отрицательным")
-  .max(
-    PRODUCT_SORT_ORDER_MAX,
-    `Порядок продукта не должен превышать ${PRODUCT_SORT_ORDER_MAX}`
-  );
 
 const productFields = {
   categoryId: requiredIdSchema("Категория продукта обязательна"),
@@ -53,36 +54,54 @@ const productFields = {
     PRODUCT_BASE_COMPOSITION_MAX_LENGTH,
     `Базовый состав не должен превышать ${PRODUCT_BASE_COMPOSITION_MAX_LENGTH} символов`
   ),
-  sortOrder: sortOrderSchema,
-  isPublished: yup.boolean(),
+  badge: productBadgeSchema,
+  discountPercent: productDiscountPercentSchema.nullable(),
+  sortOrder: createSortOrderSchema(PRODUCT_SORT_ORDER_MAX, "Порядок продукта"),
+  isAvailable: yup.boolean().typeError("Укажите видимость продукта"),
 };
 
-const productVariantSchema = yup.object({
-  id: yup.string().trim().optional(),
-  name: nullableTextSchema(
-    PRODUCT_VARIANT_NAME_MAX_LENGTH,
-    `Название варианта не должно превышать ${PRODUCT_VARIANT_NAME_MAX_LENGTH} символов`
-  ).optional(),
-  price: yup
-    .number()
-    .typeError("Цена варианта должна быть числом")
-    .integer("Цена варианта должна быть указана в копейках")
-    .min(0, "Цена варианта не должна быть отрицательной")
-    .max(
-      PRODUCT_VARIANT_PRICE_MAX,
-      `Цена варианта не должна превышать ${PRODUCT_VARIANT_PRICE_MAX} копеек`
-    )
-    .required("Цена варианта обязательна"),
-  weight: nullableTextSchema(
-    PRODUCT_VARIANT_WEIGHT_MAX_LENGTH,
-    `Вес или объём не должен превышать ${PRODUCT_VARIANT_WEIGHT_MAX_LENGTH} символов`
-  ).optional(),
-  isAvailable: yup.boolean().optional(),
-});
+const invalidVariantMessage = "Некорректный вариант продукта";
+
+const productVariantSchema = yup
+  .object({
+    id: yup
+      .string()
+      .typeError("Укажите корректный идентификатор варианта")
+      .transform((value: unknown) =>
+        typeof value === "string" ? value.trim() : value
+      )
+      .optional(),
+    name: nullableTextSchema(
+      PRODUCT_VARIANT_NAME_MAX_LENGTH,
+      `Название варианта не должно превышать ${PRODUCT_VARIANT_NAME_MAX_LENGTH} символов`
+    ).optional(),
+    price: yup
+      .number()
+      .typeError("Цена варианта должна быть числом")
+      .integer("Цена варианта должна быть указана в копейках")
+      .min(0, "Цена варианта не должна быть отрицательной")
+      .max(
+        PRODUCT_VARIANT_PRICE_MAX,
+        `Цена варианта не должна превышать ${PRODUCT_VARIANT_PRICE_MAX} копеек`
+      )
+      .required("Цена варианта обязательна"),
+    weight: nullableTextSchema(
+      PRODUCT_VARIANT_WEIGHT_MAX_LENGTH,
+      `Вес или объём не должен превышать ${PRODUCT_VARIANT_WEIGHT_MAX_LENGTH} символов`
+    ).optional(),
+    isAvailable: yup
+      .boolean()
+      .typeError("Укажите доступность варианта")
+      .optional(),
+  })
+  .typeError(invalidVariantMessage)
+  .required(invalidVariantMessage);
 
 const productVariantsSchema = yup
   .array()
   .of(productVariantSchema)
+  .typeError("Укажите варианты продукта списком")
+  .min(1, PRODUCT_VARIANTS_REQUIRED_MESSAGE)
   .max(
     PRODUCT_VARIANTS_MAX_COUNT,
     `Нельзя добавить больше ${PRODUCT_VARIANTS_MAX_COUNT} вариантов`
@@ -91,20 +110,17 @@ const productVariantsSchema = yup
     "named-multiple-variants",
     "Укажите название для каждого варианта, если их больше одного",
     (variants) =>
-      !variants ||
-      variants.length <= 1 ||
-      variants.every((variant) => Boolean(variant.name?.trim()))
+      Boolean(
+        variants?.some((variant) => !productVariantSchema.isType(variant))
+      ) || hasNamedProductVariants(variants)
   )
   .test(
     "unique-variant-ids",
     "Один и тот же вариант передан несколько раз",
-    (variants) => {
-      if (!variants) return true;
-      const ids = variants.flatMap((variant) =>
-        variant.id ? [variant.id] : []
-      );
-      return new Set(ids).size === ids.length;
-    }
+    (variants) =>
+      hasUniqueIds(
+        variants?.flatMap((variant) => (variant?.id ? [variant.id] : []))
+      )
   );
 
 const productIngredientIdsSchema = yup
@@ -117,7 +133,7 @@ const productIngredientIdsSchema = yup
   .test(
     "unique-ingredient-ids",
     "Один и тот же ингредиент выбран несколько раз",
-    (ids) => !ids || new Set(ids).size === ids.length
+    hasUniqueIds
   );
 
 const productAddonIdsSchema = yup
@@ -130,7 +146,7 @@ const productAddonIdsSchema = yup
   .test(
     "unique-addon-ids",
     "Одна и та же добавка выбрана несколько раз",
-    (ids) => !ids || new Set(ids).size === ids.length
+    hasUniqueIds
   );
 
 export const productListQuerySchema = createSearchPaginationSchema({
@@ -138,7 +154,7 @@ export const productListQuerySchema = createSearchPaginationSchema({
   maxLimit: PRODUCT_LIST_MAX_LIMIT,
 }).shape({
   categoryId: yup.string().trim().optional(),
-  isPublished: yup.boolean().optional(),
+  isAvailable: productFields.isAvailable.optional(),
 });
 
 export const productPathParamsSchema = yup.object({
@@ -146,7 +162,7 @@ export const productPathParamsSchema = yup.object({
 });
 
 export const updateProductAvailabilityRequestSchema = yup.object({
-  isAvailable: yup.boolean().required("Укажите доступность продукта"),
+  isAvailable: productFields.isAvailable.required("Укажите видимость продукта"),
 });
 
 export const createProductRequestSchema = yup.object({
@@ -154,8 +170,8 @@ export const createProductRequestSchema = yup.object({
   description: productFields.description.optional(),
   baseComposition: productFields.baseComposition.optional(),
   sortOrder: productFields.sortOrder.optional(),
-  isPublished: productFields.isPublished.optional(),
-  variants: productVariantsSchema.required("Варианты продукта обязательны"),
+  isAvailable: productFields.isAvailable.optional(),
+  variants: productVariantsSchema.required(PRODUCT_VARIANTS_REQUIRED_MESSAGE),
   removableIngredientIds: productIngredientIdsSchema.optional(),
   addonIds: productAddonIdsSchema.optional(),
 });
@@ -166,8 +182,10 @@ export const updateProductRequestSchema = yup
     name: productFields.name.optional(),
     description: productFields.description.optional(),
     baseComposition: productFields.baseComposition.optional(),
+    badge: productFields.badge.optional(),
+    discountPercent: productFields.discountPercent.optional(),
     sortOrder: productFields.sortOrder.optional(),
-    isPublished: productFields.isPublished.optional(),
+    isAvailable: productFields.isAvailable.optional(),
     variants: productVariantsSchema.optional(),
     removableIngredientIds: productIngredientIdsSchema.optional(),
     addonIds: productAddonIdsSchema.optional(),

@@ -1,4 +1,15 @@
+@layer theme, base, mantine, components, utilities;
+
 @import 'tailwindcss';
+@import '@mantine/core/styles.layer.css';
+@import '@mantine/carousel/styles.layer.css';
+@import '@mantine/dropzone/styles.layer.css';
+@import '@mantine/notifications/styles.layer.css';
+
+@theme {
+  --spacing-storefront-brand: 4rem;
+  --spacing-storefront-brand-lg: 6rem;
+}
 
 :root {
   --app-font-sans: 'Roboto Variable', Arial, Helvetica, sans-serif;
@@ -35,7 +46,7 @@
   --app-color-primary-hover: #f75c05;
   --app-color-primary-active: #dc4d00;
   --app-color-primary-soft: #fff4e6;
-  --app-color-primary-contrast: #ffffff;
+  --app-color-primary-contrast: #000000;
   --app-color-secondary: #5a4438;
   --app-color-secondary-hover: #3a2a23;
   --app-color-secondary-active: #241911;

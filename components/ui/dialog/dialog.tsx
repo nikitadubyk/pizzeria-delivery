@@ -5,7 +5,8 @@ import {
   Modal as MantineModal,
   type ModalProps as MantineModalProps,
 } from "@mantine/core";
-import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
+import { dialogOverlayDefaults } from "@/components/theme-dialog";
+import { cn } from "@/lib/class-names";
 import type { FormHTMLAttributes, ReactNode } from "react";
 
 export type AppDialogTone =
@@ -60,24 +61,9 @@ const toneClassNames: Record<
   },
 };
 
-const dialogSlotClassNames = {
-  body: "!flex !min-h-0 !flex-1 !flex-col !overflow-hidden !px-4 !pb-4 !pt-0 sm:!px-6 sm:!pb-6",
-  close: cn(
-    "!cursor-pointer !rounded-full !text-muted hover:!bg-primary-soft hover:!text-primary-active active:!scale-95 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-primary-active",
-    interactiveMotionTransitionClassName
-  ),
-  content:
-    "!flex !max-h-[calc(100dvh-2rem)] !flex-col !overflow-hidden !border !border-border !bg-background !text-text shadow-[0_24px_60px_rgb(36_25_17_/_18%)] sm:!max-h-[calc(100dvh-4rem)]",
-  header:
-    "!shrink-0 !items-start !gap-sm !border-b !border-border !bg-background !px-4 !py-3 sm:!px-6 sm:!py-4",
-  title: "!min-w-0 !text-lg !font-extrabold !leading-snug !text-text",
-};
-
 export function Dialog({
   actions,
   children,
-  className,
-  classNames,
   closeButtonProps,
   description,
   formProps,
@@ -89,18 +75,6 @@ export function Dialog({
   withAccent = true,
   ...props
 }: AppDialogProps) {
-  const mergedClassNames =
-    typeof classNames === "function"
-      ? classNames
-      : {
-          ...classNames,
-          body: cn(dialogSlotClassNames.body, classNames?.body),
-          close: cn(dialogSlotClassNames.close, classNames?.close),
-          content: cn(dialogSlotClassNames.content, classNames?.content),
-          header: cn(dialogSlotClassNames.header, classNames?.header),
-          title: cn(dialogSlotClassNames.title, classNames?.title),
-        };
-
   const renderedTitle = title ? (
     <span className="gap-sm flex min-w-0 items-center">
       {icon ? (
@@ -120,20 +94,13 @@ export function Dialog({
 
   return (
     <MantineModal
-      centered
-      className={className}
-      classNames={mergedClassNames}
       closeButtonProps={{
         "aria-label": "Закрыть диалог",
         ...closeButtonProps,
       }}
-      overlayProps={{
-        backgroundOpacity: 0.42,
-        blur: 4,
-        ...overlayProps,
-      }}
-      radius="xl"
-      size="md"
+      overlayProps={
+        overlayProps && { ...dialogOverlayDefaults, ...overlayProps }
+      }
       title={renderedTitle}
       {...props}
     >

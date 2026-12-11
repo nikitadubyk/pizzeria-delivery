@@ -15,12 +15,13 @@ describe("toProductDto", () => {
       baseComposition: "Тесто, томаты, моцарелла",
       imageUrl: "https://example.com/pizza.webp",
       imageKey: "private-uploadthing-key",
+      badge: "NEW",
+      discountPercent: 15,
       sortOrder: 10,
-      isPublished: true,
       isAvailable: false,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       updatedAt: new Date("2026-01-02T00:00:00.000Z"),
-      category: { id: "category-id", name: "Пицца" },
+      category: { id: "category-id", name: "Пицца", isPublished: true },
       variants: [
         {
           id: "variant-id",
@@ -68,13 +69,14 @@ describe("toProductDto", () => {
       id: "product-id",
       restaurantId: "restaurant-id",
       categoryId: "category-id",
-      category: { id: "category-id", name: "Пицца" },
+      category: { id: "category-id", name: "Пицца", isPublished: true },
       name: "Маргарита",
       description: "Классическая пицца",
       baseComposition: "Тесто, томаты, моцарелла",
       imageUrl: "https://example.com/pizza.webp",
+      badge: "NEW",
+      discountPercent: 15,
       sortOrder: 10,
-      isPublished: true,
       isAvailable: false,
       variants: [
         {

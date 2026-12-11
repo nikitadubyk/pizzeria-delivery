@@ -1,6 +1,6 @@
 "use client";
 
-import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
+import { cn, interactiveTransitionClassName } from "@/lib/class-names";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -16,30 +16,49 @@ export type CategoryTabsProps = Omit<
 > & {
   activeId?: string;
   items: CategoryTabItem[];
-  offset?: number;
+  offset?: number | "scroll-margin";
   onChange?: (id: string) => void;
   sticky?: boolean;
   stickyTop?: number;
+  withBackground?: boolean;
 };
 
-function getVisibleCategoryId(items: CategoryTabItem[], offset: number) {
+function getCategoryOffset(
+  element: HTMLElement | null,
+  offset: NonNullable<CategoryTabsProps["offset"]>
+): number {
+  if (offset !== "scroll-margin") return offset;
+
+  return element
+    ? parseFloat(getComputedStyle(element).scrollMarginTop) || 0
+    : 0;
+}
+
+function getVisibleCategoryId(
+  items: CategoryTabItem[],
+  offset: NonNullable<CategoryTabsProps["offset"]>
+) {
   const scrollingElement =
     document.scrollingElement ?? document.documentElement;
 
   if (
+    scrollingElement.scrollTop > 0 &&
     scrollingElement.scrollTop + window.innerHeight >=
-    scrollingElement.scrollHeight - 1
+      scrollingElement.scrollHeight - 1
   ) {
     return items.at(-1)?.id;
   }
 
-  const viewportMarker = offset + 1;
   let activeId = items[0]?.id;
 
   for (const item of items) {
     const element = document.getElementById(item.id);
 
-    if (element && element.getBoundingClientRect().top <= viewportMarker) {
+    if (
+      element &&
+      element.getBoundingClientRect().top <=
+        getCategoryOffset(element, offset) + 1
+    ) {
       activeId = item.id;
     }
   }
@@ -55,6 +74,7 @@ export function CategoryTabs({
   onChange,
   sticky = true,
   stickyTop = 0,
+  withBackground = true,
   ...props
 }: CategoryTabsProps) {
   const [internalActiveId, setInternalActiveId] = useState(
@@ -122,7 +142,7 @@ export function CategoryTabs({
     const top =
       element.getBoundingClientRect().top +
       currentScrollTop -
-      Math.max(offset, 0);
+      Math.max(getCategoryOffset(element, offset), 0);
 
     scrollingElement.scrollTo({
       behavior: "smooth",
@@ -134,7 +154,9 @@ export function CategoryTabs({
     <nav
       aria-label="Категории меню"
       className={cn(
-        "bg-background/95 supports-backdrop-filter:bg-background/85 z-20 w-full min-w-0 py-2 backdrop-blur",
+        "z-20 w-full min-w-0 py-2",
+        withBackground &&
+          "bg-background/95 supports-backdrop-filter:bg-background/85 backdrop-blur",
         sticky && "sticky",
         className
       )}
@@ -153,10 +175,10 @@ export function CategoryTabs({
               key={item.id}
               aria-current={isActive ? "true" : undefined}
               className={cn(
-                "border-border bg-background text-text focus-visible:outline-primary-active hover:border-primary-hover hover:bg-primary-soft hover:text-primary-active active:border-primary-active inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border px-4 text-sm leading-none font-extrabold shadow-sm hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-0",
-                isActive &&
-                  "border-primary bg-primary text-primary-contrast hover:border-primary hover:bg-primary hover:text-primary-contrast",
-                interactiveMotionTransitionClassName
+                "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm leading-none font-semibold sm:text-base",
+                "focus-visible:outline-primary-active focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
+                isActive ? "bg-black text-white" : "bg-transparent text-black",
+                interactiveTransitionClassName
               )}
               onClick={() => handleTabClick(item.id)}
               ref={(node) => {

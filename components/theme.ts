@@ -1,9 +1,18 @@
 import {
   createTheme,
   rem,
+  type ButtonProps,
   type CSSVariablesResolver,
   type MantineColorsTuple,
+  type MantineTheme,
 } from "@mantine/core";
+
+import { getContrastOnWhite, withColorOpacity } from "@/lib/colors";
+
+import { pizzeriaChoiceControlTheme } from "./theme-choice-controls";
+import { pizzeriaComboboxTheme } from "./theme-combobox";
+import { pizzeriaDialogTheme } from "./theme-dialog";
+import { pizzeriaTextFieldTheme } from "./theme-text-fields";
 
 export type PizzeriaBrandColor =
   | string
@@ -141,113 +150,62 @@ export const pizzeriaBreakpoints = {
   xl: "88em",
 } as const;
 
-type RgbColor = {
-  r: number;
-  g: number;
-  b: number;
-};
-
 type ResolvedPizzeriaBrandColor = {
   palette: MantineColorsTuple;
   contrast: string;
 };
 
-function normalizeHexColor(color: string): string {
-  const trimmedColor = color.trim();
-  const colorWithoutHash = trimmedColor.startsWith("#")
-    ? trimmedColor.slice(1)
-    : trimmedColor;
+const minimumTextContrast = 4.5;
+
+function normalizeHexColor(color: string): string | null {
+  const colorWithoutHash = color.trim().replace(/^#/, "").toLowerCase();
 
   if (/^[0-9a-f]{3}$/i.test(colorWithoutHash)) {
     return `#${colorWithoutHash
       .split("")
       .map((value) => value + value)
-      .join("")
-      .toLowerCase()}`;
+      .join("")}`;
   }
 
   if (/^[0-9a-f]{6}$/i.test(colorWithoutHash)) {
-    return `#${colorWithoutHash.toLowerCase()}`;
+    return `#${colorWithoutHash}`;
   }
 
-  return trimmedColor;
-}
-
-function hexToRgb(color: string): RgbColor | null {
-  const normalizedColor = normalizeHexColor(color);
-
-  if (!/^#[0-9a-f]{6}$/i.test(normalizedColor)) {
-    return null;
-  }
-
-  const value = Number.parseInt(normalizedColor.slice(1), 16);
-
-  return {
-    r: (value >> 16) & 255,
-    g: (value >> 8) & 255,
-    b: value & 255,
-  };
-}
-
-function rgbToHex({ r, g, b }: RgbColor): string {
-  return `#${[r, g, b]
-    .map((value) => Math.round(value).toString(16).padStart(2, "0"))
-    .join("")}`;
-}
-
-function mixColors(
-  source: RgbColor,
-  target: RgbColor,
-  weight: number
-): RgbColor {
-  return {
-    r: source.r + (target.r - source.r) * weight,
-    g: source.g + (target.g - source.g) * weight,
-    b: source.b + (target.b - source.b) * weight,
-  };
+  return null;
 }
 
 function getContrastColor(color: string): string {
-  const rgbColor = hexToRgb(color);
-
-  if (!rgbColor) {
-    return pizzeriaPalette.white;
-  }
-
-  const channels = [rgbColor.r, rgbColor.g, rgbColor.b].map((channel) => {
-    const normalizedChannel = channel / 255;
-    return normalizedChannel <= 0.03928
-      ? normalizedChannel / 12.92
-      : ((normalizedChannel + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance =
-    0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-
-  return luminance > 0.52 ? pizzeriaPalette.black : pizzeriaPalette.white;
+  return getContrastOnWhite("#000000", color) >= minimumTextContrast
+    ? "#000000"
+    : pizzeriaPalette.white;
 }
 
 function createPaletteFromColor(color: string): MantineColorsTuple {
   const baseColor = normalizeHexColor(color);
-  const rgbColor = hexToRgb(baseColor);
+  if (!baseColor) return orange;
 
-  if (!rgbColor) {
-    return orange;
-  }
-
-  const white = { r: 255, g: 255, b: 255 };
-  const black = { r: 0, g: 0, b: 0 };
+  const soft = withColorOpacity(baseColor, 0.08);
+  const hover = withColorOpacity(baseColor, 0.94);
+  const hasHoverContrast =
+    getContrastOnWhite(getContrastColor(baseColor), hover) >=
+    minimumTextContrast;
+  const accent =
+    getContrastOnWhite(baseColor, soft) >= minimumTextContrast
+      ? baseColor
+      : pizzeriaPalette.black;
 
   return [
-    rgbToHex(mixColors(rgbColor, white, 0.92)),
-    rgbToHex(mixColors(rgbColor, white, 0.8)),
-    rgbToHex(mixColors(rgbColor, white, 0.62)),
-    rgbToHex(mixColors(rgbColor, white, 0.42)),
-    rgbToHex(mixColors(rgbColor, white, 0.18)),
+    soft,
+    withColorOpacity(baseColor, 0.2),
+    withColorOpacity(baseColor, 0.38),
+    withColorOpacity(baseColor, 0.58),
+    withColorOpacity(baseColor, 0.82),
     baseColor,
-    rgbToHex(mixColors(rgbColor, black, 0.05)),
-    rgbToHex(mixColors(rgbColor, black, 0.14)),
-    rgbToHex(mixColors(rgbColor, black, 0.23)),
-    rgbToHex(mixColors(rgbColor, black, 0.32)),
+    hasHoverContrast ? hover : baseColor,
+    // Mantine also uses the last shade for foregrounds on light surfaces.
+    accent,
+    accent,
+    accent,
   ] satisfies MantineColorsTuple;
 }
 
@@ -257,7 +215,7 @@ function resolveBrandColor(
   if (!primaryColor) {
     return {
       palette: orange,
-      contrast: pizzeriaPalette.white,
+      contrast: getContrastColor(orange[5]),
     };
   }
 
@@ -270,9 +228,7 @@ function resolveBrandColor(
     };
   }
 
-  const baseColor = normalizeHexColor(primaryColor.base);
-  const palette = createPaletteFromColor(baseColor);
-  const resolvedBaseColor = hexToRgb(baseColor) ? baseColor : palette[5];
+  const palette = createPaletteFromColor(primaryColor.base);
 
   return {
     palette: [
@@ -281,13 +237,13 @@ function resolveBrandColor(
       palette[2],
       palette[3],
       palette[4],
-      resolvedBaseColor,
+      palette[5],
       primaryColor.hover ?? palette[6],
       primaryColor.active ?? palette[7],
       palette[8],
       palette[9],
     ] satisfies MantineColorsTuple,
-    contrast: primaryColor.contrast ?? getContrastColor(resolvedBaseColor),
+    contrast: primaryColor.contrast ?? getContrastColor(palette[5]),
   };
 }
 
@@ -425,6 +381,10 @@ export function createPizzeriaTheme(primaryColor?: PizzeriaBrandColor) {
         warning: pizzeriaPalette.warning,
       },
       components: {
+        ...pizzeriaChoiceControlTheme,
+        ...pizzeriaComboboxTheme,
+        ...pizzeriaDialogTheme,
+        ...pizzeriaTextFieldTheme,
         Badge: {
           defaultProps: {
             radius: "xl",
@@ -445,6 +405,16 @@ export function createPizzeriaTheme(primaryColor?: PizzeriaBrandColor) {
             fw: 800,
             size: "md",
           },
+          vars: (_theme: MantineTheme, { color, variant }: ButtonProps) => ({
+            root:
+              color === "brand" && variant === "filled"
+                ? {
+                    "--button-bg": "var(--app-color-primary)",
+                    "--button-hover": "var(--app-color-primary-hover)",
+                    "--button-color": "var(--app-color-primary-contrast)",
+                  }
+                : {},
+          }),
           styles: {
             root: {
               minHeight: rem(44),
@@ -454,126 +424,6 @@ export function createPizzeriaTheme(primaryColor?: PizzeriaBrandColor) {
               transition:
                 "background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease",
             },
-          },
-        },
-        Modal: {
-          defaultProps: {
-            centered: true,
-            overlayProps: {
-              backgroundOpacity: 0.42,
-              blur: 4,
-            },
-            radius: "xl",
-            size: "md",
-          },
-          styles: {
-            body: {
-              color: "var(--app-color-text)",
-            },
-            close: {
-              color: "var(--app-color-text-muted)",
-            },
-            content: {
-              backgroundColor: "var(--app-color-background)",
-              borderColor: "var(--app-color-border)",
-              borderWidth: rem(1),
-              color: "var(--app-color-text)",
-            },
-            header: {
-              backgroundColor: "var(--app-color-background)",
-              color: "var(--app-color-text)",
-            },
-            title: {
-              color: "var(--app-color-text)",
-              fontWeight: 800,
-            },
-          },
-        },
-        TextInput: {
-          defaultProps: {
-            radius: "xl",
-            size: "md",
-          },
-          styles: {
-            input: {
-              minHeight: rem(44),
-              backgroundColor: "var(--app-color-background)",
-              borderColor: "var(--app-color-border)",
-              color: "var(--app-color-text)",
-            },
-            label: {
-              color: "var(--app-color-text)",
-              fontWeight: 800,
-            },
-          },
-        },
-        Textarea: {
-          defaultProps: {
-            radius: "lg",
-            size: "md",
-          },
-          styles: {
-            input: {
-              backgroundColor: "var(--app-color-background)",
-              borderColor: "var(--app-color-border)",
-              color: "var(--app-color-text)",
-            },
-            label: {
-              color: "var(--app-color-text)",
-              fontWeight: 800,
-            },
-          },
-        },
-        PasswordInput: {
-          defaultProps: {
-            radius: "xl",
-            size: "md",
-          },
-          styles: {
-            input: {
-              minHeight: rem(44),
-              backgroundColor: "var(--app-color-background)",
-              borderColor: "var(--app-color-border)",
-              color: "var(--app-color-text)",
-            },
-            label: {
-              color: "var(--app-color-text)",
-              fontWeight: 800,
-            },
-          },
-        },
-        Checkbox: {
-          defaultProps: {
-            radius: "sm",
-            color: "brand",
-          },
-          styles: {
-            label: {
-              color: "var(--app-color-text)",
-              fontWeight: 800,
-            },
-            description: {
-              color: "var(--app-color-text-muted)",
-            },
-          },
-        },
-        Radio: {
-          defaultProps: {
-            color: "brand",
-          },
-          styles: {
-            label: {
-              color: "var(--app-color-text)",
-              fontWeight: 800,
-            },
-            description: {
-              color: "var(--app-color-text-muted)",
-            },
-          },
-        },
-        Switch: {
-          defaultProps: {
-            color: "brand",
           },
         },
         Tabs: {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ColorInput } from "@mantine/core";
 import { IconDeviceFloppy, IconTruckDelivery } from "@tabler/icons-react";
 import { Form, Formik, type FormikHelpers } from "formik";
 
@@ -42,13 +43,10 @@ export default function SettingsPage() {
       helpers.resetForm({
         values: getRestaurantSettingsFormInitialValues(updatedSettings),
       });
-      showSuccessNotification({ message: "Цена доставки сохранена" });
+      showSuccessNotification({ message: "Настройки сохранены" });
     } catch (error) {
       showErrorNotification({
-        message: getApiErrorMessage(
-          error,
-          "Не удалось сохранить цену доставки"
-        ),
+        message: getApiErrorMessage(error, "Не удалось сохранить настройки"),
       });
     } finally {
       helpers.setSubmitting(false);
@@ -79,7 +77,15 @@ export default function SettingsPage() {
               onSubmit={handleSubmit}
               validationSchema={restaurantSettingsFormValidationSchema}
             >
-              {({ dirty, isSubmitting }) => {
+              {({
+                dirty,
+                errors,
+                isSubmitting,
+                setFieldTouched,
+                setFieldValue,
+                touched,
+                values,
+              }) => {
                 const pending = isSubmitting || isSaving;
 
                 return (
@@ -106,6 +112,38 @@ export default function SettingsPage() {
                       label="Цена доставки, ₽"
                       name="deliveryPrice"
                       placeholder="Например, 300"
+                    />
+
+                    <ColorInput
+                      description="Цвет витрины. Чтобы вернуть цвет по умолчанию, нажмите «Сбросить», затем «Сохранить»."
+                      disabled={pending}
+                      error={touched.primaryColor && errors.primaryColor}
+                      fixOnBlur={false}
+                      format="hex"
+                      inputContainer={(input) => (
+                        <div className="gap-sm flex flex-col items-start sm:flex-row sm:items-center">
+                          <div className="w-full min-w-0 flex-1">{input}</div>
+                          <Button
+                            className="shrink-0"
+                            disabled={pending || values.primaryColor === ""}
+                            onClick={() =>
+                              void setFieldValue("primaryColor", "")
+                            }
+                            type="button"
+                            variant="secondary"
+                          >
+                            Сбросить
+                          </Button>
+                        </div>
+                      )}
+                      label="Основной цвет"
+                      name="primaryColor"
+                      onBlur={() => void setFieldTouched("primaryColor")}
+                      onChange={(color) =>
+                        void setFieldValue("primaryColor", color)
+                      }
+                      placeholder="#RRGGBB"
+                      value={values.primaryColor}
                     />
 
                     <div className="border-border pt-md flex justify-end border-t">

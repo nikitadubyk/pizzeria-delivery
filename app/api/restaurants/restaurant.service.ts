@@ -4,6 +4,7 @@ import type {
   UpdateRestaurantRequest,
 } from "@/api-contracts";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
+import { getOffsetPagination } from "@/app/api/common/list-query";
 import { Prisma, type Restaurant } from "@/app/generated/prisma/client";
 import type {
   RestaurantDeletion,
@@ -136,8 +137,7 @@ const restaurantRepository: RestaurantRepository = {
       db.restaurant.findMany({
         where,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * limit,
-        take: limit,
+        ...getOffsetPagination({ page, limit }),
       }),
       db.restaurant.count({ where }),
     ]);

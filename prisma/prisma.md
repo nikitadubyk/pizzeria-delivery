@@ -6,16 +6,20 @@
   datasource.
 - `models/restaurant.prisma` contains the tenant root (`Restaurant`) and its
   status. The restaurant also stores its fixed delivery price in kopecks;
-  `0` means free delivery.
+  `0` means free delivery. Its optional `primaryColor` stores the storefront's
+  hex color. A null value selects the default palette.
 - `models/user.prisma` contains administrative accounts and their roles.
 - `models/catalog.prisma` contains restaurant-owned menu categories, products,
   and product variants. Products reference a category from the same restaurant
-  and store copy, image metadata, sort order, publication state, and temporary
-  stop-list availability. Variants own the price in kopecks, display name,
-  weight/volume, availability, and ordering. Product availability is independent
-  from OWNER-managed publication. Products may have no variants. A simple priced
-  product can use one unnamed variant so the storefront does not need to render
-  a selector.
+  and store copy, image metadata, sort order, and storefront visibility in
+  `Product.isAvailable`. New products start hidden. The visibility migration
+  keeps the historical `isPublished` column outside Prisma Client. A product
+  can also have a storefront badge and an integer discount from 1 to 100
+  percent applied to all its variants.
+  Variants own the regular price in kopecks, display name,
+  weight/volume, availability, and ordering. Owners and employees can show or
+  hide products. A product requires at least one priced variant.
+  A single variant may omit its name.
 - `models/catalog.prisma` also contains restaurant-owned ingredient references.
   Ingredients are intentionally a small dictionary, not a product recipe.
   `ProductRemovableIngredient` records only which ingredients a customer may
@@ -85,6 +89,13 @@ global client only after verifying that the user is active, has the
 such as initial super-admin provisioning, migrations, and controlled background
 jobs. Never use it directly in a request handler or with tenant-controlled
 identifiers.
+
+The storefront resolves `/r/[slug]` through `findPublicRestaurantBySlug`, a
+read-only lookup of the tenant's ID, name, and status by its unique slug. The
+lookup excludes archived restaurants. The storefront loads the primary color
+and catalog with `getRestaurantDb(restaurant.id)`. Catalog reads return visible
+products in published categories of an active restaurant when at least one
+variant is available. Categories without eligible products are omitted.
 
 Prisma query extensions do not intercept nested writes. Keep nested writes
 inside a tenant-owned parent relation, or use explicit root operations through
@@ -180,8 +191,8 @@ FileRouter using the `productImage` endpoint and `{ productId }` input.
 Product stop-list changes use
 `PATCH /api/admin/products/[productId]/availability` with `STOP_LIST_MANAGE`.
 The endpoint accepts only `isAvailable`, so OWNER and EMPLOYEE can pause or
-resume sales without gaining permission to change product copy, publication,
-variants, or prices. Availability is updated through the authenticated
+resume sales without gaining permission to change product copy, variants, or
+prices. Availability is updated through the authenticated
 restaurant scope.
 
 Add-on APIs live under `/api/admin/addons`. OWNER can create, update, and delete
@@ -190,12 +201,13 @@ add-ons through `MENU_MANAGE`; OWNER and EMPLOYEE can read them through
 search and pagination follow the shared catalog pattern. Add-on prices are
 positive integer kopecks, and every query uses the authenticated restaurant id.
 
-Product create requests accept an empty variant array. Product updates replace
-the submitted variant collection atomically with the product fields: existing
-variant ids are updated, omitted ids are deleted, rows without ids are created,
-and an empty array removes every variant. Variant ownership is constrained by
-the same `(restaurantId, productId)` pair as the parent product; client-supplied
-tenant ids are ignored.
+Product create requests require at least one variant. Product updates preserve
+the variants when the field is omitted. A submitted variant list must contain
+at least one entry and replaces the collection atomically with the product
+fields. Existing variant ids are updated, omitted ids are deleted, and rows
+without ids are created. Variant ownership is constrained by the same
+`(restaurantId, productId)` pair as the parent product. The API ignores
+client-supplied tenant ids.
 
 Ingredient APIs live under `/api/admin/ingredients`. OWNER can create, update,
 and delete ingredients through `MENU_MANAGE`; OWNER and EMPLOYEE can read them

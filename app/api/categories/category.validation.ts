@@ -5,6 +5,7 @@ import {
   CATEGORY_SORT_ORDER_MAX,
 } from "@/api-contracts";
 import { createSearchPaginationSchema } from "@/app/api/common/list-query";
+import { createSortOrderSchema } from "@/lib/validation/catalog";
 import * as yup from "yup";
 
 const nameSchema = yup
@@ -16,14 +17,10 @@ const nameSchema = yup
   )
   .required("Название категории обязательно");
 
-const sortOrderSchema = yup
-  .number()
-  .integer("Порядок категории должен быть целым числом")
-  .min(0, "Порядок категории не должен быть отрицательным")
-  .max(
-    CATEGORY_SORT_ORDER_MAX,
-    `Порядок категории не должен превышать ${CATEGORY_SORT_ORDER_MAX}`
-  );
+const sortOrderSchema = createSortOrderSchema(
+  CATEGORY_SORT_ORDER_MAX,
+  "Порядок категории"
+);
 
 const isPublishedSchema = yup.boolean();
 

@@ -40,11 +40,7 @@ function fixture() {
     restaurant: {
       id,
       name: id,
-      slug: id,
       status: "ACTIVE",
-      deliveryPrice: 0,
-      createdAt: new Date(),
-      updatedAt: new Date(),
     },
   }));
   const repository: RestaurantAuthRepository = {

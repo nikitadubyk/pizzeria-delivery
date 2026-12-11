@@ -193,7 +193,7 @@ const SuperAdminUsersPageContent = () => {
             Изменить
           </Button>
           <Button
-            className="!text-danger hover:!bg-danger-soft w-full whitespace-nowrap md:w-auto"
+            className="w-full whitespace-nowrap md:w-auto"
             leftSection={<IconTrash aria-hidden="true" size={16} />}
             onClick={() => openDeleteDialog(user)}
             size="xs"

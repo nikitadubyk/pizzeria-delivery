@@ -24,7 +24,7 @@ const variantMap: Record<
   secondary: { variant: "outline", color: "dough" },
   ghost: { variant: "subtle", color: "dough" },
   dark: { variant: "filled", color: "dough" },
-  danger: { variant: "filled", color: "tomato" },
+  danger: { variant: "filled", color: "tomato.6" },
 };
 
 const ButtonBase = forwardRef<HTMLButtonElement, AppButtonProps>(
@@ -35,7 +35,9 @@ const ButtonBase = forwardRef<HTMLButtonElement, AppButtonProps>(
     return (
       <MantineButton
         className={cn(
-          "focus-visible:outline-primary-active cursor-pointer shadow-sm hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:shadow-sm disabled:cursor-not-allowed disabled:shadow-sm",
+          "cursor-pointer shadow-sm disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
+          "not-disabled:not-data-disabled:not-data-loading:hover:shadow-md not-disabled:not-data-disabled:not-data-loading:active:shadow-sm",
+          "focus-visible:outline-primary-active focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
           interactiveMotionTransitionClassName,
           className
         )}

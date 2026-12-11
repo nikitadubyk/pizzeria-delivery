@@ -2,11 +2,10 @@ import {
   RESTAURANT_LIST_DEFAULT_LIMIT,
   RESTAURANT_LIST_MAX_LIMIT,
   RESTAURANT_NAME_MAX_LENGTH,
-  RESTAURANT_SLUG_MAX_LENGTH,
-  RESTAURANT_SLUG_PATTERN,
   RESTAURANT_STATUSES,
 } from "@/api-contracts";
 import { createSearchPaginationSchema } from "@/app/api/common/list-query";
+import { restaurantSlugSchema } from "@/lib/validation/restaurant-slug";
 import * as yup from "yup";
 
 const nameSchema = yup
@@ -17,20 +16,6 @@ const nameSchema = yup
     `Название ресторана не должно превышать ${RESTAURANT_NAME_MAX_LENGTH} символов`
   )
   .required("Название ресторана обязательно");
-
-const slugSchema = yup
-  .string()
-  .trim()
-  .lowercase()
-  .max(
-    RESTAURANT_SLUG_MAX_LENGTH,
-    `Slug ресторана не должен превышать ${RESTAURANT_SLUG_MAX_LENGTH} символов`
-  )
-  .matches(
-    RESTAURANT_SLUG_PATTERN,
-    "Slug должен содержать только латинские строчные буквы, цифры и одиночные дефисы"
-  )
-  .required("Slug ресторана обязателен");
 
 const statusSchema = yup
   .mixed<(typeof RESTAURANT_STATUSES)[number]>()
@@ -50,14 +35,14 @@ export const restaurantPathParamsSchema = yup.object({
 
 export const createRestaurantRequestSchema = yup.object({
   name: nameSchema,
-  slug: slugSchema,
+  slug: restaurantSlugSchema,
   status: statusSchema.optional(),
 });
 
 export const updateRestaurantRequestSchema = yup
   .object({
     name: nameSchema.optional(),
-    slug: slugSchema.optional(),
+    slug: restaurantSlugSchema.optional(),
     status: statusSchema.optional(),
   })
   .test(

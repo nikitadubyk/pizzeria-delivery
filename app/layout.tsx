@@ -1,8 +1,4 @@
 import type { Metadata } from "next";
-import "@mantine/core/styles.css";
-import "@mantine/carousel/styles.css";
-import "@mantine/dropzone/styles.css";
-import "@mantine/notifications/styles.css";
 import "@fontsource-variable/roboto";
 import { AppProvider } from "@/components/app-provider";
 import "./globals.css";

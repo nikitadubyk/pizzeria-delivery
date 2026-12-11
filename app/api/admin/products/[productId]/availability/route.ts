@@ -14,7 +14,7 @@ import {
   productPathParamsSchema,
   updateProductAvailabilityRequestSchema,
 } from "@/app/api/products/product.validation";
-import { RESTAURANT_PERMISSION } from "@/lib/auth/restaurant-permissions";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
 
 import { requireRestaurantPermission } from "../../../require-permission";
 
@@ -28,10 +28,7 @@ export const PATCH = async (
 ) => {
   try {
     const [identity, { productId }, input] = await Promise.all([
-      requireRestaurantPermission(
-        request,
-        RESTAURANT_PERMISSION.STOP_LIST_MANAGE
-      ),
+      requireRestaurantPermission(request, P.STOP_LIST_MANAGE),
       params.then((value) =>
         validateRouteParams<ProductPathParams>(value, productPathParamsSchema)
       ),
@@ -50,7 +47,7 @@ export const PATCH = async (
   } catch (error) {
     return ApiResponse.fromError(
       error,
-      "Не удалось изменить доступность продукта"
+      "Не удалось изменить видимость продукта"
     );
   }
 };

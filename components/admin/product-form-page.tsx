@@ -5,11 +5,17 @@ import {
   IconDeviceFloppy,
   IconPizza,
 } from "@tabler/icons-react";
-import { Form, Formik, type FormikHelpers } from "formik";
+import { Form, Formik, type FormikHelpers, type FormikProps } from "formik";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useRef } from "react";
 
-import { PRODUCT_ADDONS_MAX_COUNT, type ProductDto } from "@/api-contracts";
+import {
+  PRODUCT_ADDONS_MAX_COUNT,
+  PRODUCT_BADGES,
+  PRODUCT_BADGE_LABELS,
+  type ProductDto,
+} from "@/api-contracts";
 import { Details } from "@/components/details";
 import { ImageDropzone } from "@/components/image-dropzone";
 import {
@@ -28,7 +34,7 @@ import {
 } from "@/components/ui/notification";
 import { ROUTES } from "@/config/routes";
 import { useProductImageSave } from "@/hooks/use-product-image-save";
-import { formatKopecks } from "@/lib/price";
+import { formatKopecks } from "@/lib/money";
 import { useGetAddonOptionsQuery } from "@/store/api/addons.api";
 import { useGetCategoryOptionsQuery } from "@/store/api/categories.api";
 import { getApiErrorMessage } from "@/store/api/error";
@@ -49,9 +55,15 @@ import type {
 } from "./product-form-page.types";
 import { ProductVariantFields } from "./product-variant-fields";
 
+const productBadgeOptions = PRODUCT_BADGES.map((badge) => ({
+  value: badge,
+  label: PRODUCT_BADGE_LABELS[badge],
+}));
+
 export function ProductFormPage({ productId }: ProductFormPageProps) {
   const router = useRouter();
   const isEditing = productId !== undefined;
+  const formRef = useRef<FormikProps<ProductFormValues>>(null);
   const [createProduct, { isLoading: isCreating }] = useCreateProductMutation();
   const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
   const { isSavingImage, saveProductImage, uploadProgress, uploadStage } =
@@ -109,7 +121,10 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
     if (!hasData || !hasCategories) return;
 
     let savedProduct: ProductDto | null = null;
-    const data = getProductRequestData(values);
+    const data = getProductRequestData(
+      values,
+      isEditing ? formRef.current?.initialValues.isAvailable : undefined
+    );
 
     try {
       savedProduct = product
@@ -186,6 +201,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
       >
         {hasData ? (
           <Formik
+            innerRef={formRef}
             key={productId ?? "new"}
             initialValues={getProductFormInitialValues(
               product ?? null,
@@ -240,6 +256,31 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                         name="categoryId"
                         placeholder="Выберите категорию"
                       />
+                      <div className="gap-md grid sm:grid-cols-2">
+                        <SelectField
+                          clearable
+                          data={productBadgeOptions}
+                          disabled={pending}
+                          label="Бейдж на витрине"
+                          name="badge"
+                          placeholder="Без бейджа"
+                        />
+                        <InputField
+                          autoComplete="off"
+                          description="Применяется ко всем вариантам товара"
+                          disabled={pending}
+                          inputMode="numeric"
+                          inputWrapperOrder={[
+                            "label",
+                            "input",
+                            "description",
+                            "error",
+                          ]}
+                          label="Скидка, %"
+                          name="discountPercent"
+                          placeholder="Без скидки"
+                        />
+                      </div>
                       <TextareaField
                         autosize
                         disabled={pending}
@@ -285,10 +326,10 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                         type="number"
                       />
                       <ToggleField
-                        description="Опубликованный продукт доступен на витрине"
+                        description="Товар показывается в опубликованной категории, если доступен хотя бы один вариант."
                         disabled={pending}
-                        label="Опубликован"
-                        name="isPublished"
+                        label="Показывать на витрине"
+                        name="isAvailable"
                       />
                     </div>
 
@@ -320,7 +361,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                       />
                       {uploadStage ? (
                         <Typography muted variant="caption">
-                          {uploadStage}: {Math.round(uploadProgress)}%
+                          {uploadStage}: {uploadProgress}%
                         </Typography>
                       ) : null}
                     </div>

@@ -5,6 +5,7 @@ import {
   CATEGORY_SORT_ORDER_MAX,
   type CategoryDto,
 } from "@/api-contracts";
+import { createSortOrderSchema } from "@/lib/validation/catalog";
 
 import type { CategoryFormValues } from "./types";
 
@@ -26,15 +27,8 @@ export const categoryFormValidationSchema: yup.ObjectSchema<CategoryFormValues> 
         `Название не должно превышать ${CATEGORY_NAME_MAX_LENGTH} символов`
       )
       .required("Введите название категории"),
-    sortOrder: yup
-      .number()
+    sortOrder: createSortOrderSchema(CATEGORY_SORT_ORDER_MAX)
       .typeError("Введите целое число")
-      .integer("Порядок должен быть целым числом")
-      .min(0, "Порядок не должен быть отрицательным")
-      .max(
-        CATEGORY_SORT_ORDER_MAX,
-        `Порядок не должен превышать ${CATEGORY_SORT_ORDER_MAX}`
-      )
       .required("Введите порядок категории"),
     isPublished: yup.boolean().required("Укажите статус публикации"),
   });

@@ -19,6 +19,7 @@ import type {
 } from "@/app/api/users/types";
 import { Prisma, type User } from "@/app/generated/prisma/client";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
+import { getOffsetPagination } from "@/app/api/common/list-query";
 import { getRestaurantDb, getSuperAdminDb, systemDb } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/auth/crypto";
 import { JwtService } from "@/lib/auth/jwt.service";
@@ -402,8 +403,7 @@ const userRepository: UserRepository = {
         where,
         include: { restaurant: { select: { id: true, name: true } } },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * limit,
-        take: limit,
+        ...getOffsetPagination({ page, limit }),
       }),
       db.user.count({ where }),
     ]);
@@ -479,8 +479,7 @@ const userRepository: UserRepository = {
         where,
         include: { restaurant: { select: { id: true, name: true } } },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * limit,
-        take: limit,
+        ...getOffsetPagination({ page, limit }),
       }),
       db.user.count({ where }),
     ]);

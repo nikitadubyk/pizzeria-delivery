@@ -5,8 +5,19 @@ import {
   Card as MantineCard,
   type CardProps as MantineCardProps,
 } from "@mantine/core";
+import {
+  useCallback,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
+
+import {
+  PRODUCT_BADGE_LABELS,
+  type ProductBadge,
+} from "@/api-contracts/products";
 import { cn, interactiveTransitionClassName } from "@/lib/class-names";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { Badge } from "../badge";
 import { Button } from "../button";
 
 export type AppCardImageProps = Omit<
@@ -15,9 +26,14 @@ export type AppCardImageProps = Omit<
 >;
 
 export type AppCardProps = Omit<MantineCardProps, "children" | "title"> & {
+  id?: string;
   title: ReactNode;
   description?: ReactNode;
   price?: ReactNode;
+  originalPrice?: ReactNode;
+  badge?: ProductBadge | null;
+  discountPercent?: number;
+  status?: ReactNode;
   actionLabel?: ReactNode;
   actionDisabled?: boolean;
   imageAlt?: string;
@@ -27,78 +43,184 @@ export type AppCardProps = Omit<MantineCardProps, "children" | "title"> & {
   onAction?: () => void;
 };
 
+type CardImageProps = Pick<
+  AppCardProps,
+  "imageAlt" | "imageLabel" | "imageProps" | "imageSrc"
+>;
+
+function CardImage({
+  imageAlt,
+  imageLabel,
+  imageProps,
+  imageSrc,
+}: CardImageProps) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">(
+    "loading"
+  );
+  const { onError, onLoad, ...imgProps } = imageProps ?? {};
+  const checkCachedImage = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete && image.currentSrc) {
+      setStatus(image.naturalWidth > 0 ? "loaded" : "error");
+    }
+  }, []);
+
+  return (
+    <>
+      {status !== "loaded" && (
+        <Box
+          alt=""
+          className="pointer-events-none absolute inset-0 size-full object-contain"
+          component="img"
+          height={240}
+          src="/product-placeholder.webp"
+          width={240}
+        />
+      )}
+      {(!imageSrc || status === "error") && (
+        <span className="sr-only">{imageLabel ?? "Фото пока нет"}</span>
+      )}
+      {imageSrc && (
+        <Box
+          alt={imageAlt ?? ""}
+          className={cn(
+            "absolute inset-0 size-full rounded-xl object-contain motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover/card:-translate-y-1",
+            status !== "loaded" && "invisible"
+          )}
+          component="img"
+          loading="lazy"
+          src={imageSrc}
+          {...imgProps}
+          onError={(event) => {
+            setStatus("error");
+            onError?.(event);
+          }}
+          onLoad={(event) => {
+            setStatus("loaded");
+            onLoad?.(event);
+          }}
+          ref={checkCachedImage}
+        />
+      )}
+    </>
+  );
+}
+
 export function Card({
   actionDisabled,
   actionLabel,
+  badge,
   className,
   description,
+  discountPercent,
   imageAlt,
   imageLabel,
   imageProps,
   imageSrc,
   onAction,
+  originalPrice,
   price,
+  status,
   title,
   ...props
 }: AppCardProps) {
+  const hasDiscount = originalPrice != null && price != null;
+  const hasAction = Boolean(onAction || actionLabel);
+  const canInteract = !actionDisabled && (price != null || hasAction);
+
   return (
     <MantineCard
       className={cn(
-        "border-border bg-background text-text hover:border-primary-hover active:border-primary-active flex min-h-[368px] overflow-hidden rounded-xl border",
-        interactiveTransitionClassName,
+        "text-text group/card flex h-full flex-col items-center gap-3 overflow-visible bg-transparent text-center",
+        canInteract && "cursor-pointer",
         className
       )}
+      component="article"
       padding={0}
       {...props}
     >
-      <div className="bg-surface relative grid aspect-[4/3] h-[216px] max-h-[216px] min-h-[216px] place-items-center overflow-hidden [background-image:repeating-linear-gradient(135deg,color-mix(in_srgb,var(--app-color-primary)_12%,transparent)_0_22px,transparent_22px_44px)]">
-        {imageSrc ? (
-          <Box
-            alt={imageAlt ?? ""}
-            className="block h-full max-h-[216px] w-full object-cover"
-            component="img"
-            src={imageSrc}
-            {...imageProps}
-          />
-        ) : (
-          <span className="text-muted max-w-[calc(100%-40px)] rounded-lg bg-white/85 px-2.5 py-1.5 text-center text-xs leading-tight">
-            {imageLabel ?? "Photo placeholder"}
-          </span>
-        )}
-      </div>
-
-      <div className="gap-md grid flex-1 p-[22px_18px_18px]">
-        <div className="gap-xs grid content-start">
-          <h3 className="text-text m-0 text-lg leading-snug font-extrabold">
-            {title}
-          </h3>
-          {description ? (
-            <p className="text-muted m-0 text-sm leading-snug">{description}</p>
-          ) : null}
-        </div>
-
-        {(price || actionLabel) && (
-          <div className="gap-sm flex items-center justify-between self-end">
-            {price ? (
-              <span className="text-text text-xl leading-tight font-black">
-                {price}
-              </span>
-            ) : (
-              <span />
-            )}
-            {actionLabel ? (
-              <Button
-                disabled={actionDisabled}
-                onClick={onAction}
-                size="sm"
-                variant="dark"
+      <div className="relative aspect-square w-full max-w-64">
+        <CardImage
+          imageAlt={imageAlt}
+          imageLabel={imageLabel}
+          imageProps={imageProps}
+          imageSrc={imageSrc}
+          key={JSON.stringify([
+            imageSrc,
+            imageProps?.srcSet,
+            imageProps?.sizes,
+          ])}
+        />
+        {(badge || hasDiscount) && (
+          <div className="absolute inset-x-1 top-1 flex flex-wrap items-start gap-1 text-left sm:inset-x-2 sm:top-2">
+            {badge && (
+              <Badge
+                className="min-h-6 text-sm"
+                size="md"
+                tone={badge === "NEW" ? "primary" : "warning"}
               >
-                {actionLabel}
-              </Button>
-            ) : null}
+                {PRODUCT_BADGE_LABELS[badge]}
+              </Badge>
+            )}
+            {hasDiscount && (
+              <Badge className="min-h-6 text-sm" size="md" tone="danger">
+                {discountPercent ? `−${discountPercent}%` : "Скидка"}
+              </Badge>
+            )}
           </div>
         )}
       </div>
+
+      <div className="grid w-full gap-1">
+        <h3 className="text-text m-0 text-base leading-tight font-bold wrap-break-word sm:text-lg">
+          {title}
+        </h3>
+        {description ? (
+          <p className="text-muted m-0 text-sm leading-snug">{description}</p>
+        ) : null}
+      </div>
+
+      {(price != null || hasAction || status) && (
+        <div className="mt-auto grid justify-items-center gap-1">
+          {hasDiscount && (
+            <del className="text-text after:bg-primary/75 relative text-sm tabular-nums no-underline after:pointer-events-none after:absolute after:-inset-x-0.5 after:top-1/2 after:h-0.5 after:-translate-y-1/2 after:-rotate-12">
+              <span className="sr-only">Старая цена </span>
+              {originalPrice}
+            </del>
+          )}
+          {hasAction ? (
+            <Button
+              aria-label={
+                price != null && typeof actionLabel === "string"
+                  ? actionLabel
+                  : undefined
+              }
+              className={cn(
+                "shadow-none not-disabled:not-data-disabled:not-data-loading:hover:shadow-none not-disabled:not-data-disabled:not-data-loading:active:shadow-none",
+                "enabled:hover:bg-primary-soft enabled:hover:text-text enabled:active:bg-primary/22 enabled:active:text-text"
+              )}
+              disabled={actionDisabled}
+              onClick={onAction}
+              size="sm"
+              variant="dark"
+            >
+              {price ?? actionLabel}
+            </Button>
+          ) : price != null ? (
+            <span
+              className={cn(
+                "bg-surface-muted text-text inline-flex min-h-10 items-center rounded-full px-4 text-sm font-bold tabular-nums sm:px-5 sm:text-base",
+                canInteract &&
+                  "group-hover/card:bg-primary/18 group-active/card:bg-primary/28",
+                interactiveTransitionClassName
+              )}
+            >
+              {price}
+            </span>
+          ) : (
+            status
+          )}
+        </div>
+      )}
     </MantineCard>
   );
 }

@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   createPaginationMeta,
   createSearchPaginationSchema,
+  getOffsetPagination,
 } from "./list-query";
 
 describe("list query helpers", () => {
@@ -26,6 +27,17 @@ describe("list query helpers", () => {
 
   it("rejects invalid pagination", async () => {
     await assert.rejects(schema.validate({ page: 0, limit: 101 }));
+  });
+
+  it("uses validated pagination to calculate the query offset", async () => {
+    assert.deepEqual(getOffsetPagination(await schema.validate({})), {
+      skip: 0,
+      take: 20,
+    });
+    assert.deepEqual(
+      getOffsetPagination(await schema.validate({ page: "3", limit: "10" })),
+      { skip: 20, take: 10 }
+    );
   });
 
   it("creates pagination response metadata", () => {

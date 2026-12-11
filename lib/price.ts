@@ -1,10 +1,28 @@
-const rubleFormatter = new Intl.NumberFormat("ru-RU", {
-  style: "currency",
-  currency: "RUB",
-});
+import { formatKopecks } from "./money";
 
-export const formatKopecks = (kopecks: number): string =>
-  rubleFormatter.format(kopecks / 100);
+type StorefrontPrice = {
+  price: string;
+  originalPrice?: string;
+  discountPercent?: number;
+};
 
-export const isValidPriceInput = (value: string): boolean =>
-  /^\d*(?:[.,]\d{0,2})?$/.test(value);
+export function formatStorefrontPrice(
+  basePrice: number,
+  discountPercent?: number | null,
+  maxBasePrice = basePrice
+): StorefrontPrice {
+  const payablePercent = 100 - (discountPercent ?? 0);
+  const currentPrice = Math.round((basePrice * payablePercent) / 100);
+  const maxCurrentPrice = Math.round((maxBasePrice * payablePercent) / 100);
+  const prefix = currentPrice < maxCurrentPrice ? "от " : "";
+
+  return {
+    price: `${prefix}${formatKopecks(currentPrice)}`,
+    ...(currentPrice < basePrice && discountPercent
+      ? {
+          originalPrice: `${basePrice < maxBasePrice ? "от " : ""}${formatKopecks(basePrice)}`,
+          discountPercent,
+        }
+      : {}),
+  };
+}

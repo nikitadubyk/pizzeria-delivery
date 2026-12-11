@@ -4,6 +4,7 @@ import type {
   UpdateIngredientRequest,
 } from "@/api-contracts";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
+import { getOffsetPagination } from "@/app/api/common/list-query";
 import { Prisma, type Ingredient } from "@/app/generated/prisma/client";
 import { getRestaurantDb } from "@/lib/prisma";
 
@@ -122,8 +123,7 @@ const ingredientRepository: IngredientRepository = {
       db.ingredient.findMany({
         where,
         orderBy: [{ name: "asc" }, { id: "asc" }],
-        skip: (page - 1) * limit,
-        take: limit,
+        ...getOffsetPagination({ page, limit }),
       }),
       db.ingredient.count({ where }),
     ]);

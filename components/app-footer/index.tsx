@@ -65,7 +65,7 @@ function Brand({
           "flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[1.25rem] transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none",
           imageSrc
             ? "bg-transparent"
-            : "bg-primary text-primary-contrast shadow-[0_10px_30px_rgba(255,101,15,0.22)]"
+            : "bg-primary text-primary-contrast shadow-primary/22 shadow-[0_10px_30px]"
         )}
       >
         {imageSrc ? (

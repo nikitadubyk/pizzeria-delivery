@@ -14,6 +14,11 @@ model Category {
   @@index([restaurantId, sortOrder, id])
 }
 
+enum ProductBadge {
+  BEST_PRICE
+  NEW
+}
+
 model Product {
   id              String   @id @default(cuid())
   restaurantId    String
@@ -23,9 +28,12 @@ model Product {
   baseComposition String?  @db.Text
   imageUrl        String?
   imageKey        String?
+  badge           ProductBadge?
+  discountPercent Int?
   sortOrder       Int      @default(0)
-  isPublished     Boolean  @default(false)
-  isAvailable     Boolean  @default(true)
+  /// Historical publication flag retained by the visibility migration.
+  isPublished     Boolean  @default(false) @ignore
+  isAvailable     Boolean  @default(false)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

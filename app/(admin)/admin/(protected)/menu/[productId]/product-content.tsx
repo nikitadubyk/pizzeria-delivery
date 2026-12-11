@@ -2,13 +2,16 @@ import { IconPhoto } from "@tabler/icons-react";
 import Image from "next/image";
 
 import { Badge, Typography } from "@/components/ui";
-import { formatKopecks } from "@/lib/price";
+import { formatKopecks } from "@/lib/money";
+import { getProductStorefrontBlocker } from "@/lib/product-storefront";
 
 import { DetailField } from "./detail-field";
 import { ProductVariant } from "./product-variant";
 import type { ProductContentProps } from "./types";
 
 export function ProductContent({ product }: ProductContentProps) {
+  const blocker = getProductStorefrontBlocker(product);
+
   return (
     <div className="gap-lg grid">
       <section
@@ -38,11 +41,10 @@ export function ProductContent({ product }: ProductContentProps) {
               О продукте
             </Typography>
             <div className="gap-xs flex flex-wrap">
-              <Badge tone={product.isPublished ? "success" : "neutral"}>
-                {product.isPublished ? "Опубликован" : "Скрыт"}
-              </Badge>
-              <Badge tone={product.isAvailable ? "success" : "danger"}>
-                {product.isAvailable ? "В продаже" : "Стоп-лист"}
+              <Badge
+                tone={product.isAvailable && !blocker ? "success" : "neutral"}
+              >
+                {blocker ?? (product.isAvailable ? "В меню" : "Скрыт")}
               </Badge>
             </div>
           </div>

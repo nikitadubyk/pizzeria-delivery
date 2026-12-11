@@ -1,12 +1,16 @@
 import type {
   CreateProductRequest,
+  ProductVariantRequest,
   UpdateProductRequest,
 } from "@/api-contracts";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
+import { getOffsetPagination } from "@/app/api/common/list-query";
 import { Prisma } from "@/app/generated/prisma/client";
 import { getRestaurantDb } from "@/lib/prisma";
+import { PRODUCT_VARIANTS_REQUIRED_MESSAGE } from "@/lib/validation/catalog";
 
 import { productImageStorage } from "./product-image.storage";
+import { productInclude } from "./product.projection";
 import {
   productVariantService,
   type ProductVariantService,
@@ -28,6 +32,17 @@ export class ProductServiceError extends ApiError {
   constructor(message: string, status: HttpStatus) {
     super(message, status);
     this.name = "ProductServiceError";
+  }
+}
+
+function assertNonEmptyVariants(
+  variants: readonly ProductVariantRequest[] | undefined
+): void {
+  if (variants?.length === 0) {
+    throw new ProductServiceError(
+      PRODUCT_VARIANTS_REQUIRED_MESSAGE,
+      HttpStatus.BAD_REQUEST
+    );
   }
 }
 
@@ -82,6 +97,7 @@ export class ProductService {
     restaurantId: string,
     input: CreateProductRequest
   ): Promise<ProductWithCategory> {
+    assertNonEmptyVariants(input.variants);
     await this.assertCategoryExists(restaurantId, input.categoryId);
     const { variants, removableIngredientIds, addonIds, ...productData } =
       input;
@@ -112,6 +128,7 @@ export class ProductService {
     productId: string,
     input: UpdateProductRequest
   ): Promise<ProductWithCategory> {
+    assertNonEmptyVariants(input.variants);
     await this.getById(restaurantId, productId);
     if (input.categoryId !== undefined) {
       await this.assertCategoryExists(restaurantId, input.categoryId);
@@ -290,12 +307,12 @@ export class ProductService {
 const productRepository: ProductRepository = {
   findPage: async (
     restaurantId,
-    { page, limit, search, categoryId, isPublished }
+    { page, limit, search, categoryId, isAvailable }
   ) => {
     const db = getRestaurantDb(restaurantId);
     const where: Prisma.ProductWhereInput = {
       categoryId,
-      isPublished,
+      isAvailable,
       ...(search
         ? {
             OR: [
@@ -314,30 +331,9 @@ const productRepository: ProductRepository = {
     const [items, total] = await db.$transaction([
       db.product.findMany({
         where,
-        include: {
-          category: { select: { id: true, name: true } },
-          variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
-          removableIngredients: {
-            include: { ingredient: { select: { id: true, name: true } } },
-            orderBy: [{ id: "asc" }],
-          },
-          addons: {
-            include: {
-              addon: {
-                select: {
-                  id: true,
-                  name: true,
-                  price: true,
-                  isAvailable: true,
-                },
-              },
-            },
-            orderBy: [{ id: "asc" }],
-          },
-        },
+        include: productInclude,
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        skip: (page - 1) * limit,
-        take: limit,
+        ...getOffsetPagination({ page, limit }),
       }),
       db.product.count({ where }),
     ]);
@@ -348,27 +344,7 @@ const productRepository: ProductRepository = {
     const db = getRestaurantDb(restaurantId);
     return db.product.findUnique({
       where: { id: productId },
-      include: {
-        category: { select: { id: true, name: true } },
-        variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
-        removableIngredients: {
-          include: { ingredient: { select: { id: true, name: true } } },
-          orderBy: [{ id: "asc" }],
-        },
-        addons: {
-          include: {
-            addon: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                isAvailable: true,
-              },
-            },
-          },
-          orderBy: [{ id: "asc" }],
-        },
-      },
+      include: productInclude,
     });
   },
   categoryExists: async (restaurantId, categoryId) => {
@@ -410,27 +386,7 @@ const productRepository: ProductRepository = {
           create: [...addons],
         },
       },
-      include: {
-        category: { select: { id: true, name: true } },
-        variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
-        removableIngredients: {
-          include: { ingredient: { select: { id: true, name: true } } },
-          orderBy: [{ id: "asc" }],
-        },
-        addons: {
-          include: {
-            addon: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                isAvailable: true,
-              },
-            },
-          },
-          orderBy: [{ id: "asc" }],
-        },
-      },
+      include: productInclude,
     });
   },
   update: async (
@@ -495,27 +451,7 @@ const productRepository: ProductRepository = {
             }
           : {}),
       },
-      include: {
-        category: { select: { id: true, name: true } },
-        variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
-        removableIngredients: {
-          include: { ingredient: { select: { id: true, name: true } } },
-          orderBy: [{ id: "asc" }],
-        },
-        addons: {
-          include: {
-            addon: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                isAvailable: true,
-              },
-            },
-          },
-          orderBy: [{ id: "asc" }],
-        },
-      },
+      include: productInclude,
     });
   },
   updateAvailability: async (restaurantId, productId, isAvailable) => {
@@ -523,54 +459,14 @@ const productRepository: ProductRepository = {
     return db.product.update({
       where: { id: productId },
       data: { isAvailable },
-      include: {
-        category: { select: { id: true, name: true } },
-        variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
-        removableIngredients: {
-          include: { ingredient: { select: { id: true, name: true } } },
-          orderBy: [{ id: "asc" }],
-        },
-        addons: {
-          include: {
-            addon: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                isAvailable: true,
-              },
-            },
-          },
-          orderBy: [{ id: "asc" }],
-        },
-      },
+      include: productInclude,
     });
   },
   delete: async (restaurantId, productId) => {
     const db = getRestaurantDb(restaurantId);
     return db.product.delete({
       where: { id: productId },
-      include: {
-        category: { select: { id: true, name: true } },
-        variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
-        removableIngredients: {
-          include: { ingredient: { select: { id: true, name: true } } },
-          orderBy: [{ id: "asc" }],
-        },
-        addons: {
-          include: {
-            addon: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                isAvailable: true,
-              },
-            },
-          },
-          orderBy: [{ id: "asc" }],
-        },
-      },
+      include: productInclude,
     });
   },
 };

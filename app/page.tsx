@@ -1,20 +1,27 @@
+import { AppFooter } from "@/components/app-footer";
+import { StorefrontLayout } from "@/components/storefront-layout";
+import { menuCategories } from "./config";
 import { HomePage } from "./home-page";
-import { AppHeader } from "@/components/app-header";
+
+const categories = menuCategories.map(({ id, label }) => ({ id, label }));
 
 const Home = () => (
-  <>
-    <AppHeader
-      cartItemsCount={2}
-      pizzeriaName="Вкусно Дома"
-      topLinks={[
+  <StorefrontLayout
+    categories={categories}
+    footer={<AppFooter />}
+    header={{
+      cartItemsCount: 2,
+      pizzeriaName: "Вкусно Дома",
+      topLinks: [
         { href: "/", label: "Главная" },
         { href: "/#menu", label: "Меню" },
         { href: "/#promotions", label: "Акции" },
         { href: "/contacts", label: "Контакты" },
-      ]}
-    />
+      ],
+    }}
+  >
     <HomePage />
-  </>
+  </StorefrontLayout>
 );
 
 export default Home;

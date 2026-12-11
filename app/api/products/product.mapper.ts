@@ -12,8 +12,9 @@ export const toProductDto = (product: ProductWithCategory): ProductDto => ({
   description: product.description,
   baseComposition: product.baseComposition,
   imageUrl: product.imageUrl,
+  badge: product.badge,
+  discountPercent: product.discountPercent,
   sortOrder: product.sortOrder,
-  isPublished: product.isPublished,
   isAvailable: product.isAvailable,
   variants: product.variants.map(toProductVariantDto),
   removableIngredients: product.removableIngredients.map(

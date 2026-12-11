@@ -8,18 +8,18 @@ import {
 } from "@/api-contracts";
 import type { TableColumn } from "@/components/ui";
 import { formatDateTime } from "@/lib/date";
-import { formatKopecks } from "@/lib/price";
+import { formatKopecks, fromKopecks, toKopecks } from "@/lib/money";
 import { AddonActionsCell, AddonAvailabilityCell } from "./table-cells";
 import type { AddonFormValues } from "./types";
 
-const ADDON_PRICE_MAX_RUBLES = ADDON_PRICE_MAX / 100;
+const ADDON_PRICE_MAX_RUBLES = fromKopecks(ADDON_PRICE_MAX);
 export const ADDONS_PER_PAGE = 10;
 
 export const getAddonFormInitialValues = (
   addon: AddonDto | null
 ): AddonFormValues => ({
   name: addon?.name ?? "",
-  price: (addon?.price ?? 0) / 100,
+  price: fromKopecks(addon?.price ?? 0),
   isAvailable: addon?.isAvailable ?? true,
 });
 
@@ -27,7 +27,7 @@ export const getAddonRequestData = (
   values: AddonFormValues
 ): CreateAddonRequest => ({
   name: values.name.trim(),
-  price: Math.round(Number(values.price) * 100),
+  price: toKopecks(values.price),
   isAvailable: values.isAvailable,
 });
 
@@ -47,7 +47,7 @@ export const addonFormValidationSchema: yup.ObjectSchema<AddonFormValues> =
       .positive("Цена платной добавки должна быть больше нуля")
       .max(
         ADDON_PRICE_MAX_RUBLES,
-        `Цена не должна превышать ${ADDON_PRICE_MAX_RUBLES} ₽`
+        `Цена не должна превышать ${formatKopecks(ADDON_PRICE_MAX)}`
       )
       .required("Введите цену добавки"),
     isAvailable: yup.boolean().required("Укажите доступность добавки"),

@@ -61,6 +61,54 @@ async function main(): Promise<void> {
     const ownerToken = await login("a");
     const otherToken = await login("b");
     const employeeToken = await login("a", employee.email!);
+    const category = await systemDb.category.create({
+      data: { restaurantId: ids[0], name: "Пицца", isPublished: true },
+    });
+    const product = await systemDb.product.create({
+      data: {
+        restaurantId: ids[0],
+        categoryId: category.id,
+        name: "Пицца",
+        isAvailable: true,
+        variants: { create: { price: 30_000 } },
+      },
+    });
+    const productPath = `/api/admin/products/${product.id}`;
+    const productPatch = (path: string, token: string, isAvailable: boolean) =>
+      fetch(`${base}${path}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isAvailable }),
+      });
+    const isOnStorefront = async () => {
+      const response = await request(`/r/test-a-${suffix}`);
+      assert.equal(response.status, 200);
+      return (await response.text()).includes(`id="product-${product.id}"`);
+    };
+    assert.equal(await isOnStorefront(), true);
+    const visibilityPath = `${productPath}/availability`;
+    for (const isAvailable of [false, true]) {
+      const response = await productPatch(
+        visibilityPath,
+        employeeToken,
+        isAvailable
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+      assert.equal((await response.json()).isAvailable, isAvailable);
+      assert.equal(await isOnStorefront(), isAvailable);
+    }
+    assert.equal(
+      (await productPatch(productPath, employeeToken, false)).status,
+      403
+    );
+    assert.equal(
+      (await productPatch(visibilityPath, otherToken, false)).status,
+      404
+    );
+    assert.equal(await isOnStorefront(), true);
     for (const duplicate of [
       { email: employee.email!.toUpperCase(), phone: `+7${phoneBase + 4}` },
       { email: `duplicate-${suffix}@example.com`, phone: employee.phone },
@@ -139,14 +187,16 @@ async function main(): Promise<void> {
     assert.equal((await request("/api/admin/me", ownerToken)).status, 401);
     assert.equal((await request("/api/admin/me", otherToken)).status, 200);
     console.log(
-      "PASS: production pages/API, two PostgreSQL tenants, query tampering, role checks and active-session blocking"
+      "PASS: production pages/API, two PostgreSQL tenants, product visibility, role checks and active-session blocking"
     );
   } finally {
     try {
-      for (const id of ids)
+      for (const id of ids) {
+        await systemDb.product.deleteMany({ where: { restaurantId: id } });
         await systemDb.restaurant.deleteMany({
           where: { id, slug: { endsWith: suffix } },
         });
+      }
     } finally {
       await systemDb.$disconnect();
     }

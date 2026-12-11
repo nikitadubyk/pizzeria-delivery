@@ -1,7 +1,7 @@
 "use client";
 
 import { useField } from "formik";
-import { isValidPriceInput } from "@/lib/price";
+import { normalizePriceInput } from "@/lib/money";
 import { Input, type AppInputProps } from "../input";
 import { controlError } from "./control-error";
 
@@ -34,9 +34,9 @@ export function PriceInputField({
         onBlur?.(event);
       }}
       onChange={(event) => {
-        const nextValue = event.currentTarget.value;
-        if (isValidPriceInput(nextValue)) {
-          void helpers.setValue(nextValue.replace(",", "."));
+        const nextValue = normalizePriceInput(event.currentTarget.value);
+        if (nextValue !== null) {
+          void helpers.setValue(nextValue);
         }
       }}
       type="text"

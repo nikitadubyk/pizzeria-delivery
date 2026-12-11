@@ -4,6 +4,7 @@ import type {
   UpdateCategoryRequest,
 } from "@/api-contracts";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
+import { getOffsetPagination } from "@/app/api/common/list-query";
 import { Prisma, type Category } from "@/app/generated/prisma/client";
 import type {
   CategoryPage,
@@ -131,8 +132,7 @@ const categoryRepository: CategoryRepository = {
       db.category.findMany({
         where,
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        skip: (page - 1) * limit,
-        take: limit,
+        ...getOffsetPagination({ page, limit }),
       }),
       db.category.count({ where }),
     ]);

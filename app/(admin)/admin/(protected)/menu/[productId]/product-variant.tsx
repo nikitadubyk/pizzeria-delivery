@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui";
-import { formatKopecks } from "@/lib/price";
+import { formatKopecks } from "@/lib/money";
 
 import { DetailField } from "./detail-field";
 import type { ProductVariantProps } from "./types";

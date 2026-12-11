@@ -30,6 +30,7 @@ import { useSearchPagination } from "@/hooks/use-search-pagination";
 import { useSearchQueryValue } from "@/hooks/use-search-query-value";
 import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
 import { formatDateTime } from "@/lib/date";
+import { getProductStorefrontBlocker } from "@/lib/product-storefront";
 import {
   useDeleteProductMutation,
   useGetProductsQuery,
@@ -98,12 +99,12 @@ export function ProductList() {
       }).unwrap();
       showSuccessNotification({
         message: isAvailable
-          ? "Продукт возвращён в продажу"
-          : "Продукт добавлен в стоп-лист",
+          ? "Продукт показан на витрине"
+          : "Продукт скрыт с витрины",
       });
     } catch {
       showErrorNotification({
-        message: "Не удалось изменить доступность продукта",
+        message: "Не удалось изменить видимость продукта",
       });
     }
   };
@@ -148,14 +149,21 @@ export function ProductList() {
     },
     {
       key: "isAvailable",
-      header: "Доступность",
+      header: "На витрине",
       render: (product) => {
+        const blocker = getProductStorefrontBlocker(product);
+        if (blocker)
+          return <span className="text-muted text-xs">{blocker}</span>;
+
         const isAvailable = product.isAvailable;
 
         return canManageStopList ? (
-          <div className="gap-xs flex items-center">
+          <div
+            className="gap-xs flex items-center"
+            onClick={(event) => event.stopPropagation()}
+          >
             <Toggle
-              aria-label={`${product.name}: доступен для заказа`}
+              aria-label={`Показывать на витрине: ${product.name}`}
               checked={isAvailable}
               disabled={isUpdatingAvailability}
               onChange={(event) =>
@@ -167,26 +175,16 @@ export function ProductList() {
               size="sm"
             />
             <span className="text-muted text-xs whitespace-nowrap">
-              {isAvailable ? "В продаже" : "Стоп-лист"}
+              {isAvailable ? "В меню" : "Скрыт"}
             </span>
           </div>
         ) : (
-          <Badge tone={isAvailable ? "success" : "danger"}>
-            {isAvailable ? "Доступен" : "Стоп-лист"}
+          <Badge tone={isAvailable ? "success" : "neutral"}>
+            {isAvailable ? "В меню" : "Скрыт"}
           </Badge>
         );
       },
       width: 130,
-    },
-    {
-      key: "isPublished",
-      header: "Публикация",
-      render: (product) => (
-        <Badge tone={product.isPublished ? "success" : "neutral"}>
-          {product.isPublished ? "Опубликован" : "Скрыт"}
-        </Badge>
-      ),
-      width: 115,
     },
     {
       key: "updatedAt",

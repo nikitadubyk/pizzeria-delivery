@@ -5,6 +5,7 @@ import type { InternalAxiosRequestConfig } from "axios";
 import { setRestaurantToken } from "@/store/slices/restaurant-auth.slice";
 import { makeStore } from "@/store/store";
 
+import { categoriesApi } from "./categories.api";
 import { productsApi } from "./products.api";
 import { restaurantAuthApi, restaurantClient } from "./restaurant-auth.api";
 
@@ -26,13 +27,12 @@ const product = {
   id: "product-id",
   restaurantId: "restaurant-id",
   categoryId: "category-id",
-  category: { id: "category-id", name: "Пицца" },
+  category: { id: "category-id", name: "Пицца", isPublished: true },
   name: "Маргарита",
   description: "Томатный соус и сыр",
   baseComposition: "Моцарелла, томаты",
   imageUrl: null,
   sortOrder: 0,
-  isPublished: false,
   isAvailable: true,
   variants: [],
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -79,6 +79,53 @@ describe("product RTK Query API", () => {
     }
   });
 
+  it("refreshes the product category when its visibility changes", async () => {
+    const store = makeStore();
+    const query = { page: 1, limit: 20 };
+    let isPublished = true;
+    store.dispatch(setRestaurantToken("restaurant-token"));
+    restaurantClient.defaults.adapter = async (config) => {
+      if (config.method === "patch") {
+        isPublished = false;
+        return response(config, { ...product.category, isPublished });
+      }
+
+      return response(config, {
+        items: [{ ...product, category: { ...product.category, isPublished } }],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      });
+    };
+
+    try {
+      const request = store.dispatch(
+        productsApi.endpoints.getProducts.initiate(query)
+      );
+      assert.equal(
+        (await request.unwrap()).items[0].category.isPublished,
+        true
+      );
+
+      await store
+        .dispatch(
+          categoriesApi.endpoints.updateCategoryVisibility.initiate({
+            categoryId: product.categoryId,
+            data: { isPublished: false },
+          })
+        )
+        .unwrap();
+      await store.dispatch(
+        productsApi.util.getRunningQueryThunk("getProducts", query)
+      );
+
+      const result = productsApi.endpoints.getProducts.select(query)(
+        store.getState()
+      );
+      assert.equal(result.data?.items[0].category.isPublished, false);
+    } finally {
+      store.dispatch(restaurantAuthApi.util.resetApiState());
+    }
+  });
+
   it("creates, reads, updates, and deletes a product", async () => {
     const store = makeStore();
     const calls: InternalAxiosRequestConfig[] = [];
@@ -107,7 +154,7 @@ describe("product RTK Query API", () => {
         .dispatch(
           productsApi.endpoints.updateProduct.initiate({
             productId: "product-id",
-            data: { isPublished: true },
+            data: { isAvailable: true },
           })
         )
         .unwrap();

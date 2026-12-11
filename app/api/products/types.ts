@@ -5,26 +5,12 @@ import type {
   ResolvedSearchPaginationQuery,
   UpdateProductRequest,
 } from "@/api-contracts";
-import type {
-  Category,
-  Addon,
-  Ingredient,
-  Product,
-  ProductAddon,
-  ProductRemovableIngredient,
-  ProductVariant,
-} from "@/app/generated/prisma/client";
+import type { Prisma } from "@/app/generated/prisma/client";
+import type { productInclude } from "./product.projection";
 
-export type ProductWithCategory = Product & {
-  category: Pick<Category, "id" | "name">;
-  variants: ProductVariant[];
-  removableIngredients: (ProductRemovableIngredient & {
-    ingredient: Pick<Ingredient, "id" | "name">;
-  })[];
-  addons: (ProductAddon & {
-    addon: Pick<Addon, "id" | "name" | "price" | "isAvailable">;
-  })[];
-};
+export type ProductWithCategory = Prisma.ProductGetPayload<{
+  include: typeof productInclude;
+}>;
 
 export type ProductPage = {
   items: ProductWithCategory[];
@@ -52,7 +38,7 @@ export type ProductVariantWrite = Omit<ProductVariantRequest, "id"> & {
 };
 
 export type ResolvedProductListQuery = ResolvedSearchPaginationQuery &
-  Pick<ProductListQuery, "categoryId" | "isPublished">;
+  Pick<ProductListQuery, "categoryId" | "isAvailable">;
 
 export interface ProductRepository {
   findPage(

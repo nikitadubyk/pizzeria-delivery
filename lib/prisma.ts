@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@/app/generated/prisma/client";
+import { PrismaClient, type Restaurant } from "@/app/generated/prisma/client";
 
 type QueryInput = Record<string, unknown>;
 
@@ -269,6 +269,22 @@ export function getRestaurantDb(restaurantId: string) {
 
 export type RestaurantDb = ReturnType<typeof getRestaurantDb>;
 
+export const restaurantIdentitySelect = {
+  id: true,
+  name: true,
+  status: true,
+} as const;
+
+/** Resolves the tenant for the public storefront by its unique slug. */
+export function findPublicRestaurantBySlug(
+  slug: string
+): Promise<Pick<Restaurant, "id" | "name" | "status"> | null> {
+  return systemDb.restaurant.findUnique({
+    where: { slug, status: { not: "ARCHIVED" } },
+    select: restaurantIdentitySelect,
+  });
+}
+
 export async function findRestaurantUsersForLogin(login: string) {
   return systemDb.user.findMany({
     where: {
@@ -276,7 +292,7 @@ export async function findRestaurantUsersForLogin(login: string) {
       restaurantId: { not: null },
       OR: [{ email: { equals: login, mode: "insensitive" } }, { phone: login }],
     },
-    include: { restaurant: true },
+    include: { restaurant: { select: restaurantIdentitySelect } },
     take: 2,
   });
 }

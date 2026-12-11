@@ -1,4 +1,8 @@
-import { LIST_SEARCH_MAX_LENGTH, type PaginationMeta } from "@/api-contracts";
+import {
+  LIST_SEARCH_MAX_LENGTH,
+  type PaginationMeta,
+  type ResolvedSearchPaginationQuery,
+} from "@/api-contracts";
 import * as yup from "yup";
 
 export const createSearchPaginationSchema = ({
@@ -30,6 +34,13 @@ export const createSearchPaginationSchema = ({
       .transform((value) => (value === "" ? undefined : value))
       .optional(),
   });
+
+export function getOffsetPagination({
+  page,
+  limit,
+}: ResolvedSearchPaginationQuery): { skip: number; take: number } {
+  return { skip: (page - 1) * limit, take: limit };
+}
 
 export const createPaginationMeta = ({
   page,

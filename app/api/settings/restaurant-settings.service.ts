@@ -65,12 +65,17 @@ export class RestaurantSettingsService {
   }
 }
 
+const restaurantSettingsSelect = {
+  deliveryPrice: true,
+  primaryColor: true,
+} satisfies Prisma.RestaurantSelect;
+
 const restaurantSettingsRepository: RestaurantSettingsRepository = {
   find: async (restaurantId) => {
     const db = getRestaurantDb(restaurantId);
     return db.restaurant.findUnique({
       where: { id: restaurantId },
-      select: { deliveryPrice: true },
+      select: restaurantSettingsSelect,
     });
   },
   update: async (restaurantId, data) => {
@@ -78,7 +83,7 @@ const restaurantSettingsRepository: RestaurantSettingsRepository = {
     return db.restaurant.update({
       where: { id: restaurantId },
       data,
-      select: { deliveryPrice: true },
+      select: restaurantSettingsSelect,
     });
   },
 };
