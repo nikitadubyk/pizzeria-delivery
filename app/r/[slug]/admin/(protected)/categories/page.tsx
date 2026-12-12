@@ -143,7 +143,7 @@ function CategoriesPage() {
       header: "Название",
       mobileLayout: "primary",
       render: (category) => (
-        <span className="font-extrabold break-words">{category.name}</span>
+        <span className="text-label break-words">{category.name}</span>
       ),
       width: 260,
     },
@@ -175,7 +175,7 @@ function CategoriesPage() {
               }
               size="sm"
             />
-            <span className="text-muted text-xs whitespace-nowrap">
+            <span className="text-muted text-caption whitespace-nowrap">
               {category.isPublished ? "В меню" : "Скрыта"}
             </span>
           </div>
@@ -244,9 +244,7 @@ function CategoriesPage() {
               <Typography muted variant="eyebrow">
                 Управление меню
               </Typography>
-              <Typography className="!text-2xl sm:!text-4xl" variant="h1">
-                Категории
-              </Typography>
+              <Typography variant="h1">Категории</Typography>
             </div>
 
             <RestaurantPermissionGate permission={P.MENU_MANAGE}>
@@ -352,19 +350,19 @@ function CategoriesPage() {
             {categoryDetails ? (
               <dl className="gap-x-lg gap-y-md m-0 grid grid-cols-1 sm:grid-cols-2">
                 <div className="grid min-w-0 gap-1 sm:col-span-2">
-                  <dt className="text-muted text-xs font-bold">Название</dt>
-                  <dd className="m-0 font-extrabold break-words">
+                  <dt className="text-muted text-caption-strong">Название</dt>
+                  <dd className="text-h6 m-0 break-words">
                     {categoryDetails.name}
                   </dd>
                 </div>
                 <div className="grid min-w-0 gap-1">
-                  <dt className="text-muted text-xs font-bold">Порядок</dt>
-                  <dd className="m-0 font-semibold">
+                  <dt className="text-muted text-caption-strong">Порядок</dt>
+                  <dd className="text-label-lg m-0">
                     {categoryDetails.sortOrder}
                   </dd>
                 </div>
                 <div className="grid min-w-0 gap-1">
-                  <dt className="text-muted text-xs font-bold">Публикация</dt>
+                  <dt className="text-muted text-caption-strong">Публикация</dt>
                   <dd className="m-0">
                     <Badge
                       tone={categoryDetails.isPublished ? "success" : "neutral"}
@@ -374,24 +372,26 @@ function CategoriesPage() {
                   </dd>
                 </div>
                 <div className="grid min-w-0 gap-1 sm:col-span-2">
-                  <dt className="text-muted text-xs font-bold">ID категории</dt>
+                  <dt className="text-muted text-caption-strong">
+                    ID категории
+                  </dt>
                   <dd className="m-0">
-                    <code className="text-secondary text-xs break-all">
+                    <code className="text-secondary text-caption break-all">
                       {categoryDetails.id}
                     </code>
                   </dd>
                 </div>
                 <div className="grid min-w-0 gap-1">
-                  <dt className="text-muted text-xs font-bold">Создана</dt>
-                  <dd className="m-0 font-semibold">
+                  <dt className="text-muted text-caption-strong">Создана</dt>
+                  <dd className="text-label-lg m-0">
                     <time dateTime={categoryDetails.createdAt}>
                       {formatDateTime(categoryDetails.createdAt)}
                     </time>
                   </dd>
                 </div>
                 <div className="grid min-w-0 gap-1">
-                  <dt className="text-muted text-xs font-bold">Обновлена</dt>
-                  <dd className="m-0 font-semibold">
+                  <dt className="text-muted text-caption-strong">Обновлена</dt>
+                  <dd className="text-label-lg m-0">
                     <time dateTime={categoryDetails.updatedAt}>
                       {formatDateTime(categoryDetails.updatedAt)}
                     </time>
@@ -434,7 +434,7 @@ function CategoriesPage() {
           tone="danger"
         >
           {categoryToDelete ? (
-            <div className="bg-danger-soft p-md rounded-lg text-sm">
+            <div className="bg-danger-soft p-md text-body-sm rounded-lg">
               <strong>{categoryToDelete.name}</strong>
             </div>
           ) : null}

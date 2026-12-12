@@ -20,39 +20,37 @@ const controlLabels = {
   previous: "Перейти на предыдущую страницу",
 } as const;
 
-export function Pagination({
+export const Pagination = ({
   ariaLabel = "Навигация по страницам",
   className,
   getControlProps,
   radius = "xl",
   size = "md",
   ...props
-}: AppPaginationProps) {
-  return (
-    <nav
-      aria-label={ariaLabel}
-      className={cn(
-        "w-full max-w-full min-w-0 [&_.mantine-Group-root]:justify-center md:[&_.mantine-Group-root]:justify-end",
-        className
-      )}
-    >
-      <MantinePagination
-        classNames={{
-          root: "w-full",
-          control:
-            "border-border bg-background font-bold text-text shadow-sm hover:border-primary-hover hover:bg-primary-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-active data-[active]:border-primary data-[active]:bg-primary data-[active]:text-primary-contrast",
-          label: "font-bold text-text",
-        }}
-        color="brand"
-        getControlProps={(control) => ({
-          "aria-label": controlLabels[control],
-          ...getControlProps?.(control),
-        })}
-        layout="default"
-        radius={radius}
-        size={size}
-        {...props}
-      />
-    </nav>
-  );
-}
+}: AppPaginationProps) => (
+  <nav
+    aria-label={ariaLabel}
+    className={cn(
+      "w-full max-w-full min-w-0 [&_.mantine-Group-root]:justify-center md:[&_.mantine-Group-root]:justify-end",
+      className
+    )}
+  >
+    <MantinePagination
+      classNames={{
+        root: "w-full",
+        control:
+          "border-border bg-background text-label text-text shadow-sm shadow-inverse/10 hover:border-primary-hover hover:bg-primary-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-active data-[active]:border-primary data-[active]:bg-primary data-[active]:text-primary-contrast",
+        label: "text-label text-text",
+      }}
+      color="brand"
+      getControlProps={(control) => ({
+        "aria-label": controlLabels[control],
+        ...getControlProps?.(control),
+      })}
+      layout="default"
+      radius={radius}
+      size={size}
+      {...props}
+    />
+  </nav>
+);

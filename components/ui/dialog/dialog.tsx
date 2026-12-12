@@ -49,7 +49,7 @@ const toneClassNames: Record<
   },
   primary: {
     accent: "bg-primary",
-    icon: "border-primary-soft bg-primary-soft text-primary-active",
+    icon: "border-primary-soft bg-primary-soft text-primary-ink",
   },
   success: {
     accent: "bg-success",
@@ -146,7 +146,7 @@ function DialogContent({
       <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain">
         <div className="gap-md grid min-w-0 pr-1">
           {description ? (
-            <p className="text-muted m-0 text-sm leading-snug">{description}</p>
+            <p className="text-muted text-body-sm m-0">{description}</p>
           ) : null}
 
           {children ? (

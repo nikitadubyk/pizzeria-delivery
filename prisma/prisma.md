@@ -202,6 +202,13 @@ resume sales without gaining permission to change product copy, variants, or
 prices. Availability is updated through the authenticated
 restaurant scope.
 
+Product positions are managed through
+`PATCH /api/admin/products/[productId]/position` with `MENU_MANAGE`. The
+route checks that the supplied neighbor is still adjacent in the same category
+and saves the new order in one transaction. The admin list follows the same
+category and product order as the storefront. The product form appends newly
+created products and products moved to a different category.
+
 Add-on APIs live under `/api/admin/addons`. OWNER can create, update, and delete
 add-ons through `MENU_MANAGE`; OWNER and EMPLOYEE can read them through
 `MENU_READ` and change only `isAvailable` through `STOP_LIST_MANAGE`. List

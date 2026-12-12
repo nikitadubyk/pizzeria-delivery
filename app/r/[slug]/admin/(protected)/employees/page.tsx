@@ -74,9 +74,7 @@ function EmployeesPageContent() {
               <Typography muted variant="eyebrow">
                 Управление доступом
               </Typography>
-              <Typography className="!text-2xl sm:!text-4xl" variant="h1">
-                Сотрудники
-              </Typography>
+              <Typography variant="h1">Сотрудники</Typography>
             </div>
             <Button
               className="w-full md:w-auto"

@@ -48,7 +48,7 @@ import {
   getProductFormInitialValues,
   getProductRequestData,
   productFormValidationSchema,
-} from "./product-form-page.config";
+} from "./config";
 import type {
   ProductFormPageProps,
   ProductFormValues,
@@ -178,7 +178,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
           <Typography muted variant="eyebrow">
             Управление меню
           </Typography>
-          <Typography className="!text-2xl sm:!text-4xl" variant="h1">
+          <Typography variant="h1">
             {isEditing ? "Редактировать продукт" : "Новый продукт"}
           </Typography>
         </div>
@@ -315,16 +315,6 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                             : "Сначала создайте добавки"
                         }
                         searchable
-                      />
-                      <InputField
-                        description="Продукты с меньшим значением отображаются выше"
-                        disabled={pending}
-                        inputMode="numeric"
-                        label="Порядок"
-                        min={0}
-                        name="sortOrder"
-                        step={1}
-                        type="number"
                       />
                       <ToggleField
                         description="Товар показывается в опубликованной категории, если доступен хотя бы один вариант."

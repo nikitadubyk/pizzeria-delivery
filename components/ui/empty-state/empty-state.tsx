@@ -32,9 +32,9 @@ const mediaSizeClassNames: Record<EmptyStateSize, string> = {
 };
 
 const titleSizeClassNames: Record<EmptyStateSize, string> = {
-  sm: "text-md",
-  md: "text-lg",
-  lg: "text-xl",
+  sm: "text-h6",
+  md: "text-h5",
+  lg: "text-h4",
 };
 
 export function EmptyState({
@@ -62,7 +62,7 @@ export function EmptyState({
     <div
       aria-hidden="true"
       className={cn(
-        "border-border bg-primary-soft text-primary-active grid place-items-center rounded-full border",
+        "border-border bg-primary-soft text-primary-ink grid place-items-center rounded-full border",
         mediaSizeClassNames[size]
       )}
     >
@@ -82,16 +82,11 @@ export function EmptyState({
       {media}
 
       <div className="grid w-[min(100%,32rem)] gap-1">
-        <h2
-          className={cn(
-            "text-text m-0 leading-snug font-extrabold",
-            titleSizeClassNames[size]
-          )}
-        >
+        <h2 className={cn("text-text m-0", titleSizeClassNames[size])}>
           {title}
         </h2>
         {description ? (
-          <p className="text-muted m-0 text-sm leading-snug">{description}</p>
+          <p className="text-muted text-body-sm m-0">{description}</p>
         ) : null}
       </div>
 

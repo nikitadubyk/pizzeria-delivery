@@ -18,7 +18,7 @@ export const getEmployeeColumns = ({
     header: "Сотрудник",
     mobileLayout: "primary",
     render: (employee) => (
-      <span className="font-extrabold break-words">
+      <span className="text-label break-words">
         {employee.name ?? "Без имени"}
       </span>
     ),
@@ -32,7 +32,7 @@ export const getEmployeeColumns = ({
       <div className="grid gap-1">
         <span className="whitespace-nowrap">{employee.phone}</span>
         {employee.email ? (
-          <span className="text-secondary text-xs break-all">
+          <span className="text-secondary text-caption break-all">
             {employee.email}
           </span>
         ) : null}

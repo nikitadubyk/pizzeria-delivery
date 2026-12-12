@@ -89,10 +89,28 @@ export type ProductPathParams = {
 
 export type ProductListQuery = SearchPaginationQuery & {
   categoryId?: string;
+  groupByCategory?: boolean;
   isAvailable?: boolean;
 };
 
-export type ProductListResponse = PaginatedResponse<ProductDto>;
+export type ProductPageNeighbors = {
+  beforeProductId: string | null;
+  afterProductId: string | null;
+};
+
+export type ProductListResponse = PaginatedResponse<ProductDto> & {
+  pageNeighbors?: ProductPageNeighbors;
+};
+
+export const PRODUCT_MOVE_DIRECTIONS = ["up", "down"] as const;
+export type ProductMoveRequest = {
+  direction: (typeof PRODUCT_MOVE_DIRECTIONS)[number];
+  neighborId: string;
+};
+
+export type MoveProductApiRequest = ProductPathParams & {
+  data: ProductMoveRequest;
+};
 
 export type CreateProductRequest = {
   categoryId: string;

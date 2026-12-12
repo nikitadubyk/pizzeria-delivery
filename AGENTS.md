@@ -65,8 +65,15 @@ Pizzeria Delivery is a Next.js application for a pizzeria and food delivery work
 - Follow existing project structure and keep changes small and domain-focused.
 - Prefer Mantine UI components for interactive UI controls and reusable building blocks.
 - Create new shared/custom UI components under `components/`, composing Mantine primitives where possible.
+- For named React component exports that return a single expression, use an arrow function with an implicit return, e.g. `export const Component = (props: Props) => (<View {...props} />);`. Use a block body with an explicit `return` when hooks, local variables, or control flow require separate statements. Preserve required Next.js default exports.
 - Use Tailwind CSS for page layout, spacing, responsive behavior, and project-specific visual styling around Mantine components.
+- Always use the theme's semantic Tailwind classes for UI text, directly or through the matching `Typography` variant. This applies to the storefront, admin screens, shared components, and Storybook.
+  - Use `text-h1` through `text-h6` for headings, `text-lead`, `text-body`, and `text-body-sm` for prose, `text-label` and `text-label-lg` for labels, and `text-caption` and `text-caption-strong` for captions.
+  - Let the theme control font family, size, weight, and line height. Avoid local overrides such as `text-sm`, `text-[15px]`, `font-bold`, `leading-tight`, inline styles, or Mantine typography props. Use semantic classes for responsive changes too.
+  - If a new text style is needed, extend the shared scale in `components/theme.ts` and `app/globals.css`, register the class in `lib/class-names.ts`, and update `Typography` and its Storybook scale.
 - Use Tailwind CSS or Mantine theme customization for styling; keep reusable colors and design tokens defined in one central Mantine theme location instead of scattering hardcoded values across components.
+- Use semantic Tailwind color utilities from `app/globals.css` for all UI colors, including interaction states, borders, shadows, and SVG fills and strokes. Define new colors in `components/theme.ts` and expose them through `@theme inline`. Avoid literal colors, numbered palette shades, and inline color styles in components and stories.
+  - Pair `bg-primary` with `text-primary-contrast` and `bg-primary-soft` with `text-primary-ink` so restaurant branding stays readable. Use theme keys for Mantine APIs that require a color prop.
 - Use `twMerge` or a shared class-name helper built on `tailwind-merge` whenever Tailwind classes need to be combined conditionally.
 - Build all components with accessibility in mind: use semantic HTML, accessible labels, keyboard-friendly interactions, visible focus states, and Mantine accessibility features where available.
 - Keep TypeScript types explicit at module boundaries.

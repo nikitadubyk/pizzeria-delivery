@@ -16,7 +16,7 @@ const Home = () => (
         { href: "/", label: "Главная" },
         { href: "/#menu", label: "Меню" },
         { href: "/#promotions", label: "Акции" },
-        { href: "/contacts", label: "Контакты" },
+        { href: "/#contacts", label: "Контакты" },
       ],
     }}
   >

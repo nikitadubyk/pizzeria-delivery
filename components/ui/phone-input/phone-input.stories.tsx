@@ -26,7 +26,7 @@ function ControlledPhoneInputExample() {
         onChange={setPhone}
         value={phone}
       />
-      <p className="text-muted text-sm leading-snug">
+      <p className="text-muted text-body-sm">
         Текущее значение: {phone ?? "не указано"}
       </p>
     </div>

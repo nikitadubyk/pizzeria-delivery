@@ -15,7 +15,7 @@ type ProductDeleteDialogProps = {
   product: ProductDto | null;
 };
 
-export function ProductDeleteDialog({
+export const ProductDeleteDialog = ({
   categoryName,
   isDeleting,
   onClose,
@@ -23,43 +23,41 @@ export function ProductDeleteDialog({
   onExited,
   opened,
   product,
-}: ProductDeleteDialogProps) {
-  return (
-    <Dialog
-      actions={
-        <>
-          <Button disabled={isDeleting} onClick={onClose} variant="secondary">
-            Отменить
-          </Button>
-          <Button
-            leftSection={<IconTrash aria-hidden="true" size={18} />}
-            loading={isDeleting}
-            onClick={onConfirm}
-            variant="danger"
-          >
-            Удалить продукт
-          </Button>
-        </>
-      }
-      closeButtonProps={{ disabled: isDeleting }}
-      closeOnClickOutside={!isDeleting}
-      closeOnEscape={!isDeleting}
-      description="Продукт и его изображение будут удалены без возможности восстановления."
-      icon={<IconTrash size={22} />}
-      onClose={onClose}
-      onExitTransitionEnd={onExited}
-      opened={opened}
-      title="Удалить продукт?"
-      tone="danger"
-    >
-      {product ? (
-        <div className="gap-xs bg-danger-soft p-md grid rounded-lg text-sm">
-          <strong>{product.name}</strong>
-          <span className="text-danger-active">
-            {categoryName ?? "Без категории"}
-          </span>
-        </div>
-      ) : null}
-    </Dialog>
-  );
-}
+}: ProductDeleteDialogProps) => (
+  <Dialog
+    actions={
+      <>
+        <Button disabled={isDeleting} onClick={onClose} variant="secondary">
+          Отменить
+        </Button>
+        <Button
+          leftSection={<IconTrash aria-hidden="true" size={18} />}
+          loading={isDeleting}
+          onClick={onConfirm}
+          variant="danger"
+        >
+          Удалить продукт
+        </Button>
+      </>
+    }
+    closeButtonProps={{ disabled: isDeleting }}
+    closeOnClickOutside={!isDeleting}
+    closeOnEscape={!isDeleting}
+    description="Продукт и его изображение будут удалены без возможности восстановления."
+    icon={<IconTrash size={22} />}
+    onClose={onClose}
+    onExitTransitionEnd={onExited}
+    opened={opened}
+    title="Удалить продукт?"
+    tone="danger"
+  >
+    {product ? (
+      <div className="gap-xs bg-danger-soft p-md text-body-sm grid rounded-lg">
+        <strong>{product.name}</strong>
+        <span className="text-danger-active">
+          {categoryName ?? "Без категории"}
+        </span>
+      </div>
+    ) : null}
+  </Dialog>
+);

@@ -48,6 +48,7 @@ const createRepository = (
   update: async (_restaurantId, _productId, data) => createProduct(data),
   updateAvailability: async (_restaurantId, _productId, isAvailable) =>
     createProduct({ isAvailable }),
+  move: async () => undefined,
   delete: async () => createProduct(),
   ...overrides,
 });

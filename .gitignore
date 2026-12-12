@@ -21,6 +21,9 @@
 # production
 /build
 
+# VS Code workspaces
+*.code-workspace
+
 # misc
 .DS_Store
 *.pem

@@ -1,13 +1,11 @@
 import {
   createTheme,
   rem,
-  type ButtonProps,
   type CSSVariablesResolver,
   type MantineColorsTuple,
-  type MantineTheme,
 } from "@mantine/core";
 
-import { getContrastOnWhite, withColorOpacity } from "@/lib/colors";
+import { getContrastOnSurface, withColorOpacity } from "@/lib/colors";
 
 import { pizzeriaChoiceControlTheme } from "./theme-choice-controls";
 import { pizzeriaComboboxTheme } from "./theme-combobox";
@@ -105,32 +103,67 @@ const warning = [
 export const pizzeriaPalette = {
   white: "#ffffff",
   black: "#171717",
+  contrastBlack: "#000000",
   brand: orange,
-  orange,
-  dough,
+  secondary: dough,
   failed: tomato,
   info,
   success,
-  tomato,
+  danger: tomato,
   warning,
 } as const;
 
+const fontFamily = '"Roboto Variable", Arial, Helvetica, sans-serif';
+const fontSizes = {
+  xs: rem(12),
+  sm: rem(14),
+  md: rem(16),
+  lg: rem(18),
+  xl: rem(20),
+} as const;
+
+const headingSize = (min: number, max: number) => {
+  const minWidth = 320;
+  const maxWidth = 640;
+  const slope = (max - min) / (maxWidth - minWidth);
+  const preferred = `${rem(min - slope * minWidth)} + ${slope * 100}vw`;
+  return `clamp(${rem(min)}, ${preferred}, ${rem(max)})`;
+};
+
 export const pizzeriaTypography = {
-  fontFamily: '"Roboto Variable", Arial, Helvetica, sans-serif',
-  fontFamilyMonospace: '"Roboto Variable", Arial, Helvetica, sans-serif',
-  fontSizes: {
-    xs: rem(12),
-    sm: rem(14),
-    md: rem(16),
-    lg: rem(18),
-    xl: rem(20),
-  },
+  fontFamily,
+  fontFamilyMonospace: fontFamily,
+  fontSizes,
   lineHeights: {
-    xs: "var(--app-leading-tight)",
-    sm: "var(--app-leading-snug)",
-    md: "var(--app-leading-normal)",
-    lg: "var(--app-leading-normal)",
-    xl: "var(--app-leading-relaxed)",
+    xs: "1.333333",
+    sm: "1.428571",
+    md: "1.5",
+    lg: "1.5",
+    xl: "1.4",
+  },
+  headings: {
+    fontFamily,
+    fontWeight: "700",
+    sizes: {
+      h1: {
+        fontSize: headingSize(32, 40),
+        lineHeight: "1.2",
+        fontWeight: "800",
+      },
+      h2: {
+        fontSize: headingSize(26, 32),
+        lineHeight: "1.25",
+        fontWeight: "800",
+      },
+      h3: {
+        fontSize: headingSize(22, 24),
+        lineHeight: "1.333333",
+        fontWeight: "800",
+      },
+      h4: { fontSize: fontSizes.xl, lineHeight: "1.4" },
+      h5: { fontSize: fontSizes.lg, lineHeight: "1.333333" },
+      h6: { fontSize: fontSizes.md, lineHeight: "1.375" },
+    },
   },
 } as const;
 
@@ -174,9 +207,14 @@ function normalizeHexColor(color: string): string | null {
   return null;
 }
 
+function getContrastOnWhite(foreground: string, background: string): number {
+  return getContrastOnSurface(foreground, background, pizzeriaPalette.white);
+}
+
 function getContrastColor(color: string): string {
-  return getContrastOnWhite("#000000", color) >= minimumTextContrast
-    ? "#000000"
+  return getContrastOnWhite(pizzeriaPalette.contrastBlack, color) >=
+    minimumTextContrast
+    ? pizzeriaPalette.contrastBlack
     : pizzeriaPalette.white;
 }
 
@@ -247,69 +285,51 @@ function resolveBrandColor(
   };
 }
 
+function statusColors(
+  name: "danger" | "failed" | "success" | "info" | "warning",
+  palette: MantineColorsTuple
+) {
+  const token = `--app-color-${name}`;
+  return {
+    [token]: palette[5],
+    [`${token}-hover`]: palette[6],
+    [`${token}-active`]: palette[7],
+    [`${token}-soft`]: palette[0],
+    [`${token}-contrast`]: getContrastColor(palette[5]),
+  };
+}
+
 export function createPizzeriaCssVariablesResolver({
   contrast,
 }: ResolvedPizzeriaBrandColor): CSSVariablesResolver {
   return (theme) => ({
     variables: {
-      "--app-color-white": theme.white,
-      "--app-color-black": theme.black,
       "--app-color-background": theme.white,
-      "--app-color-foreground": theme.colors.dough[9],
-      "--app-color-surface": theme.colors.dough[0],
-      "--app-color-surface-muted": theme.colors.dough[1],
-      "--app-color-border": theme.colors.dough[2],
-      "--app-color-text": theme.colors.dough[9],
-      "--app-color-text-muted": theme.colors.dough[6],
+      "--app-color-inverse": theme.black,
+      "--app-color-inverse-contrast": theme.white,
+      "--app-color-inverse-muted": theme.colors.secondary[1],
+      "--app-color-inverse-subtle": theme.colors.secondary[2],
+      "--app-color-surface": theme.colors.secondary[0],
+      "--app-color-surface-muted": theme.colors.secondary[1],
+      "--app-color-border": theme.colors.secondary[2],
+      "--app-color-text": theme.colors.secondary[9],
+      "--app-color-text-muted": theme.colors.secondary[6],
       "--app-color-primary": theme.colors.brand[5],
       "--app-color-primary-hover": theme.colors.brand[6],
       "--app-color-primary-active": theme.colors.brand[7],
       "--app-color-primary-soft": theme.colors.brand[0],
       "--app-color-primary-contrast": contrast,
-      "--app-color-secondary": theme.colors.dough[7],
-      "--app-color-secondary-hover": theme.colors.dough[8],
-      "--app-color-secondary-active": theme.colors.dough[9],
-      "--app-color-secondary-soft": theme.colors.dough[1],
+      "--app-color-primary-ink": theme.colors.brand[9],
+      "--app-color-secondary": theme.colors.secondary[7],
+      "--app-color-secondary-hover": theme.colors.secondary[8],
+      "--app-color-secondary-active": theme.colors.secondary[9],
+      "--app-color-secondary-soft": theme.colors.secondary[1],
       "--app-color-secondary-contrast": theme.white,
-      "--app-color-danger": theme.colors.tomato[5],
-      "--app-color-danger-hover": theme.colors.tomato[6],
-      "--app-color-danger-active": theme.colors.tomato[7],
-      "--app-color-danger-soft": theme.colors.tomato[0],
-      "--app-color-danger-contrast": theme.white,
-      "--app-color-failed": theme.colors.failed[5],
-      "--app-color-failed-hover": theme.colors.failed[6],
-      "--app-color-failed-active": theme.colors.failed[7],
-      "--app-color-failed-soft": theme.colors.failed[0],
-      "--app-color-failed-contrast": theme.white,
-      "--app-color-info": theme.colors.info[5],
-      "--app-color-info-hover": theme.colors.info[6],
-      "--app-color-info-active": theme.colors.info[7],
-      "--app-color-info-soft": theme.colors.info[0],
-      "--app-color-info-contrast": theme.white,
-      "--app-color-success": theme.colors.success[5],
-      "--app-color-success-hover": theme.colors.success[6],
-      "--app-color-success-active": theme.colors.success[7],
-      "--app-color-success-soft": theme.colors.success[0],
-      "--app-color-success-contrast": theme.white,
-      "--app-color-warning": theme.colors.warning[5],
-      "--app-color-warning-hover": theme.colors.warning[6],
-      "--app-color-warning-active": theme.colors.warning[7],
-      "--app-color-warning-soft": theme.colors.warning[0],
-      "--app-color-warning-contrast": theme.colors.dough[9],
-      "--app-font-sans": pizzeriaTypography.fontFamily,
-      "--app-font-mono": pizzeriaTypography.fontFamilyMonospace,
-      "--app-text-xs": pizzeriaTypography.fontSizes.xs,
-      "--app-text-sm": pizzeriaTypography.fontSizes.sm,
-      "--app-text-md": pizzeriaTypography.fontSizes.md,
-      "--app-text-lg": pizzeriaTypography.fontSizes.lg,
-      "--app-text-xl": pizzeriaTypography.fontSizes.xl,
-      "--app-text-2xl": rem(24),
-      "--app-text-3xl": rem(32),
-      "--app-text-4xl": rem(40),
-      "--app-leading-tight": "1.2",
-      "--app-leading-snug": "1.35",
-      "--app-leading-normal": "1.5",
-      "--app-leading-relaxed": "1.6",
+      ...statusColors("danger", theme.colors.danger),
+      ...statusColors("failed", theme.colors.failed),
+      ...statusColors("info", theme.colors.info),
+      ...statusColors("success", theme.colors.success),
+      ...statusColors("warning", theme.colors.warning),
       "--app-space-2xs": rem(4),
       "--app-space-xs": pizzeriaSpacing.sm,
       "--app-space-sm": pizzeriaSpacing.md,
@@ -318,7 +338,16 @@ export function createPizzeriaCssVariablesResolver({
       "--app-space-xl": rem(32),
       "--app-space-2xl": rem(48),
     },
-    light: {},
+    light: {
+      "--mantine-color-body": "var(--app-color-background)",
+      "--mantine-color-text": "var(--app-color-text)",
+      "--mantine-color-dimmed": "var(--app-color-text-muted)",
+      "--mantine-color-placeholder": "var(--app-color-text-muted)",
+      "--mantine-color-error": "var(--app-color-danger-active)",
+      "--mantine-color-disabled": "var(--app-color-surface-muted)",
+      "--mantine-color-disabled-color": "var(--app-color-text-muted)",
+      "--mantine-color-default-border": "var(--app-color-border)",
+    },
     dark: {},
   });
 }
@@ -334,50 +363,16 @@ export function createPizzeriaTheme(primaryColor?: PizzeriaBrandColor) {
       white: pizzeriaPalette.white,
       black: pizzeriaPalette.black,
       defaultRadius: "xl",
-      fontFamily: pizzeriaTypography.fontFamily,
-      fontFamilyMonospace: pizzeriaTypography.fontFamilyMonospace,
-      fontSizes: pizzeriaTypography.fontSizes,
-      lineHeights: pizzeriaTypography.lineHeights,
+      ...pizzeriaTypography,
       spacing: pizzeriaSpacing,
       breakpoints: pizzeriaBreakpoints,
-      headings: {
-        fontFamily: pizzeriaTypography.fontFamily,
-        fontWeight: "800",
-        sizes: {
-          h1: {
-            fontSize: "var(--app-text-4xl)",
-            lineHeight: "var(--app-leading-tight)",
-          },
-          h2: {
-            fontSize: "var(--app-text-3xl)",
-            lineHeight: "var(--app-leading-tight)",
-          },
-          h3: {
-            fontSize: "var(--app-text-2xl)",
-            lineHeight: "var(--app-leading-snug)",
-          },
-          h4: {
-            fontSize: "var(--app-text-xl)",
-            lineHeight: "var(--app-leading-snug)",
-          },
-          h5: {
-            fontSize: "var(--app-text-lg)",
-            lineHeight: "var(--app-leading-snug)",
-          },
-          h6: {
-            fontSize: "var(--app-text-md)",
-            lineHeight: "var(--app-leading-snug)",
-          },
-        },
-      },
       colors: {
         brand: brandColor.palette,
         failed: pizzeriaPalette.failed,
         info: pizzeriaPalette.info,
-        orange: pizzeriaPalette.orange,
-        dough: pizzeriaPalette.dough,
+        secondary: pizzeriaPalette.secondary,
         success: pizzeriaPalette.success,
-        tomato: pizzeriaPalette.tomato,
+        danger: pizzeriaPalette.danger,
         warning: pizzeriaPalette.warning,
       },
       components: {
@@ -394,7 +389,6 @@ export function createPizzeriaTheme(primaryColor?: PizzeriaBrandColor) {
           styles: {
             root: {
               borderWidth: rem(1),
-              fontWeight: 800,
               letterSpacing: 0,
             },
           },
@@ -402,19 +396,8 @@ export function createPizzeriaTheme(primaryColor?: PizzeriaBrandColor) {
         Button: {
           defaultProps: {
             radius: "xl",
-            fw: 800,
             size: "md",
           },
-          vars: (_theme: MantineTheme, { color, variant }: ButtonProps) => ({
-            root:
-              color === "brand" && variant === "filled"
-                ? {
-                    "--button-bg": "var(--app-color-primary)",
-                    "--button-hover": "var(--app-color-primary-hover)",
-                    "--button-color": "var(--app-color-primary-contrast)",
-                  }
-                : {},
-          }),
           styles: {
             root: {
               minHeight: rem(44),

@@ -2,18 +2,21 @@ import { ColorInput, PasswordInput, Textarea, TextInput } from "@mantine/core";
 
 import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
 
+export const fieldColorClassName =
+  "not-disabled:not-data-disabled:not-has-[input:disabled]:bg-background not-disabled:not-data-disabled:not-has-[input:disabled]:hover:bg-primary-soft";
+
 const fieldClassNames = {
-  error: "text-danger",
+  description: "text-body-sm text-muted",
+  error: "text-caption text-danger-active",
   input: cn(
-    "[--input-bg:var(--app-color-background)] not-data-error:[--input-color:var(--app-color-text)]",
-    "hover:[--input-bg:var(--app-color-primary-soft)]",
+    fieldColorClassName,
     "not-data-error:not-data-success:border-border data-error:border-danger",
     "hover:not-focus-within:not-disabled:not-data-disabled:not-has-[input:disabled]:not-data-error:not-data-success:border-primary-hover",
     "focus-within:not-data-error:not-data-success:border-primary-active",
     "focus-within:ring-2 focus-within:ring-primary-soft data-error:focus-within:ring-danger-soft",
     interactiveMotionTransitionClassName
   ),
-  label: "leading-snug font-extrabold text-text",
+  label: "text-label text-text",
 };
 
 const singleLineClassNames = {

@@ -59,7 +59,7 @@ export function Details({
         <>
           {isError && !isFetching ? (
             <div className="gap-sm bg-warning-soft p-sm mb-3 flex flex-wrap items-center justify-between rounded-lg">
-              <span className="text-warning-active text-sm" role="alert">
+              <span className="text-warning-active text-body-sm" role="alert">
                 Не удалось обновить данные. Показаны ранее загруженные данные.
               </span>
               {retryButton}

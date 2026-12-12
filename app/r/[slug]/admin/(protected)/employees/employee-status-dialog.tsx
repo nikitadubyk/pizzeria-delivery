@@ -81,7 +81,7 @@ export function EmployeeStatusDialog({
       tone={isDisabling ? "danger" : "success"}
     >
       {employee ? (
-        <div className="bg-surface p-md grid gap-1 rounded-lg text-sm">
+        <div className="bg-surface p-md text-body-sm grid gap-1 rounded-lg">
           <strong>{employee.name ?? "Без имени"}</strong>
           <span className="text-secondary">{employee.phone}</span>
         </div>

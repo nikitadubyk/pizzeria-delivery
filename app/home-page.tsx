@@ -33,10 +33,8 @@ function MenuSections() {
           key={category.id}
         >
           <div className="mb-5 flex flex-wrap items-baseline gap-2">
-            <h2 className="text-text m-0 text-2xl font-extrabold">
-              {category.label}
-            </h2>
-            <span className="text-muted text-sm">
+            <h2 className="text-text text-h3 m-0">{category.label}</h2>
+            <span className="text-muted text-body-sm">
               {category.products.length} позиции
             </span>
           </div>
@@ -61,22 +59,20 @@ function MenuSections() {
   );
 }
 
-export function HomePage() {
-  return (
-    <>
-      <h1 className="sr-only">Меню пиццерии Вкусно Дома</h1>
+export const HomePage = () => (
+  <>
+    <h1 className="sr-only">Меню пиццерии Вкусно Дома</h1>
 
-      <div id="promotions" className="scroll-mt-(--storefront-scroll-offset)">
-        <PromoSlider items={promoItems} />
-      </div>
+    <div id="promotions" className="scroll-mt-(--storefront-scroll-offset)">
+      <PromoSlider items={promoItems} />
+    </div>
 
-      <section
-        aria-label="Меню"
-        className="mt-8 scroll-mt-(--storefront-scroll-offset)"
-        id="menu"
-      >
-        <MenuSections />
-      </section>
-    </>
-  );
-}
+    <section
+      aria-label="Меню"
+      className="mt-8 scroll-mt-(--storefront-scroll-offset)"
+      id="menu"
+    >
+      <MenuSections />
+    </section>
+  </>
+);

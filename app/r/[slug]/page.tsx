@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Prisma } from "@/app/generated/prisma/client";
+import { AppFooter } from "@/components/app-footer";
 import { RestaurantMenu } from "@/components/restaurant-menu";
 import { StorefrontLayout } from "@/components/storefront-layout";
 import { EmptyState } from "@/components/ui";
@@ -57,6 +58,15 @@ export default async function RestaurantStorefront({
   return (
     <StorefrontLayout
       categories={categories.map(({ id, name }) => ({ id, label: name }))}
+      footer={
+        <AppFooter
+          brandName={restaurant.name}
+          description={null}
+          homeHref={homeHref}
+          links={topLinks}
+          salesPoints={[]}
+        />
+      }
       header={{
         homeHref,
         phoneLabel: null,

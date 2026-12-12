@@ -77,7 +77,8 @@ The local database is `pizzeria_delivery`.
 The connection string is configured in `.env`:
 
 ```bash
-DATABASE_URL="postgresql://admin:123@localhost:5432/pizzeria_delivery"
+DATABASE_URL="postgresql://admin:123@localhost:15432/pizzeria_delivery"
+POSTGRES_HOST_PORT=15432
 ```
 
 Copy the super administrator settings from `.env.example` into `.env`, replace
@@ -101,6 +102,12 @@ The seed stores a bcrypt hash, never the plaintext password. It is safe to run
 again: the matching global administrator is updated and reactivated.
 
 Keep `.env`, `docker-compose.yml`, and Prisma configuration aligned when changing database settings.
+
+For a second checkout running alongside the first, set a distinct
+`COMPOSE_PROJECT_NAME` in its `.env` and change both `POSTGRES_HOST_PORT` and
+the port in `DATABASE_URL` (for example to `15433`). Use
+`npm run dev -- --port 3001` and `npm run storybook -- --port 6007` to avoid
+collisions with the default web ports.
 
 ## Scripts
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { IconSearch, IconX } from "@tabler/icons-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 
 import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
@@ -32,9 +32,7 @@ export function SearchInput({
   placeholder = "Поиск...",
   ...props
 }: SearchInputProps) {
-  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const serializedSearchParams = searchParams.toString();
   const search = normalizeSearchQuery(searchParams.get(SEARCH_QUERY_PARAM));
   const [draft, setDraft] = useState(() => ({
     observedSearch: search,
@@ -42,16 +40,14 @@ export function SearchInput({
   }));
   const value = draft.observedSearch === search ? draft.value : search;
 
-  const updateUrl = useCallback(
-    (nextValue: string) => {
-      window.history.replaceState(
-        null,
-        "",
-        createSearchUrl(pathname, serializedSearchParams, nextValue)
-      );
-    },
-    [pathname, serializedSearchParams]
-  );
+  const updateUrl = useCallback((nextValue: string) => {
+    const { pathname, search: currentQuery } = window.location;
+    window.history.replaceState(
+      null,
+      "",
+      createSearchUrl(pathname, currentQuery, nextValue)
+    );
+  }, []);
 
   useEffect(() => {
     const normalizedValue = normalizeSearchQuery(value);
@@ -100,7 +96,7 @@ export function SearchInput({
       {value ? (
         <button
           aria-label="Очистить поиск"
-          className={`border-border bg-background text-muted hover:border-primary-hover hover:bg-primary-soft hover:text-primary-active focus-visible:outline-primary-active grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${interactiveMotionTransitionClassName}`}
+          className={`border-border bg-background text-muted hover:border-primary-hover hover:bg-primary-soft hover:text-primary-ink focus-visible:outline-primary-active grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${interactiveMotionTransitionClassName}`}
           onClick={() => {
             setDraft({ observedSearch: search, value: "" });
             updateUrl("");

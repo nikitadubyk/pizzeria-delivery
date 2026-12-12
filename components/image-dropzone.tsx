@@ -57,7 +57,7 @@ function RemoveImageButton({
   return (
     <button
       aria-label="Удалить изображение"
-      className="right-sm top-sm border-danger-soft bg-background/95 text-danger hover:border-danger hover:bg-danger-soft focus-visible:outline-danger-active pointer-events-auto absolute grid size-10 cursor-pointer place-items-center rounded-full border shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+      className="right-sm top-sm border-danger-soft bg-background/95 text-danger-active hover:border-danger hover:bg-danger-soft focus-visible:outline-danger-active pointer-events-auto absolute grid size-10 cursor-pointer place-items-center rounded-full border shadow-sm shadow-inverse/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={disabled}
       onClick={(event) => {
         event.preventDefault();
@@ -87,9 +87,7 @@ export function ImageDropzone({
   const visibleError = error ?? rejectionError;
   return (
     <div className={cn("gap-xs grid min-w-0", className)}>
-      <Typography className="font-extrabold" variant="bodySm">
-        {label}
-      </Typography>
+      <Typography variant="label">{label}</Typography>
 
       <Dropzone
         accept={ACCEPTED_IMAGE_TYPES}
@@ -115,7 +113,7 @@ export function ImageDropzone({
         onReject={(rejections) =>
           setRejectionError(getImageRejectionMessage(rejections, maxSize))
         }
-        rejectColor="tomato"
+        rejectColor="danger"
       >
         <div className="bg-surface grid min-h-52 place-items-center overflow-hidden rounded-lg">
           {value ? (
@@ -149,7 +147,7 @@ export function ImageDropzone({
                   }}
                 />
               ) : null}
-              <span className="bottom-sm left-sm bg-background/90 px-sm py-xs text-text absolute rounded-lg text-xs font-bold">
+              <span className="bottom-sm left-sm bg-background/90 px-sm py-xs text-text text-caption-strong absolute rounded-lg">
                 Нажмите, чтобы заменить
               </span>
             </div>
@@ -158,12 +156,12 @@ export function ImageDropzone({
               <Dropzone.Accept>
                 <IconUpload
                   aria-hidden="true"
-                  className="text-primary-active"
+                  className="text-primary-ink"
                   size={42}
                 />
               </Dropzone.Accept>
               <Dropzone.Reject>
-                <IconX aria-hidden="true" className="text-danger" size={42} />
+                <IconX aria-hidden="true" className="text-danger-active" size={42} />
               </Dropzone.Reject>
               <Dropzone.Idle>
                 <IconPhoto
@@ -173,7 +171,7 @@ export function ImageDropzone({
                 />
               </Dropzone.Idle>
               <div className="grid gap-1">
-                <Typography className="font-extrabold" variant="bodySm">
+                <Typography variant="label">
                   Перетащите изображение или нажмите для выбора
                 </Typography>
                 <Typography muted variant="caption">
@@ -186,7 +184,7 @@ export function ImageDropzone({
       </Dropzone>
 
       {visibleError ? (
-        <Typography className="!text-danger" role="alert" variant="caption">
+        <Typography className="!text-danger-active" role="alert" variant="caption">
           {visibleError}
         </Typography>
       ) : (

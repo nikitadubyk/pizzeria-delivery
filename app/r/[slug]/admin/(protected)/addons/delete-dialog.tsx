@@ -13,47 +13,45 @@ type DeleteDialogProps = {
   onExitTransitionEnd: () => void;
 };
 
-export function DeleteDialog({
+export const DeleteDialog = ({
   addon,
   isDeleting,
   opened,
   onClose,
   onConfirm,
   onExitTransitionEnd,
-}: DeleteDialogProps) {
-  return (
-    <Dialog
-      actions={
-        <>
-          <Button disabled={isDeleting} onClick={onClose} variant="secondary">
-            Отменить
-          </Button>
-          <Button
-            leftSection={<IconTrash aria-hidden="true" size={18} />}
-            loading={isDeleting}
-            onClick={onConfirm}
-            variant="danger"
-          >
-            Удалить добавку
-          </Button>
-        </>
-      }
-      closeButtonProps={{ disabled: isDeleting }}
-      closeOnClickOutside={!isDeleting}
-      closeOnEscape={!isDeleting}
-      description="Добавка будет удалена без возможности восстановления."
-      icon={<IconTrash size={22} />}
-      onClose={onClose}
-      onExitTransitionEnd={onExitTransitionEnd}
-      opened={opened}
-      title="Вы точно хотите удалить эту добавку?"
-      tone="danger"
-    >
-      {addon ? (
-        <div className="bg-danger-soft p-md rounded-lg text-sm">
-          <strong>{addon.name}</strong>
-        </div>
-      ) : null}
-    </Dialog>
-  );
-}
+}: DeleteDialogProps) => (
+  <Dialog
+    actions={
+      <>
+        <Button disabled={isDeleting} onClick={onClose} variant="secondary">
+          Отменить
+        </Button>
+        <Button
+          leftSection={<IconTrash aria-hidden="true" size={18} />}
+          loading={isDeleting}
+          onClick={onConfirm}
+          variant="danger"
+        >
+          Удалить добавку
+        </Button>
+      </>
+    }
+    closeButtonProps={{ disabled: isDeleting }}
+    closeOnClickOutside={!isDeleting}
+    closeOnEscape={!isDeleting}
+    description="Добавка будет удалена без возможности восстановления."
+    icon={<IconTrash size={22} />}
+    onClose={onClose}
+    onExitTransitionEnd={onExitTransitionEnd}
+    opened={opened}
+    title="Вы точно хотите удалить эту добавку?"
+    tone="danger"
+  >
+    {addon ? (
+      <div className="bg-danger-soft p-md text-body-sm rounded-lg">
+        <strong>{addon.name}</strong>
+      </div>
+    ) : null}
+  </Dialog>
+);

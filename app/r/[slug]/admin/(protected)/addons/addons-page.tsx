@@ -88,9 +88,7 @@ export function AddonsPage() {
               <Typography muted variant="eyebrow">
                 Управление меню
               </Typography>
-              <Typography className="text-2xl sm:text-4xl" variant="h1">
-                Добавки
-              </Typography>
+              <Typography variant="h1">Добавки</Typography>
             </div>
             <RestaurantPermissionGate permission={P.MENU_MANAGE}>
               <Button

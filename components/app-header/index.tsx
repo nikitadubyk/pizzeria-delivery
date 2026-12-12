@@ -78,7 +78,7 @@ function AppLogo({
           <IconPizza aria-hidden="true" size={26} stroke={2.2} />
         )}
       </span>
-      <span className="text-text truncate text-lg leading-tight font-extrabold tracking-tight sm:text-xl lg:text-3xl">
+      <span className="text-text text-h5 sm:text-h4 lg:text-h2 truncate">
         {name}
       </span>
     </Link>
@@ -101,9 +101,9 @@ function HeaderControl({
   onClick?: () => void;
 }) {
   const controlClassName = cn(
-    "text-text/75 focus-visible:outline-primary-active rounded-xl text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-not-allowed",
-    href && "hover:text-primary-active",
-    active && "text-primary-active",
+    "text-text/75 focus-visible:outline-primary-active rounded-xl text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-not-allowed",
+    href && "hover:text-primary-ink",
+    active && "text-primary-ink",
     interactiveMotionTransitionClassName,
     className
   );
@@ -163,10 +163,10 @@ export function AppHeader({
         classNames={{
           body: "flex flex-col",
           close:
-            "text-muted hover:bg-primary-soft hover:text-primary-active focus-visible:outline-primary-active",
+            "text-muted hover:bg-primary-soft hover:text-primary-ink focus-visible:outline-primary-active",
           content: "bg-background text-text",
           header: "shrink-0 border-b border-border bg-background px-5 py-4",
-          title: "font-extrabold text-text",
+          title: "text-h5 text-text",
         }}
         onClose={menuHandlers.close}
         opened={menuOpened}
@@ -200,7 +200,7 @@ export function AppHeader({
           {topLinks.map((item) => (
             <HeaderControl
               active={getIsActive(item.href)}
-              className="border-border bg-background hover:border-primary/30 hover:bg-primary-soft flex min-h-12 items-center rounded-2xl border px-4 text-base shadow-sm"
+              className="border-border bg-background hover:border-primary/30 hover:bg-primary-soft text-label-lg shadow-inverse/10 flex min-h-12 items-center rounded-2xl border px-4 shadow-sm"
               href={item.href}
               key={item.href}
               onClick={menuHandlers.close}
@@ -213,7 +213,7 @@ export function AppHeader({
         <div className="border-border mt-auto grid gap-2 border-t pt-5">
           <HeaderControl
             active={getIsActive(profileHref)}
-            className="bg-surface-muted text-text disabled:text-muted flex min-h-12 items-center gap-2 rounded-2xl px-4 text-base"
+            className="bg-surface-muted text-text disabled:text-muted text-label-lg flex min-h-12 items-center gap-2 rounded-2xl px-4"
             href={profileHref}
             onClick={menuHandlers.close}
           >
@@ -224,7 +224,7 @@ export function AppHeader({
             <a
               aria-label={`Позвонить в пиццерию: ${phoneLabel}`}
               className={cn(
-                "border-border text-text hover:border-primary/30 hover:text-primary-active focus-visible:outline-primary-active flex min-h-12 items-center gap-2 rounded-2xl border px-4 text-base font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4",
+                "border-border text-text hover:border-primary/30 hover:text-primary-ink focus-visible:outline-primary-active text-label-lg flex min-h-12 items-center gap-2 rounded-2xl border px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4",
                 interactiveMotionTransitionClassName
               )}
               href={phoneHref}
@@ -247,7 +247,7 @@ export function AppHeader({
                 key={item.href}
                 href={item.href}
                 active={getIsActive(item.href)}
-                className="inline-flex items-center py-1 font-medium"
+                className="inline-flex items-center py-1"
               >
                 {item.label}
               </HeaderControl>
@@ -263,8 +263,8 @@ export function AppHeader({
         <PageContainer className="h-storefront-brand lg:h-storefront-brand-lg flex items-center gap-2 sm:gap-3">
           <Burger
             aria-label={menuOpened ? "Закрыть меню" : "Открыть меню"}
-            className="focus-visible:outline-primary-active shrink-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
-            color="var(--app-color-text)"
+            className="text-text focus-visible:outline-primary-active shrink-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+            color="currentColor"
             onClick={menuHandlers.toggle}
             opened={menuOpened}
             size="sm"
@@ -292,7 +292,7 @@ export function AppHeader({
               {cartItemsCount > 0 && (
                 <span
                   aria-hidden="true"
-                  className="bg-secondary-active text-secondary-contrast ring-primary-soft absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] leading-none font-extrabold ring-2 lg:hidden"
+                  className="bg-secondary-active text-secondary-contrast ring-primary-soft text-caption-strong absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 ring-2 lg:hidden"
                 >
                   {cartItemsCount}
                 </span>

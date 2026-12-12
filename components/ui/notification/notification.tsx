@@ -10,6 +10,12 @@ export type AppNotificationInput = {
 
 const iconSize = 20;
 
+const notificationClassNames = {
+  root: "border-border bg-background",
+  title: "text-h6 text-text",
+  description: "text-body-sm text-muted",
+};
+
 const notificationStyles = {
   root: {
     paddingBlock: "var(--mantine-spacing-md)",
@@ -22,12 +28,6 @@ const notificationStyles = {
   },
   title: {
     marginBottom: "var(--mantine-spacing-xs)",
-    fontSize: "var(--mantine-font-size-md)",
-    fontWeight: 700,
-    lineHeight: 1.35,
-  },
-  description: {
-    lineHeight: 1.45,
   },
 };
 
@@ -49,6 +49,7 @@ export const showSuccessNotification = ({
     message,
     color: "success",
     icon: <IconCheck size={iconSize} />,
+    classNames: notificationClassNames,
     styles: notificationStyles,
   });
 
@@ -61,5 +62,6 @@ export const showErrorNotification = ({
     message,
     color: "failed",
     icon: <IconX size={iconSize} />,
+    classNames: notificationClassNames,
     styles: notificationStyles,
   });

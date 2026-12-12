@@ -79,7 +79,7 @@ export function getAddonColumns({
       render: (addon) =>
         createElement(
           "span",
-          { className: "break-words font-extrabold" },
+          { className: "break-words text-label" },
           addon.name
         ),
     },

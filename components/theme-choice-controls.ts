@@ -13,12 +13,12 @@ const choiceControlCursor = "cursor-pointer disabled:cursor-not-allowed";
 const choiceClassNames = {
   body: labelCursor,
   description: cn(
-    "text-muted select-none group-hover/choice:group-has-[input:enabled]/choice:text-primary-active",
+    "text-body-sm text-muted select-none group-hover/choice:group-has-[input:enabled]/choice:text-primary-ink",
     labelCursor,
     interactiveTransitionClassName
   ),
   label: cn(
-    "font-extrabold text-text select-none group-hover/choice:group-has-[input:enabled]/choice:text-primary-active",
+    "text-label text-text select-none group-hover/choice:group-has-[input:enabled]/choice:text-primary-ink",
     labelCursor,
     interactiveTransitionClassName
   ),
@@ -43,8 +43,8 @@ const choiceCardClassNames = {
   card: cn(
     "group/choice-card relative flex w-full items-center border-border bg-background text-left text-text",
     "shadow-[0_1px_3px] shadow-text/10 enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60",
-    "enabled:hover:not-data-checked:border-primary-hover enabled:hover:not-data-checked:bg-primary-soft enabled:hover:text-primary-active",
-    "enabled:data-checked:border-primary enabled:data-checked:bg-primary-soft enabled:data-checked:text-primary-active",
+    "enabled:hover:not-data-checked:border-primary-hover enabled:hover:not-data-checked:bg-primary-soft enabled:hover:text-primary-ink",
+    "enabled:data-checked:border-primary enabled:data-checked:bg-primary-soft enabled:data-checked:text-primary-ink",
     "enabled:active:border-primary-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-active",
     interactiveTransitionClassName
   ),

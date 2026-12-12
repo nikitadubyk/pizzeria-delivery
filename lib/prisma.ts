@@ -24,17 +24,24 @@ function makePrisma() {
 }
 
 const globalForPrisma = globalThis as unknown as {
-  systemDb: ReturnType<typeof makePrisma> | undefined;
+  prismaCache?: {
+    client: ReturnType<typeof makePrisma>;
+    clientClass: typeof PrismaClient;
+  };
 };
+const cachedPrisma = globalForPrisma.prismaCache;
 
 /**
  * Unscoped access for trusted infrastructure code (tenant provisioning, jobs,
  * migrations). Request handlers should use getRestaurantDb instead.
  */
-export const systemDb = globalForPrisma.systemDb ?? makePrisma();
+export const systemDb =
+  cachedPrisma?.clientClass === PrismaClient
+    ? cachedPrisma.client
+    : makePrisma();
 
 if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.systemDb = systemDb;
+  globalForPrisma.prismaCache = { client: systemDb, clientClass: PrismaClient };
 }
 
 function assertRestaurantId(restaurantId: string): void {

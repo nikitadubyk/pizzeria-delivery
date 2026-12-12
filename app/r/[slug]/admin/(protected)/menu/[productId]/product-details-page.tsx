@@ -51,7 +51,7 @@ export function ProductDetailsPage({ productId }: ProductDetailsPageProps) {
           <Typography muted variant="eyebrow">
             Управление меню
           </Typography>
-          <Typography className="!text-2xl sm:!text-4xl" variant="h1">
+          <Typography variant="h1">
             {product?.name ?? "Детали продукта"}
           </Typography>
           {product ? (

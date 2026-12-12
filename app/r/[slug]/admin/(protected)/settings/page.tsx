@@ -60,9 +60,7 @@ export default function SettingsPage() {
           <Typography muted variant="eyebrow">
             Управление рестораном
           </Typography>
-          <Typography className="!text-2xl sm:!text-4xl" variant="h1">
-            Настройки
-          </Typography>
+          <Typography variant="h1">Настройки</Typography>
         </div>
 
         <Details
@@ -94,7 +92,7 @@ export default function SettingsPage() {
                     noValidate
                   >
                     <div className="gap-md flex items-start">
-                      <div className="bg-primary-soft text-primary-active grid size-11 shrink-0 place-items-center rounded-xl">
+                      <div className="bg-primary-soft text-primary-ink grid size-11 shrink-0 place-items-center rounded-xl">
                         <IconTruckDelivery aria-hidden="true" size={24} />
                       </div>
                       <div className="gap-xs grid">

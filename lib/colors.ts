@@ -18,11 +18,12 @@ function colorOnSurface(color: string, surface: string): string {
   return `rgb(${channels.join(", ")})`;
 }
 
-export function getContrastOnWhite(
+export function getContrastOnSurface(
   foreground: string,
-  background: string
+  background: string,
+  underlay: string
 ): number {
-  const surface = colorOnSurface(background, "#fff");
+  const surface = colorOnSurface(background, underlay);
   const textLuminance = luminance(colorOnSurface(foreground, surface));
   const backgroundLuminance = luminance(surface);
 

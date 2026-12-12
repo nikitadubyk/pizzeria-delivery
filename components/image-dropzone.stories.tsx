@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 
+import { exampleLogo } from "../.storybook/fixtures";
 import { ImageDropzone, type ImageDropzoneProps } from "./image-dropzone";
 
 function ControlledImageDropzone(args: ImageDropzoneProps) {
@@ -31,6 +32,6 @@ export const Default: Story = { args: {} };
 
 export const WithCurrentImage: Story = {
   args: {
-    currentImageUrl: "/window.svg",
+    currentImageUrl: exampleLogo,
   },
 };

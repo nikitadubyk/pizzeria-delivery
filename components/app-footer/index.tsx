@@ -1,265 +1,156 @@
 import { Image } from "@mantine/core";
-import {
-  IconClock,
-  IconPhone,
-  IconMapPin,
-  IconBrandTelegram,
-} from "@tabler/icons-react";
+import { IconPizza } from "@tabler/icons-react";
 import Link from "next/link";
 
-import { cn, interactiveTransitionClassName } from "@/lib/class-names";
+import { cn } from "@/lib/class-names";
 
 import { PageContainer } from "../page-container";
-import { defaultFooterLinks, defaultFooterSalesPoints } from "./config";
-import type { AppFooterProps, FooterLink, FooterSalesPoint } from "./types";
+import {
+  defaultFooterLinks,
+  defaultFooterSalesPoints,
+  footerLinkClassName,
+} from "./config";
+import { FooterLinks } from "./footer-links";
+import { FooterSocialLinks } from "./footer-social-links";
+import type { AppFooterProps } from "./types";
 
 export { defaultFooterLinks, defaultFooterSalesPoints } from "./config";
-export type { AppFooterProps, FooterLink, FooterSalesPoint } from "./types";
+export type {
+  AppFooterProps,
+  FooterLink,
+  FooterSalesPoint,
+  FooterSocialNetwork,
+} from "./types";
 
-function PizzaMark() {
-  return (
-    <svg aria-hidden="true" className="h-9 w-9" fill="none" viewBox="0 0 48 48">
-      <path
-        d="M14.2 34.7 21.1 15c.8-2.4 3.9-3.1 5.7-1.3l14.5 14.5c1.8 1.8 1.1 4.9-1.3 5.7l-19.7 6.9a4.8 4.8 0 0 1-6.1-6.1Z"
-        fill="currentColor"
-      />
-      <path
-        d="M19.7 16.9c5.9-2.8 16 1 19.8 9.5 1.2 2.6.7 5.1-.9 6.2-1.6 1.2-3.6.2-4.2-2.1-1.9-6.4-8.4-9-13-7.5-2.4.8-4.2-.5-4.3-2.4-.1-1.4.8-2.8 2.6-3.7Z"
-        fill="var(--app-color-secondary-active)"
-      />
-      <circle
-        cx="23.2"
-        cy="28.3"
-        r="2.3"
-        fill="var(--app-color-secondary-active)"
-      />
-      <circle
-        cx="30.5"
-        cy="32.8"
-        r="2.3"
-        fill="var(--app-color-secondary-active)"
-      />
-    </svg>
-  );
-}
-
-function Brand({
-  caption,
-  imageAlt,
-  imageSrc,
-  name,
-}: {
-  caption: string;
-  imageAlt: string;
-  imageSrc?: string;
-  name: string;
-}) {
-  return (
-    <Link
-      aria-label={`${name} — на главную`}
-      className="group focus-visible:ring-primary focus-visible:ring-offset-secondary-active inline-flex items-center gap-3 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
-      href="/"
-    >
-      <span
-        className={cn(
-          "flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[1.25rem] transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none",
-          imageSrc
-            ? "bg-transparent"
-            : "bg-primary text-primary-contrast shadow-primary/22 shadow-[0_10px_30px]"
-        )}
-      >
-        {imageSrc ? (
-          <Image
-            alt={imageAlt}
-            className="h-full w-full object-contain"
-            fit="contain"
-            src={imageSrc}
-          />
-        ) : (
-          <PizzaMark />
-        )}
-      </span>
-      <span className="leading-none">
-        <span className="block text-xl font-extrabold tracking-[-0.04em] text-white uppercase">
-          {name}
-        </span>
-        <span className="mt-1.5 block text-[11px] font-bold tracking-[0.14em] text-white/50 uppercase">
-          {caption}
-        </span>
-      </span>
-    </Link>
-  );
-}
-
-const footerLinkClassName = cn(
-  "w-fit rounded-md text-sm font-bold leading-snug text-white/68 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-secondary-active",
-  interactiveTransitionClassName
-);
-
-function LinkColumn({ links }: { links: FooterLink[] }) {
-  return (
-    <ul className="m-0 grid list-none gap-3 p-0">
-      {links.map((link) => (
-        <li key={link.href}>
-          <Link className={footerLinkClassName} href={link.href}>
-            {link.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function SalesPoint({ point }: { point: FooterSalesPoint }) {
-  const phoneHref = point.phone
-    ? `tel:${point.phone.replace(/[^\d+]/g, "")}`
-    : undefined;
-
-  return (
-    <li className="rounded-2xl border border-white/10 bg-white/4.5 p-4">
-      <p className="m-0 flex items-center gap-2 text-sm font-extrabold text-white">
-        <IconMapPin aria-hidden="true" className="text-primary" size={18} />
-        {point.name}
-      </p>
-      <p className="mt-2 mb-0 text-sm font-bold text-white/70">
-        {point.address}
-      </p>
-      <p className="mt-2 mb-0 flex items-center gap-2 text-xs font-medium text-white/48">
-        <IconClock aria-hidden="true" size={15} />
-        {point.hours}
-      </p>
-      {point.phone && phoneHref && (
-        <a
-          aria-label={`Позвонить в точку ${point.name}: ${point.phone}`}
-          className={cn(
-            footerLinkClassName,
-            "mt-2 inline-flex items-center gap-2 text-xs"
-          )}
-          href={phoneHref}
-        >
-          <IconPhone aria-hidden="true" size={15} />
-          {point.phone}
-        </a>
-      )}
-    </li>
-  );
-}
-
-export function AppFooter({
+export const AppFooter = ({
   className,
-  brandCaption = "пиццерия & доставка",
+  brandCaption = "Пиццерия и доставка",
   brandImageAlt,
   brandImageSrc,
   brandName = "Вкусно Дома",
-  links = defaultFooterLinks,
-  developerHref = "https://t.me/",
-  developerName = "Команда разработки",
-  salesPoints = defaultFooterSalesPoints,
   description = "Готовим пиццу после заказа и доставляем её горячей.",
+  developerHref,
+  developerName,
+  homeHref = "/",
+  legalLinks = [],
+  links = defaultFooterLinks,
+  salesPoints = defaultFooterSalesPoints,
+  socialLinks,
   ...props
-}: AppFooterProps) {
-  const primaryLinks = links.slice(0, 3);
-  const legalLinks = links.slice(3);
-  const salesPointCountLabel = `${salesPoints.length} ${salesPoints.length === 1 ? "адрес" : "адреса"}`;
-  const resolvedBrandImageAlt = brandImageAlt ?? `Логотип ${brandName}`;
-
-  return (
-    <footer
-      className={cn(
-        "bg-secondary-active relative overflow-hidden text-white",
-        className
-      )}
-      {...props}
-    >
+}: AppFooterProps) => (
+  <footer
+    className={cn(
+      "border-border bg-surface-muted text-text border-t",
+      className
+    )}
+    {...props}
+  >
+    <PageContainer className="py-8 sm:py-10">
       <div
-        aria-hidden="true"
-        className="bg-primary/10 pointer-events-none absolute -top-44 -right-32 h-96 w-96 rounded-full blur-3xl"
-      />
-      <PageContainer className="relative py-12 sm:py-14 lg:py-16">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
-          <section className="lg:col-span-3" aria-label="О пиццерии">
-            <Brand
-              caption={brandCaption}
-              imageAlt={resolvedBrandImageAlt}
-              imageSrc={brandImageSrc}
-              name={brandName}
-            />
-            <p className="mt-5 mb-0 max-w-[18rem] text-sm leading-relaxed font-medium text-white/58">
+        className={cn(
+          "grid gap-x-8 gap-y-7 sm:grid-cols-2",
+          salesPoints.length > 0 &&
+            "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.65fr)_minmax(0,1.6fr)]"
+        )}
+      >
+        <div className="min-w-0">
+          <Link
+            aria-label={`${brandName} — на главную`}
+            className={cn(
+              footerLinkClassName,
+              "inline-flex items-center gap-3 hover:no-underline"
+            )}
+            href={homeHref}
+          >
+            <span className="bg-primary text-primary-contrast flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+              {brandImageSrc ? (
+                <Image
+                  alt={brandImageAlt ?? ""}
+                  className="bg-surface size-full"
+                  fit="contain"
+                  src={brandImageSrc}
+                />
+              ) : (
+                <IconPizza aria-hidden="true" size={26} />
+              )}
+            </span>
+            <span className="min-w-0">
+              <span className="text-h4 block wrap-break-word">{brandName}</span>
+              <span className="text-muted text-body-sm block">
+                {brandCaption}
+              </span>
+            </span>
+          </Link>
+          {description && (
+            <p className="text-muted text-body-sm mt-3 mb-0 max-w-64">
               {description}
             </p>
-          </section>
+          )}
+        </div>
 
-          <nav
-            aria-label="Навигация в подвале"
-            className="grid grid-cols-2 gap-6 sm:gap-8 lg:col-span-4"
-          >
-            <div>
-              <h2 className="mt-0 mb-4 text-xs font-extrabold tracking-[0.14em] text-white/38 uppercase">
-                Навигация
-              </h2>
-              <LinkColumn links={primaryLinks} />
-            </div>
-            <div>
-              <h2 className="mt-0 mb-4 text-xs font-extrabold tracking-[0.14em] text-white/38 uppercase">
-                Документы
-              </h2>
-              <LinkColumn links={legalLinks} />
-            </div>
+        {links.length > 0 && (
+          <nav aria-label="Навигация в подвале">
+            <h2 className="text-label mt-0 mb-2">Разделы</h2>
+            <FooterLinks links={links} className="text-body-sm grid gap-2" />
           </nav>
+        )}
 
+        {salesPoints.length > 0 && (
           <section
-            className="md:col-span-2 lg:col-span-5"
-            aria-labelledby="sales-points-title"
+            aria-label="Адреса и часы работы"
+            className="scroll-mt-(--storefront-scroll-offset) sm:col-span-2 lg:col-span-1"
+            id="contacts"
           >
-            <div className="mb-4 flex items-end justify-between gap-4">
-              <div>
-                <p className="text-primary m-0 text-xs font-extrabold tracking-[0.14em] uppercase">
-                  Всегда рядом
-                </p>
-                <h2
-                  className="mt-1 mb-0 text-xl font-extrabold text-white"
-                  id="sales-points-title"
-                >
-                  Точки продаж
-                </h2>
-              </div>
-              <span className="rounded-full bg-white/8 px-3 py-1 text-xs font-bold text-white/50">
-                {salesPointCountLabel}
-              </span>
-            </div>
-            <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-              {salesPoints.map((point) => (
-                <SalesPoint
-                  key={`${point.name}-${point.address}`}
-                  point={point}
-                />
+            <h2 className="text-label mt-0 mb-2">Адреса и часы работы</h2>
+            <ul
+              className={cn(
+                "text-body-sm m-0 grid list-none gap-x-5 gap-y-4 p-0",
+                salesPoints.length > 1 && "sm:grid-cols-2"
+              )}
+            >
+              {salesPoints.map(({ address, hours, name, phone }) => (
+                <li key={`${name}-${address}`} className="min-w-0">
+                  <p className="text-label m-0">{name}</p>
+                  <p className="text-muted m-0">{address}</p>
+                  <p className="text-muted m-0">{hours}</p>
+                  {phone && (
+                    <a
+                      className={cn(footerLinkClassName, "mt-1 inline-block")}
+                      href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+                    >
+                      {phone}
+                    </a>
+                  )}
+                </li>
               ))}
             </ul>
           </section>
-        </div>
+        )}
+      </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs font-medium text-white/42 sm:flex-row sm:items-center sm:justify-between">
-          <p className="m-0">
-            © {new Date().getFullYear()} {brandName}. Все права защищены.
-          </p>
-          <a
-            className={cn(
-              "group hover:border-primary/50 focus-visible:ring-primary focus-visible:ring-offset-secondary-active inline-flex w-fit items-center gap-2 rounded-full border border-dashed border-white/18 px-3 py-2 text-white/52 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-offset-4",
-              interactiveTransitionClassName
+      <div className="border-border mt-7 flex flex-col gap-4 border-t pt-5 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-body-sm grid gap-2">
+          {legalLinks.length > 0 && (
+            <nav aria-label="Документы">
+              <FooterLinks
+                links={legalLinks}
+                className="flex flex-wrap gap-x-4 gap-y-2"
+              />
+            </nav>
+          )}
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <p className="text-muted m-0">
+              © {new Date().getFullYear()} {brandName}
+            </p>
+            {developerHref && developerName && (
+              <a className={footerLinkClassName} href={developerHref}>
+                {developerName}
+              </a>
             )}
-            href={developerHref}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <IconBrandTelegram
-              size={17}
-              aria-hidden="true"
-              className="text-primary"
-            />
-            Разработано: <span className="font-extrabold">{developerName}</span>
-          </a>
+          </div>
         </div>
-      </PageContainer>
-    </footer>
-  );
-}
+        <FooterSocialLinks links={socialLinks} />
+      </div>
+    </PageContainer>
+  </footer>
+);

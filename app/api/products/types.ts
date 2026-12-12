@@ -1,6 +1,8 @@
 import type {
   CreateProductRequest,
   ProductListQuery,
+  ProductMoveRequest,
+  ProductPageNeighbors,
   ProductVariantRequest,
   ResolvedSearchPaginationQuery,
   UpdateProductRequest,
@@ -15,6 +17,7 @@ export type ProductWithCategory = Prisma.ProductGetPayload<{
 export type ProductPage = {
   items: ProductWithCategory[];
   total: number;
+  pageNeighbors?: ProductPageNeighbors;
 };
 
 export type ProductUpdateData = UpdateProductRequest & {
@@ -38,7 +41,7 @@ export type ProductVariantWrite = Omit<ProductVariantRequest, "id"> & {
 };
 
 export type ResolvedProductListQuery = ResolvedSearchPaginationQuery &
-  Pick<ProductListQuery, "categoryId" | "isAvailable">;
+  Pick<ProductListQuery, "categoryId" | "groupByCategory" | "isAvailable">;
 
 export interface ProductRepository {
   findPage(
@@ -81,6 +84,11 @@ export interface ProductRepository {
     productId: string,
     isAvailable: boolean
   ): Promise<ProductWithCategory>;
+  move(
+    restaurantId: string,
+    productId: string,
+    input: ProductMoveRequest
+  ): Promise<void>;
   delete(restaurantId: string, productId: string): Promise<ProductWithCategory>;
 }
 
