@@ -55,23 +55,23 @@ export function EmployeeDetailsDialog({
         {employee ? (
           <dl className="gap-x-lg gap-y-md m-0 grid grid-cols-1 sm:grid-cols-2">
             <div className="grid min-w-0 gap-1 sm:col-span-2">
-              <dt className="text-muted text-xs font-bold">Имя</dt>
-              <dd className="m-0 font-extrabold break-words">
+              <dt className="text-muted text-caption-strong">Имя</dt>
+              <dd className="text-h6 m-0 break-words">
                 {employee.name ?? "Не указано"}
               </dd>
             </div>
             <div className="grid min-w-0 gap-1">
-              <dt className="text-muted text-xs font-bold">Телефон</dt>
-              <dd className="m-0 font-semibold">{employee.phone}</dd>
+              <dt className="text-muted text-caption-strong">Телефон</dt>
+              <dd className="text-label-lg m-0">{employee.phone}</dd>
             </div>
             <div className="grid min-w-0 gap-1">
-              <dt className="text-muted text-xs font-bold">Email</dt>
-              <dd className="m-0 font-semibold break-all">
+              <dt className="text-muted text-caption-strong">Email</dt>
+              <dd className="text-label-lg m-0 break-all">
                 {employee.email ?? "Не указан"}
               </dd>
             </div>
             <div className="grid min-w-0 gap-1">
-              <dt className="text-muted text-xs font-bold">Статус</dt>
+              <dt className="text-muted text-caption-strong">Статус</dt>
               <dd className="m-0">
                 <Badge tone={employee.isActive ? "success" : "neutral"}>
                   {employee.isActive ? "Активен" : "Отключён"}
@@ -79,8 +79,8 @@ export function EmployeeDetailsDialog({
               </dd>
             </div>
             <div className="grid min-w-0 gap-1">
-              <dt className="text-muted text-xs font-bold">Создан</dt>
-              <dd className="m-0 font-semibold">
+              <dt className="text-muted text-caption-strong">Создан</dt>
+              <dd className="text-label-lg m-0">
                 <time dateTime={employee.createdAt}>
                   {formatDateTime(employee.createdAt)}
                 </time>

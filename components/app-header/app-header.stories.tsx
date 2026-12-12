@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { exampleLogo } from "../../.storybook/fixtures";
 import { AppHeader } from "./";
 
 const meta = {
@@ -50,7 +51,7 @@ export const Mobile: Story = {
 export const WithImageLogo: Story = {
   args: {
     logoImageAlt: "Логотип Nonna Pizza",
-    logoImageSrc: "https://placehold.co/96x96/ff6900/ffffff?text=NP",
+    logoImageSrc: exampleLogo,
     pizzeriaName: "Nonna Pizza",
   },
 };

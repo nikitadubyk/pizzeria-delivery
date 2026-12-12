@@ -12,20 +12,6 @@
 }
 
 :root {
-  --app-font-sans: 'Roboto Variable', Arial, Helvetica, sans-serif;
-  --app-font-mono: 'Roboto Variable', Arial, Helvetica, sans-serif;
-  --app-text-xs: 0.75rem;
-  --app-text-sm: 0.875rem;
-  --app-text-md: 1rem;
-  --app-text-lg: 1.125rem;
-  --app-text-xl: 1.25rem;
-  --app-text-2xl: 1.5rem;
-  --app-text-3xl: 2rem;
-  --app-text-4xl: 2.5rem;
-  --app-leading-tight: 1.2;
-  --app-leading-snug: 1.35;
-  --app-leading-normal: 1.5;
-  --app-leading-relaxed: 1.6;
   --app-space-2xs: 0.25rem;
   --app-space-xs: 0.5rem;
   --app-space-sm: 0.75rem;
@@ -33,57 +19,15 @@
   --app-space-lg: 1.5rem;
   --app-space-xl: 2rem;
   --app-space-2xl: 3rem;
-  --app-color-white: #ffffff;
-  --app-color-black: #171717;
-  --app-color-background: #ffffff;
-  --app-color-foreground: #241911;
-  --app-color-surface: #fffaf5;
-  --app-color-surface-muted: #f8f1eb;
-  --app-color-border: #eaded5;
-  --app-color-text: #241911;
-  --app-color-text-muted: #7d6151;
-  --app-color-primary: #ff650f;
-  --app-color-primary-hover: #f75c05;
-  --app-color-primary-active: #dc4d00;
-  --app-color-primary-soft: #fff4e6;
-  --app-color-primary-contrast: #000000;
-  --app-color-secondary: #5a4438;
-  --app-color-secondary-hover: #3a2a23;
-  --app-color-secondary-active: #241911;
-  --app-color-secondary-soft: #f8f1eb;
-  --app-color-secondary-contrast: #ffffff;
-  --app-color-danger: #f04438;
-  --app-color-danger-hover: #dd3429;
-  --app-color-danger-active: #ba251d;
-  --app-color-danger-soft: #fff0ee;
-  --app-color-danger-contrast: #ffffff;
-  --app-color-failed: #f04438;
-  --app-color-failed-hover: #dd3429;
-  --app-color-failed-active: #ba251d;
-  --app-color-failed-soft: #fff0ee;
-  --app-color-failed-contrast: #ffffff;
-  --app-color-info: #2e90fa;
-  --app-color-info-hover: #1570ef;
-  --app-color-info-active: #175cd3;
-  --app-color-info-soft: #eff8ff;
-  --app-color-info-contrast: #ffffff;
-  --app-color-success: #12b76a;
-  --app-color-success-hover: #039855;
-  --app-color-success-active: #027a48;
-  --app-color-success-soft: #ecfdf3;
-  --app-color-success-contrast: #ffffff;
-  --app-color-warning: #f79009;
-  --app-color-warning-hover: #dc6803;
-  --app-color-warning-active: #b54708;
-  --app-color-warning-soft: #fffaeb;
-  --app-color-warning-contrast: #241911;
 }
 
 @theme inline {
-  --color-white: var(--app-color-white);
-  --color-black: var(--app-color-black);
+  --color-*: initial;
   --color-background: var(--app-color-background);
-  --color-foreground: var(--app-color-foreground);
+  --color-inverse: var(--app-color-inverse);
+  --color-inverse-contrast: var(--app-color-inverse-contrast);
+  --color-inverse-muted: var(--app-color-inverse-muted);
+  --color-inverse-subtle: var(--app-color-inverse-subtle);
   --color-surface: var(--app-color-surface);
   --color-surface-muted: var(--app-color-surface-muted);
   --color-border: var(--app-color-border);
@@ -94,6 +38,7 @@
   --color-primary-active: var(--app-color-primary-active);
   --color-primary-soft: var(--app-color-primary-soft);
   --color-primary-contrast: var(--app-color-primary-contrast);
+  --color-primary-ink: var(--app-color-primary-ink);
   --color-secondary: var(--app-color-secondary);
   --color-secondary-hover: var(--app-color-secondary-hover);
   --color-secondary-active: var(--app-color-secondary-active);
@@ -124,35 +69,50 @@
   --color-warning-active: var(--app-color-warning-active);
   --color-warning-soft: var(--app-color-warning-soft);
   --color-warning-contrast: var(--app-color-warning-contrast);
-  --color-orange-0: var(--mantine-color-orange-0);
-  --color-orange-5: var(--mantine-color-orange-5);
-  --color-orange-6: var(--mantine-color-orange-6);
-  --color-orange-7: var(--mantine-color-orange-7);
-  --color-dough-0: var(--mantine-color-dough-0);
-  --color-dough-1: var(--mantine-color-dough-1);
-  --color-dough-2: var(--mantine-color-dough-2);
-  --color-dough-6: var(--mantine-color-dough-6);
-  --color-dough-7: var(--mantine-color-dough-7);
-  --color-dough-8: var(--mantine-color-dough-8);
-  --color-dough-9: var(--mantine-color-dough-9);
-  --color-tomato-0: var(--mantine-color-tomato-0);
-  --color-tomato-5: var(--mantine-color-tomato-5);
-  --color-tomato-6: var(--mantine-color-tomato-6);
-  --color-tomato-7: var(--mantine-color-tomato-7);
-  --font-sans: var(--app-font-sans);
-  --font-mono: var(--app-font-mono);
-  --text-xs: var(--app-text-xs);
-  --text-sm: var(--app-text-sm);
-  --text-md: var(--app-text-md);
-  --text-lg: var(--app-text-lg);
-  --text-xl: var(--app-text-xl);
-  --text-2xl: var(--app-text-2xl);
-  --text-3xl: var(--app-text-3xl);
-  --text-4xl: var(--app-text-4xl);
-  --leading-tight: var(--app-leading-tight);
-  --leading-snug: var(--app-leading-snug);
-  --leading-normal: var(--app-leading-normal);
-  --leading-relaxed: var(--app-leading-relaxed);
+
+  --font-sans: var(--mantine-font-family);
+  --font-mono: var(--mantine-font-family-monospace);
+
+  --text-h1: var(--mantine-h1-font-size);
+  --text-h1--line-height: var(--mantine-h1-line-height);
+  --text-h1--font-weight: var(--mantine-h1-font-weight);
+  --text-h2: var(--mantine-h2-font-size);
+  --text-h2--line-height: var(--mantine-h2-line-height);
+  --text-h2--font-weight: var(--mantine-h2-font-weight);
+  --text-h3: var(--mantine-h3-font-size);
+  --text-h3--line-height: var(--mantine-h3-line-height);
+  --text-h3--font-weight: var(--mantine-h3-font-weight);
+  --text-h4: var(--mantine-h4-font-size);
+  --text-h4--line-height: var(--mantine-h4-line-height);
+  --text-h4--font-weight: var(--mantine-h4-font-weight);
+  --text-h5: var(--mantine-h5-font-size);
+  --text-h5--line-height: var(--mantine-h5-line-height);
+  --text-h5--font-weight: var(--mantine-h5-font-weight);
+  --text-h6: var(--mantine-h6-font-size);
+  --text-h6--line-height: var(--mantine-h6-line-height);
+  --text-h6--font-weight: var(--mantine-h6-font-weight);
+  --text-lead: var(--mantine-font-size-lg);
+  --text-lead--line-height: var(--mantine-line-height-lg);
+  --text-lead--font-weight: var(--mantine-font-weight-regular);
+  --text-body: var(--mantine-font-size-md);
+  --text-body--line-height: var(--mantine-line-height-md);
+  --text-body--font-weight: var(--mantine-font-weight-regular);
+  --text-body-sm: var(--mantine-font-size-sm);
+  --text-body-sm--line-height: var(--mantine-line-height-sm);
+  --text-body-sm--font-weight: var(--mantine-font-weight-regular);
+  --text-label-lg: var(--mantine-font-size-md);
+  --text-label-lg--line-height: var(--mantine-line-height-md);
+  --text-label-lg--font-weight: var(--mantine-font-weight-bold);
+  --text-label: var(--mantine-font-size-sm);
+  --text-label--line-height: var(--mantine-line-height-sm);
+  --text-label--font-weight: var(--mantine-font-weight-bold);
+  --text-caption: var(--mantine-font-size-xs);
+  --text-caption--line-height: var(--mantine-line-height-xs);
+  --text-caption--font-weight: var(--mantine-font-weight-regular);
+  --text-caption-strong: var(--mantine-font-size-xs);
+  --text-caption-strong--line-height: var(--mantine-line-height-xs);
+  --text-caption-strong--font-weight: var(--mantine-font-weight-bold);
+
   --spacing-2xs: var(--app-space-2xs);
   --spacing-xs: var(--app-space-xs);
   --spacing-sm: var(--app-space-sm);
@@ -162,10 +122,10 @@
   --spacing-2xl: var(--app-space-2xl);
 }
 
+@utility not-found-digit {
+  @apply text-[8.5rem] leading-none font-black tracking-[-0.08em] sm:text-[13rem];
+}
+
 body {
-  background: var(--app-color-background);
-  color: var(--app-color-foreground);
-  font-family: var(--app-font-sans);
-  font-size: var(--app-text-md);
-  line-height: var(--app-leading-normal);
+  @apply bg-background font-sans text-body text-text;
 }

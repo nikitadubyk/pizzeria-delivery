@@ -103,7 +103,7 @@ export function PromoSlider({
         classNames={{
           container: "!h-full",
           control: cn(
-            "!grid !size-10 !place-items-center !rounded-full !border !border-border !bg-surface/95 !text-text !shadow-sm !backdrop-blur hover:!border-primary hover:!text-primary-active disabled:!cursor-not-allowed disabled:!opacity-40 disabled:hover:!border-border disabled:hover:!text-text",
+            "!grid !size-10 !place-items-center !rounded-full !border !border-border !bg-surface/95 !text-text !shadow-sm !shadow-inverse/10 !backdrop-blur hover:!border-primary hover:!text-primary-ink disabled:!cursor-not-allowed disabled:!opacity-40 disabled:hover:!border-border disabled:hover:!text-text",
             interactiveTransitionClassName
           ),
           controls: "!hidden !px-0 sm:!-end-8 sm:!-start-8 sm:!flex",
@@ -151,7 +151,7 @@ export function PromoSlider({
               <article
                 aria-label={`${index + 1} из ${items.length}`}
                 className={cn(
-                  "border-border bg-surface grid h-full overflow-hidden rounded-xl border shadow-sm",
+                  "border-border bg-surface grid h-full overflow-hidden rounded-xl border shadow-sm shadow-inverse/10",
                   hasContent &&
                     hasMedia &&
                     "grid-rows-[minmax(0,1fr)_8.5rem] md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.64fr)] md:grid-rows-[1fr]"
@@ -163,7 +163,7 @@ export function PromoSlider({
                       {(item.eyebrow || item.badge) && (
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           {item.eyebrow && (
-                            <span className="text-primary-active text-xs font-extrabold tracking-normal uppercase">
+                            <span className="text-primary-ink text-caption-strong uppercase">
                               {item.eyebrow}
                             </span>
                           )}
@@ -172,13 +172,13 @@ export function PromoSlider({
                       )}
 
                       {item.title && (
-                        <h2 className="text-text m-0 text-xl leading-tight font-extrabold sm:text-2xl md:text-3xl">
+                        <h2 className="text-text text-h4 sm:text-h3 md:text-h2 m-0">
                           {item.title}
                         </h2>
                       )}
 
                       {item.description && (
-                        <p className="text-muted m-0 text-sm leading-relaxed">
+                        <p className="text-muted text-body-sm m-0">
                           {item.description}
                         </p>
                       )}
@@ -187,7 +187,7 @@ export function PromoSlider({
                     {(item.price || item.action) && (
                       <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
                         {item.price && (
-                          <span className="text-primary-active text-lg font-extrabold sm:text-xl">
+                          <span className="text-primary-ink text-h5 sm:text-h4">
                             {item.price}
                           </span>
                         )}

@@ -93,7 +93,7 @@ export function ProductVariantFields({ disabled }: ProductVariantFieldsProps) {
 
             {typeof errors.variants === "string" ? (
               <Typography
-                className="!text-danger"
+                className="!text-danger-active"
                 role="alert"
                 variant="caption"
               >

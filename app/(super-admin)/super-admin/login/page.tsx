@@ -45,9 +45,9 @@ const SuperAdminLoginPage = () => {
 
   return (
     <main className="p-md sm:p-xl grid min-h-screen w-full place-items-center">
-      <section className="border-border bg-background p-lg sm:p-xl w-full max-w-[440px] rounded-2xl border shadow-xl">
+      <section className="border-border bg-background p-lg sm:p-xl w-full max-w-[440px] rounded-2xl border shadow-xl shadow-inverse/10">
         <div className="mb-xl gap-sm grid justify-items-center text-center">
-          <span className="bg-primary-soft text-primary grid size-14 place-items-center rounded-full">
+          <span className="bg-primary-soft text-primary-ink grid size-14 place-items-center rounded-full">
             <IconPizza aria-hidden="true" size={30} />
           </span>
           <Typography variant="h2">Вход для Super Admin</Typography>

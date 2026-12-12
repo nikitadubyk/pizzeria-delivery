@@ -177,7 +177,7 @@ export function Table<T>({
                 {columns.map((column) => (
                   <MantineTable.Th
                     className={cn(
-                      "!bg-surface text-text text-sm font-extrabold whitespace-nowrap",
+                      "!bg-surface text-text text-label whitespace-nowrap",
                       alignClassNames[column.align ?? "left"]
                     )}
                     key={column.key}
@@ -195,7 +195,7 @@ export function Table<T>({
                 {label !== undefined && (
                   <MantineTable.Tr>
                     <MantineTable.Th
-                      className="!bg-surface text-text text-sm font-extrabold"
+                      className="!bg-surface text-text text-label"
                       colSpan={Math.max(columns.length, 1)}
                       scope="rowgroup"
                     >
@@ -215,7 +215,7 @@ export function Table<T>({
                     {columns.map((column) => (
                       <MantineTable.Td
                         className={cn(
-                          "text-text text-sm",
+                          "text-text text-body-sm",
                           alignClassNames[column.align ?? "left"]
                         )}
                         key={column.key}
@@ -231,7 +231,7 @@ export function Table<T>({
               <MantineTable.Tbody>
                 <MantineTable.Tr>
                   <MantineTable.Td
-                    className="text-muted py-10 text-center text-sm"
+                    className="text-muted text-body-sm py-10 text-center"
                     colSpan={Math.max(columns.length, 1)}
                   >
                     {emptyState}
@@ -257,9 +257,7 @@ export function Table<T>({
           rowGroups.map(({ key, label, rows: groupRows }) => (
             <div className="contents" key={key}>
               {label !== undefined && (
-                <h2 className="text-text mt-2 px-1 text-sm font-extrabold">
-                  {label}
-                </h2>
+                <h2 className="text-text text-label mt-2 px-1">{label}</h2>
               )}
               <div
                 aria-label={label}
@@ -287,7 +285,7 @@ export function Table<T>({
                   return (
                     <article
                       className={cn(
-                        "border-border bg-background relative grid min-w-0 gap-3 rounded-lg border p-3 shadow-sm md:gap-4 md:p-4",
+                        "border-border bg-background relative grid min-w-0 gap-3 rounded-lg border p-3 shadow-sm shadow-inverse/10 md:gap-4 md:p-4",
                         onRowClick &&
                           "hover:bg-surface focus-visible:outline-primary-active cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                       )}
@@ -296,7 +294,7 @@ export function Table<T>({
                       {...getInteractiveRowProps(row, rowIndex)}
                     >
                       {primaryColumns.length > 0 ? (
-                        <header className="border-border text-text grid gap-1 border-b pb-2 text-lg leading-snug font-extrabold md:pb-3">
+                        <header className="border-border text-text text-h5 grid gap-1 border-b pb-2 md:pb-3">
                           {primaryColumns.map((column) => (
                             <div key={column.key}>
                               <span className="sr-only">
@@ -317,10 +315,10 @@ export function Table<T>({
                             )}
                             key={column.key}
                           >
-                            <dt className="text-muted text-sm leading-snug">
+                            <dt className="text-muted text-body-sm">
                               {column.mobileLabel ?? column.header}
                             </dt>
-                            <dd className="text-text m-0 min-w-0 text-left text-sm leading-snug font-semibold">
+                            <dd className="text-text text-label m-0 min-w-0 text-left">
                               {column.render(row, rowIndex)}
                             </dd>
                           </div>
@@ -339,7 +337,7 @@ export function Table<T>({
             </div>
           ))
         ) : (
-          <div className="border-border bg-surface text-muted rounded-lg border border-dashed px-4 py-8 text-center text-sm">
+          <div className="border-border bg-surface text-muted text-body-sm rounded-lg border border-dashed px-4 py-8 text-center">
             {emptyState}
           </div>
         )}

@@ -10,10 +10,8 @@ import {
 export type AppInputProps = TextInputProps;
 export type AppPasswordInputProps = PasswordInputProps;
 
-export function Input(props: AppInputProps) {
-  return <MantineTextInput {...props} />;
-}
+export const Input = (props: AppInputProps) => <MantineTextInput {...props} />;
 
-export function PasswordInput(props: AppPasswordInputProps) {
-  return <MantinePasswordInput {...props} />;
-}
+export const PasswordInput = (props: AppPasswordInputProps) => (
+  <MantinePasswordInput {...props} />
+);

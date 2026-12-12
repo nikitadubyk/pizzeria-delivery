@@ -1,4 +1,27 @@
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Keep semantic font sizes independent of text colors such as text-muted.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: [
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "lead",
+        "body",
+        "body-sm",
+        "label-lg",
+        "label",
+        "caption",
+        "caption-strong",
+      ],
+    },
+  },
+});
 
 export const interactiveTransitionClassName =
   "transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-out motion-reduce:transition-none";

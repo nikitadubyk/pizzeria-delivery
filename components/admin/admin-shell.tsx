@@ -50,10 +50,14 @@ const AdminBrand = ({
       <IconPizza aria-hidden="true" size={24} />
     </span>
     <div className="min-w-0">
-      <Typography as="p" className="break-words !text-white" variant="h4">
+      <Typography
+        as="p"
+        className="text-inverse-contrast break-words"
+        variant="h4"
+      >
         {title}
       </Typography>
-      <Typography className="!text-dough-2" variant="caption">
+      <Typography className="text-inverse-subtle" variant="caption">
         {subtitle}
       </Typography>
     </div>
@@ -76,10 +80,10 @@ const AdminNavigation = ({
             <Link
               aria-current={active ? "page" : undefined}
               className={cn(
-                "gap-sm px-md py-sm focus-visible:outline-primary flex min-h-11 items-center rounded-xl text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
+                "gap-sm px-md py-sm focus-visible:outline-primary text-label flex min-h-11 items-center rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
                 active
                   ? "bg-primary text-primary-contrast"
-                  : "text-dough-1 hover:bg-white/10 hover:text-white"
+                  : "text-inverse-muted hover:bg-inverse-contrast/10 hover:text-inverse-contrast"
               )}
               href={href}
               onClick={onNavigate}
@@ -114,27 +118,18 @@ export const AdminShell = ({
         overlayProps={{ backgroundOpacity: 0.55, blur: 2 }}
         position="left"
         size="min(86vw, 320px)"
-        styles={{
-          body: {
-            background: "var(--app-color-secondary-active)",
-            flex: "1 1 0",
-            padding: 0,
-          },
-          content: {
-            background: "var(--app-color-secondary-active)",
-            display: "flex",
-            flexDirection: "column",
-            height: "100%",
-          },
+        classNames={{
+          body: "bg-secondary-active flex-1 p-0",
+          content: "bg-secondary-active flex h-full flex-col",
         }}
         withCloseButton={false}
       >
-        <div className="p-lg flex min-h-full flex-col text-white">
-          <div className="mb-xl gap-md pb-lg flex items-center justify-between border-b border-white/10">
+        <div className="p-lg text-inverse-contrast flex min-h-full flex-col">
+          <div className="mb-xl gap-md pb-lg border-inverse-contrast/10 flex items-center justify-between border-b">
             <AdminBrand title={title} subtitle={subtitle} />
             <button
               aria-label="Закрыть меню"
-              className="text-dough-1 focus-visible:outline-primary grid size-10 shrink-0 place-items-center rounded-xl transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-inverse-muted focus-visible:outline-primary hover:bg-inverse-contrast/10 hover:text-inverse-contrast grid size-10 shrink-0 place-items-center rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               onClick={menuHandlers.close}
               type="button"
             >
@@ -151,7 +146,7 @@ export const AdminShell = ({
         </div>
       </Drawer>
 
-      <aside className="border-border bg-secondary-active p-lg hidden min-h-0 overflow-y-auto border-r text-white xl:block">
+      <aside className="border-border bg-secondary-active p-lg text-inverse-contrast hidden min-h-0 overflow-y-auto border-r xl:block">
         <div className="mb-xl">
           <AdminBrand title={title} subtitle={subtitle} />
         </div>
@@ -163,10 +158,10 @@ export const AdminShell = ({
       </aside>
 
       <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-        <header className="gap-xs border-border bg-background px-md sm:px-lg sticky top-0 z-20 flex min-h-16 shrink-0 items-center justify-between border-b shadow-sm xl:justify-end">
+        <header className="gap-xs border-border bg-background px-md sm:px-lg shadow-inverse/10 sticky top-0 z-20 flex min-h-16 shrink-0 items-center justify-between border-b shadow-sm xl:justify-end">
           <button
             aria-label="Открыть меню"
-            className="mr-xs bg-primary-soft text-primary hover:bg-primary hover:text-primary-contrast focus-visible:outline-primary grid size-10 shrink-0 place-items-center rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
+            className="mr-xs bg-primary-soft text-primary-ink hover:bg-primary hover:text-primary-contrast focus-visible:outline-primary grid size-10 shrink-0 place-items-center rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:hidden"
             onClick={menuHandlers.toggle}
             type="button"
           >

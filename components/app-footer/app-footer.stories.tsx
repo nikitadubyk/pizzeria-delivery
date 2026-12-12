@@ -1,14 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { exampleLogo } from "../../.storybook/fixtures";
 import { AppFooter } from "./";
 
 const meta = {
   title: "Components/AppFooter",
   component: AppFooter,
+  decorators: [
+    (Story) => (
+      <div className="-m-6">
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     brandName: "Вкусно Дома",
-    developerHref: "https://t.me/",
-    developerName: "Команда разработки",
   },
   argTypes: {
     brandCaption: { control: "text" },
@@ -18,6 +24,7 @@ const meta = {
     description: { control: "text" },
     developerHref: { control: "text" },
     developerName: { control: "text" },
+    socialLinks: { control: "object" },
   },
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof AppFooter>;
@@ -25,13 +32,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const renderFooter: Story["render"] = (args) => (
-  <div className="-m-6">
-    <AppFooter {...args} />
-  </div>
-);
-
-export const Default: Story = { render: renderFooter };
+export const Default: Story = {};
 
 export const SingleSalesPoint: Story = {
   args: {
@@ -45,19 +46,16 @@ export const SingleSalesPoint: Story = {
       },
     ],
   },
-  render: renderFooter,
 };
 
 export const Mobile: Story = {
   globals: { viewport: { value: "mobile2", isRotated: false } },
-  render: renderFooter,
 };
 
 export const WithImageBrand: Story = {
   args: {
     brandImageAlt: "Логотип Nonna Pizza",
-    brandImageSrc: "https://placehold.co/112x112/ff6900/ffffff?text=NP",
+    brandImageSrc: exampleLogo,
     brandName: "Nonna Pizza",
   },
-  render: renderFooter,
 };

@@ -37,7 +37,7 @@ export function RestaurantLoginForm() {
 
   return (
     <main className="p-md sm:p-xl grid min-h-dvh place-items-center">
-      <section className="border-border bg-background p-lg sm:p-xl w-full max-w-[440px] rounded-2xl border shadow-xl">
+      <section className="border-border bg-background p-lg sm:p-xl shadow-inverse/10 w-full max-w-[440px] rounded-2xl border shadow-xl">
         <div className="mb-xl gap-sm grid">
           <Typography variant="h1">Вход в «{restaurant.name}»</Typography>
           <Typography muted>Для владельцев и сотрудников пиццерии</Typography>
@@ -86,7 +86,11 @@ export function RestaurantLoginForm() {
           {({ isSubmitting, status }) => (
             <Form className="gap-lg grid" noValidate>
               {typeof status === "string" && (
-                <Alert color="red" role="alert">
+                <Alert
+                  className="bg-danger-soft text-danger-active"
+                  classNames={{ message: "text-danger-active" }}
+                  role="alert"
+                >
                   {status}
                 </Alert>
               )}

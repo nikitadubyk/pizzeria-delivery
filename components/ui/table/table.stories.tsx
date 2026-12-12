@@ -64,8 +64,8 @@ const columns: TableColumn<Order>[] = [
     mobileFullWidth: true,
     render: (order) => (
       <div className="grid min-w-0 gap-0.5 md:min-w-40">
-        <span className="font-bold">{order.customer}</span>
-        <span className="text-muted text-xs">{order.phone}</span>
+        <span className="text-label">{order.customer}</span>
+        <span className="text-muted text-caption">{order.phone}</span>
       </div>
     ),
     width: 220,
@@ -86,7 +86,7 @@ const columns: TableColumn<Order>[] = [
     align: "right",
     key: "total",
     header: "Сумма",
-    render: (order) => <span className="font-extrabold">{order.total}</span>,
+    render: (order) => <span className="text-label">{order.total}</span>,
     width: 120,
   },
   {

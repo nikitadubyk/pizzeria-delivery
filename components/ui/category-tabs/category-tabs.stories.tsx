@@ -63,12 +63,12 @@ function CategoryTabsScrollDemo() {
   return (
     <div className="grid gap-4">
       <div className="border-border bg-surface rounded-lg border p-4">
-        <h2 className="text-text m-0 text-xl font-extrabold">Меню</h2>
-        <p className="text-muted m-0 mt-1 text-sm">
+        <h2 className="text-text text-h4 m-0">Меню</h2>
+        <p className="text-muted text-body-sm m-0 mt-1">
           Нажмите на категорию или прокрутите список вниз. Активная вкладка
           изменится, когда соответствующая секция подойдет к навигации.
         </p>
-        <p className="text-primary-active m-0 mt-3 text-sm font-extrabold">
+        <p className="text-primary-ink text-label m-0 mt-3">
           Активная категория: {activeCategory?.label}
         </p>
       </div>
@@ -91,10 +91,8 @@ function CategoryTabsScrollDemo() {
               className="border-border bg-background scroll-mt-28 rounded-lg border p-5"
               id={category.id}
             >
-              <h3 className="text-text m-0 text-2xl font-extrabold">
-                {category.label}
-              </h3>
-              <p className="text-muted m-0 mt-1 text-sm">
+              <h3 className="text-text text-h3 m-0">{category.label}</h3>
+              <p className="text-muted text-body-sm m-0 mt-1">
                 Секция категории в общем списке меню.
               </p>
 
@@ -105,16 +103,12 @@ function CategoryTabsScrollDemo() {
                     className="border-border bg-surface grid min-h-44 content-between rounded-lg border p-4"
                   >
                     <div>
-                      <h4 className="text-md text-text m-0 font-extrabold">
-                        {product}
-                      </h4>
-                      <p className="text-muted m-0 mt-1 text-sm">
+                      <h4 className="text-text text-h6 m-0">{product}</h4>
+                      <p className="text-muted text-body-sm m-0 mt-1">
                         Описание блюда, состав и короткие детали.
                       </p>
                     </div>
-                    <span className="text-text mt-6 text-lg font-black">
-                      590 ₽
-                    </span>
+                    <span className="text-text text-h5 mt-6">590 ₽</span>
                   </article>
                 ))}
               </div>
@@ -148,8 +142,8 @@ export const MenuNavigation: Story = {
   render: () => (
     <div className="grid gap-4">
       <div className="border-border bg-surface rounded-lg border p-4">
-        <h2 className="text-text m-0 text-xl font-extrabold">Меню</h2>
-        <p className="text-muted m-0 mt-1 text-sm">
+        <h2 className="text-text text-h4 m-0">Меню</h2>
+        <p className="text-muted text-body-sm m-0 mt-1">
           Прокрутите список или выберите категорию в навигации.
         </p>
       </div>
@@ -163,9 +157,7 @@ export const MenuNavigation: Story = {
             className="border-border bg-background scroll-mt-24 rounded-lg border p-4"
             id={category.id}
           >
-            <h3 className="text-text m-0 text-xl font-extrabold">
-              {category.label}
-            </h3>
+            <h3 className="text-text text-h4 m-0">{category.label}</h3>
             <div className="mt-4 grid gap-3 md:grid-cols-3">
               {categoryProducts[category.id].map((product) => (
                 <article
@@ -173,16 +165,12 @@ export const MenuNavigation: Story = {
                   className="border-border bg-surface grid min-h-36 content-between rounded-lg border p-4"
                 >
                   <div>
-                    <h4 className="text-md text-text m-0 font-extrabold">
-                      {product}
-                    </h4>
-                    <p className="text-muted m-0 mt-1 text-sm">
+                    <h4 className="text-text text-h6 m-0">{product}</h4>
+                    <p className="text-muted text-body-sm m-0 mt-1">
                       Соус, сыр и свежие ингредиенты.
                     </p>
                   </div>
-                  <span className="text-text mt-6 text-lg font-black">
-                    590 ₽
-                  </span>
+                  <span className="text-text text-h5 mt-6">590 ₽</span>
                 </article>
               ))}
             </div>

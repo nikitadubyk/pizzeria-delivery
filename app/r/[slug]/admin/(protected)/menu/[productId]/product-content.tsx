@@ -31,7 +31,7 @@ export function ProductContent({ product }: ProductContentProps) {
           ) : (
             <div className="gap-xs text-muted grid justify-items-center">
               <IconPhoto aria-hidden="true" size={40} />
-              <span className="text-sm">Фото не добавлено</span>
+              <span className="text-body-sm">Фото не добавлено</span>
             </div>
           )}
         </div>
@@ -75,10 +75,8 @@ export function ProductContent({ product }: ProductContentProps) {
                 key={id}
               >
                 <div className="gap-xs grid">
-                  <span className="text-text text-sm font-semibold">
-                    {addon.name}
-                  </span>
-                  <span className="text-text text-lg font-extrabold">
+                  <span className="text-text text-label">{addon.name}</span>
+                  <span className="text-text text-h5">
                     {formatKopecks(addon.price)}
                   </span>
                 </div>

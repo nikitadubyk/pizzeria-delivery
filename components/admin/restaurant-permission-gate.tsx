@@ -13,13 +13,12 @@ type RestaurantPermissionGateProps = {
   fallback?: ReactNode;
 };
 
-export function RestaurantPermissionGate({
+export const RestaurantPermissionGate = ({
   permission,
   children,
   fallback = null,
-}: RestaurantPermissionGateProps) {
-  return useRestaurantPermission(permission) ? children : fallback;
-}
+}: RestaurantPermissionGateProps) =>
+  useRestaurantPermission(permission) ? children : fallback;
 
 export function RestaurantPermissionPage({
   permission,
@@ -36,7 +35,7 @@ export function RestaurantPermissionPage({
             У вашей учётной записи нет прав на этот раздел.
           </Typography>
           <Link
-            className="text-primary focus-visible:outline-primary underline focus-visible:outline focus-visible:outline-2"
+            className="text-primary-ink focus-visible:outline-primary underline focus-visible:outline focus-visible:outline-2"
             href={routes.ROOT}
           >
             На главную админки

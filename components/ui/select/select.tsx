@@ -9,11 +9,9 @@ import { comboboxDefaults } from "@/components/theme-combobox";
 
 export type AppSelectProps = MantineSelectProps;
 
-export function Select({ comboboxProps, ...props }: AppSelectProps) {
-  return (
-    <MantineSelect
-      {...props}
-      comboboxProps={comboboxProps && { ...comboboxDefaults, ...comboboxProps }}
-    />
-  );
-}
+export const Select = ({ comboboxProps, ...props }: AppSelectProps) => (
+  <MantineSelect
+    {...props}
+    comboboxProps={comboboxProps && { ...comboboxDefaults, ...comboboxProps }}
+  />
+);

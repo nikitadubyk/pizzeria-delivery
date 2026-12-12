@@ -34,9 +34,9 @@ const buttonSizeClassNames: Record<QuantityStepperSize, string> = {
 };
 
 const valueSizeClassNames: Record<QuantityStepperSize, string> = {
-  sm: "min-w-9 px-2 text-sm",
-  md: "min-w-11 px-3 text-md",
-  lg: "min-w-12 px-4 text-lg",
+  sm: "min-w-9 px-2 text-label",
+  md: "min-w-11 px-3 text-label-lg",
+  lg: "min-w-12 px-4 text-h5",
 };
 
 const iconSize: Record<QuantityStepperSize, number> = {
@@ -79,7 +79,7 @@ export function QuantityStepper({
   return (
     <div
       className={cn(
-        "border-border bg-background text-text inline-grid w-max shrink-0 grid-cols-[auto_auto_auto] items-center overflow-hidden rounded-full border shadow-sm",
+        "border-border bg-background text-text inline-grid w-max shrink-0 grid-cols-[auto_auto_auto] items-center overflow-hidden rounded-full border shadow-sm shadow-inverse/10",
         rootSizeClassNames[size],
         disabled && "opacity-60",
         className
@@ -89,7 +89,7 @@ export function QuantityStepper({
       <button
         aria-label={decrementLabel}
         className={cn(
-          "border-border text-muted focus-visible:outline-primary-active enabled:hover:bg-primary-soft enabled:hover:text-primary-active enabled:active:bg-primary enabled:active:text-primary-contrast grid place-items-center border-r focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] enabled:cursor-pointer disabled:cursor-not-allowed",
+          "border-border text-muted focus-visible:outline-primary-active enabled:hover:bg-primary-soft enabled:hover:text-primary-ink enabled:active:bg-primary enabled:active:text-primary-contrast grid place-items-center border-r focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] enabled:cursor-pointer disabled:cursor-not-allowed",
           buttonSizeClassNames[size],
           interactiveMotionTransitionClassName
         )}
@@ -103,7 +103,7 @@ export function QuantityStepper({
       <output
         aria-live="polite"
         className={cn(
-          "text-center leading-none font-extrabold tabular-nums select-none",
+          "text-center tabular-nums select-none",
           valueSizeClassNames[size]
         )}
       >
@@ -113,7 +113,7 @@ export function QuantityStepper({
       <button
         aria-label={incrementLabel}
         className={cn(
-          "border-border text-muted focus-visible:outline-primary-active enabled:hover:bg-primary-soft enabled:hover:text-primary-active enabled:active:bg-primary enabled:active:text-primary-contrast grid place-items-center border-l focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] enabled:cursor-pointer disabled:cursor-not-allowed",
+          "border-border text-muted focus-visible:outline-primary-active enabled:hover:bg-primary-soft enabled:hover:text-primary-ink enabled:active:bg-primary enabled:active:text-primary-contrast grid place-items-center border-l focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] enabled:cursor-pointer disabled:cursor-not-allowed",
           buttonSizeClassNames[size],
           interactiveMotionTransitionClassName
         )}

@@ -179,9 +179,9 @@ export function ProductList() {
       mobileLayout: "primary",
       render: (product) => (
         <div className="grid min-w-0 gap-1">
-          <span className="font-extrabold break-words">{product.name}</span>
+          <span className="text-label break-words">{product.name}</span>
           {product.baseComposition ? (
-            <span className="text-muted line-clamp-2 text-xs">
+            <span className="text-muted text-caption line-clamp-2">
               {product.baseComposition}
             </span>
           ) : null}
@@ -195,7 +195,7 @@ export function ProductList() {
       render: (product) => {
         const blocker = getProductStorefrontBlocker(product);
         if (blocker)
-          return <span className="text-muted text-xs">{blocker}</span>;
+          return <span className="text-muted text-caption">{blocker}</span>;
 
         const isAvailable = product.isAvailable;
 
@@ -216,7 +216,7 @@ export function ProductList() {
               }
               size="sm"
             />
-            <span className="text-muted text-xs whitespace-nowrap">
+            <span className="text-muted text-caption whitespace-nowrap">
               {isAvailable ? "В меню" : "Скрыт"}
             </span>
           </div>
@@ -233,10 +233,7 @@ export function ProductList() {
       header: "Обновлён",
       mobileFullWidth: true,
       render: (product) => (
-        <time
-          className="block text-xs leading-tight"
-          dateTime={product.updatedAt}
-        >
+        <time className="text-caption block" dateTime={product.updatedAt}>
           {formatDateTime(product.updatedAt)}
         </time>
       ),
@@ -270,8 +267,7 @@ export function ProductList() {
                         <ActionIcon
                           aria-disabled={unavailable}
                           aria-label={actionLabel}
-                          className="max-md:w-full"
-                          color="dough"
+                          className="text-secondary hover:bg-secondary-soft data-disabled:text-muted max-md:w-full"
                           data-disabled={unavailable || undefined}
                           key={direction}
                           onClick={() => {
@@ -332,9 +328,7 @@ export function ProductList() {
               <Typography muted variant="eyebrow">
                 Управление меню
               </Typography>
-              <Typography className="!text-2xl sm:!text-4xl" variant="h1">
-                Продукты
-              </Typography>
+              <Typography variant="h1">Продукты</Typography>
             </div>
             <RestaurantPermissionGate permission={P.MENU_MANAGE}>
               <Button

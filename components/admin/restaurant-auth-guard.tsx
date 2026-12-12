@@ -22,19 +22,17 @@ const RestaurantIdentityContext = createContext<RestaurantIdentity | null>(
   null
 );
 
-export function RestaurantAdminProvider({
+export const RestaurantAdminProvider = ({
   restaurant,
   children,
 }: {
   restaurant: RestaurantAdminScope;
   children: ReactNode;
-}) {
-  return (
-    <RestaurantAdminContext.Provider value={restaurant}>
-      {children}
-    </RestaurantAdminContext.Provider>
-  );
-}
+}) => (
+  <RestaurantAdminContext.Provider value={restaurant}>
+    {children}
+  </RestaurantAdminContext.Provider>
+);
 
 export function useRestaurantAdmin(): {
   restaurant: RestaurantAdminScope;

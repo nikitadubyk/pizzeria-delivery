@@ -21,7 +21,10 @@ import {
   RESTAURANT_PERMISSION as P,
   type RestaurantPermission,
 } from "@/lib/auth/restaurant-permissions";
-import { useRestaurantAdmin, useRestaurantIdentity } from "./restaurant-auth-guard";
+import {
+  useRestaurantAdmin,
+  useRestaurantIdentity,
+} from "./restaurant-auth-guard";
 
 export function RestaurantAdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -98,7 +101,11 @@ export function RestaurantAdminShell({ children }: { children: ReactNode }) {
       <main className="p-md md:p-xl min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="gap-lg mx-auto flex min-h-full w-full max-w-7xl flex-col md:h-full md:min-h-0">
           {logoutError && (
-            <Alert color="red" role="alert">
+            <Alert
+              className="bg-danger-soft text-danger-active"
+              classNames={{ message: "text-danger-active" }}
+              role="alert"
+            >
               {logoutError}
             </Alert>
           )}

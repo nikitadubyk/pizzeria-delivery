@@ -44,7 +44,7 @@ const userColumns: readonly TableColumn<RestaurantUserDto>[] = [
     header: "Пользователь",
     mobileLayout: "primary",
     render: (user) => (
-      <span className="font-extrabold break-words md:whitespace-nowrap">
+      <span className="text-label break-words md:whitespace-nowrap">
         {user.name ?? "Без имени"}
       </span>
     ),
@@ -64,7 +64,9 @@ const userColumns: readonly TableColumn<RestaurantUserDto>[] = [
       <div className="grid gap-1">
         <span className="whitespace-nowrap">{user.phone}</span>
         {user.email ? (
-          <span className="text-secondary text-xs break-all">{user.email}</span>
+          <span className="text-secondary text-caption break-all">
+            {user.email}
+          </span>
         ) : null}
       </div>
     ),
@@ -215,9 +217,7 @@ const SuperAdminUsersPageContent = () => {
             <Typography muted variant="eyebrow">
               Управление доступом
             </Typography>
-            <Typography className="!text-2xl sm:!text-4xl" variant="h1">
-              Пользователи ресторанов
-            </Typography>
+            <Typography variant="h1">Пользователи ресторанов</Typography>
           </div>
           <Button
             className="w-full md:w-auto"
@@ -321,29 +321,29 @@ const SuperAdminUsersPageContent = () => {
           <div>
             <dl className="gap-x-lg gap-y-md m-0 grid grid-cols-1 sm:grid-cols-2">
               <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-xs font-bold">Имя</dt>
-                <dd className="m-0 font-extrabold break-words">
+                <dt className="text-muted text-caption-strong">Имя</dt>
+                <dd className="text-h6 m-0 break-words">
                   {userDetails.name ?? "Не указано"}
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-xs font-bold">Ресторан</dt>
-                <dd className="m-0 font-semibold">
+                <dt className="text-muted text-caption-strong">Ресторан</dt>
+                <dd className="text-label-lg m-0">
                   {userDetails.restaurant.name}
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Телефон</dt>
-                <dd className="m-0 font-semibold">{userDetails.phone}</dd>
+                <dt className="text-muted text-caption-strong">Телефон</dt>
+                <dd className="text-label-lg m-0">{userDetails.phone}</dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Email</dt>
-                <dd className="m-0 font-semibold break-all">
+                <dt className="text-muted text-caption-strong">Email</dt>
+                <dd className="text-label-lg m-0 break-all">
                   {userDetails.email ?? "Не указан"}
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Роль</dt>
+                <dt className="text-muted text-caption-strong">Роль</dt>
                 <dd className="m-0">
                   <Badge tone={rolePresentation[userDetails.role].tone}>
                     {rolePresentation[userDetails.role].label}
@@ -351,7 +351,7 @@ const SuperAdminUsersPageContent = () => {
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Статус</dt>
+                <dt className="text-muted text-caption-strong">Статус</dt>
                 <dd className="m-0">
                   <Badge tone={userDetails.isActive ? "success" : "neutral"}>
                     {userDetails.isActive ? "Активен" : "Отключён"}
@@ -359,34 +359,34 @@ const SuperAdminUsersPageContent = () => {
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-xs font-bold">
+                <dt className="text-muted text-caption-strong">
                   ID пользователя
                 </dt>
                 <dd className="m-0">
-                  <code className="text-secondary text-xs break-all">
+                  <code className="text-secondary text-caption break-all">
                     {userDetails.id}
                   </code>
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-xs font-bold">ID ресторана</dt>
+                <dt className="text-muted text-caption-strong">ID ресторана</dt>
                 <dd className="m-0">
-                  <code className="text-secondary text-xs break-all">
+                  <code className="text-secondary text-caption break-all">
                     {userDetails.restaurantId}
                   </code>
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Создан</dt>
-                <dd className="m-0 font-semibold">
+                <dt className="text-muted text-caption-strong">Создан</dt>
+                <dd className="text-label-lg m-0">
                   <time dateTime={userDetails.createdAt}>
                     {formatDateTime(userDetails.createdAt)}
                   </time>
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Обновлён</dt>
-                <dd className="m-0 font-semibold">
+                <dt className="text-muted text-caption-strong">Обновлён</dt>
+                <dd className="text-label-lg m-0">
                   <time dateTime={userDetails.updatedAt}>
                     {formatDateTime(userDetails.updatedAt)}
                   </time>
@@ -429,7 +429,7 @@ const SuperAdminUsersPageContent = () => {
         tone="danger"
       >
         {userToDelete ? (
-          <div className="gap-xs bg-danger-soft p-md grid rounded-lg text-sm">
+          <div className="gap-xs bg-danger-soft p-md text-body-sm grid rounded-lg">
             <strong>{userToDelete.name ?? "Без имени"}</strong>
             <span className="text-danger-active">
               {userToDelete.restaurant.name} · {userToDelete.phone}

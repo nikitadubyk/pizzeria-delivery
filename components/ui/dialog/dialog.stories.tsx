@@ -91,7 +91,7 @@ function DialogWithTrigger() {
 export const Playground: Story = {
   args: {
     children: (
-      <div className="text-text grid gap-2 text-sm leading-snug">
+      <div className="text-text text-body-sm grid gap-2">
         <div className="flex justify-between gap-3">
           <span className="text-muted">Адрес</span>
           <strong className="text-right">ул. Садовая, 12</strong>
@@ -146,7 +146,7 @@ export const Tones: Story = {
           tone={tone}
         />
       ))}
-      <p className="text-muted m-0 text-sm">
+      <p className="text-muted text-body-sm m-0">
         Измените свойство opened в controls, чтобы посмотреть другой тон.
       </p>
     </div>

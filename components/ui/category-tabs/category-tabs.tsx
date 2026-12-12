@@ -175,9 +175,9 @@ export function CategoryTabs({
               key={item.id}
               aria-current={isActive ? "true" : undefined}
               className={cn(
-                "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm leading-none font-semibold sm:text-base",
+                "text-label sm:text-label-lg inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4",
                 "focus-visible:outline-primary-active focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
-                isActive ? "bg-black text-white" : "bg-transparent text-black",
+                isActive ? "bg-inverse text-inverse-contrast" : "bg-transparent text-inverse",
                 interactiveTransitionClassName
               )}
               onClick={() => handleTabClick(item.id)}

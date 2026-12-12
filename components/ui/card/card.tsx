@@ -154,7 +154,7 @@ export function Card({
           <div className="absolute inset-x-1 top-1 flex flex-wrap items-start gap-1 text-left sm:inset-x-2 sm:top-2">
             {badge && (
               <Badge
-                className="min-h-6 text-sm"
+                className="text-label min-h-6"
                 size="md"
                 tone={badge === "NEW" ? "primary" : "warning"}
               >
@@ -162,7 +162,7 @@ export function Card({
               </Badge>
             )}
             {hasDiscount && (
-              <Badge className="min-h-6 text-sm" size="md" tone="danger">
+              <Badge className="text-label min-h-6" size="md" tone="danger">
                 {discountPercent ? `−${discountPercent}%` : "Скидка"}
               </Badge>
             )}
@@ -171,18 +171,18 @@ export function Card({
       </div>
 
       <div className="grid w-full gap-1">
-        <h3 className="text-text m-0 text-base leading-tight font-bold wrap-break-word sm:text-lg">
+        <h3 className="text-text text-h6 sm:text-h5 m-0 wrap-break-word">
           {title}
         </h3>
         {description ? (
-          <p className="text-muted m-0 text-sm leading-snug">{description}</p>
+          <p className="text-muted text-body-sm m-0">{description}</p>
         ) : null}
       </div>
 
       {(price != null || hasAction || status) && (
         <div className="mt-auto grid justify-items-center gap-1">
           {hasDiscount && (
-            <del className="text-text after:bg-primary/75 relative text-sm tabular-nums no-underline after:pointer-events-none after:absolute after:-inset-x-0.5 after:top-1/2 after:h-0.5 after:-translate-y-1/2 after:-rotate-12">
+            <del className="text-text after:bg-primary/75 text-body-sm relative tabular-nums no-underline after:pointer-events-none after:absolute after:-inset-x-0.5 after:top-1/2 after:h-0.5 after:-translate-y-1/2 after:-rotate-12">
               <span className="sr-only">Старая цена </span>
               {originalPrice}
             </del>
@@ -208,7 +208,7 @@ export function Card({
           ) : price != null ? (
             <span
               className={cn(
-                "bg-surface-muted text-text inline-flex min-h-10 items-center rounded-full px-4 text-sm font-bold tabular-nums sm:px-5 sm:text-base",
+                "bg-surface-muted text-text text-label sm:text-label-lg inline-flex min-h-10 items-center rounded-full px-4 tabular-nums sm:px-5",
                 canInteract &&
                   "group-hover/card:bg-primary/18 group-active/card:bg-primary/28",
                 interactiveTransitionClassName

@@ -49,7 +49,7 @@ const restaurantColumns: readonly TableColumn<RestaurantDto>[] = [
     header: "Название",
     mobileLayout: "primary",
     render: (restaurant) => (
-      <span className="font-extrabold break-words md:whitespace-nowrap">
+      <span className="text-label break-words md:whitespace-nowrap">
         {restaurant.name}
       </span>
     ),
@@ -60,7 +60,7 @@ const restaurantColumns: readonly TableColumn<RestaurantDto>[] = [
     header: "Slug",
     mobileFullWidth: true,
     render: (restaurant) => (
-      <code className="bg-surface-muted text-secondary rounded px-2 py-1 text-xs break-all md:whitespace-nowrap">
+      <code className="bg-surface-muted text-secondary text-caption rounded px-2 py-1 break-all md:whitespace-nowrap">
         {restaurant.slug}
       </code>
     ),
@@ -195,9 +195,7 @@ const SuperAdminRestaurantsPageContent = () => {
             <Typography muted variant="eyebrow">
               Управление платформой
             </Typography>
-            <Typography className="!text-2xl sm:!text-4xl" variant="h1">
-              Рестораны
-            </Typography>
+            <Typography variant="h1">Рестораны</Typography>
           </div>
           <Button
             className="w-full md:w-auto"
@@ -280,21 +278,21 @@ const SuperAdminRestaurantsPageContent = () => {
           <div>
             <dl className="gap-x-lg gap-y-md m-0 grid grid-cols-1 sm:grid-cols-2">
               <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-xs font-bold">Название</dt>
-                <dd className="m-0 font-extrabold break-words">
+                <dt className="text-muted text-caption-strong">Название</dt>
+                <dd className="text-h6 m-0 break-words">
                   {restaurantDetails.name}
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Slug</dt>
+                <dt className="text-muted text-caption-strong">Slug</dt>
                 <dd className="m-0">
-                  <code className="bg-surface-muted text-secondary rounded px-2 py-1 text-xs break-all">
+                  <code className="bg-surface-muted text-secondary text-caption rounded px-2 py-1 break-all">
                     {restaurantDetails.slug}
                   </code>
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Статус</dt>
+                <dt className="text-muted text-caption-strong">Статус</dt>
                 <dd className="m-0">
                   <Badge
                     tone={statusPresentation[restaurantDetails.status].tone}
@@ -304,24 +302,24 @@ const SuperAdminRestaurantsPageContent = () => {
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-xs font-bold">ID ресторана</dt>
+                <dt className="text-muted text-caption-strong">ID ресторана</dt>
                 <dd className="m-0">
-                  <code className="text-secondary text-xs break-all">
+                  <code className="text-secondary text-caption break-all">
                     {restaurantDetails.id}
                   </code>
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Создан</dt>
-                <dd className="m-0 font-semibold">
+                <dt className="text-muted text-caption-strong">Создан</dt>
+                <dd className="text-label-lg m-0">
                   <time dateTime={restaurantDetails.createdAt}>
                     {formatDateTime(restaurantDetails.createdAt)}
                   </time>
                 </dd>
               </div>
               <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-xs font-bold">Обновлён</dt>
-                <dd className="m-0 font-semibold">
+                <dt className="text-muted text-caption-strong">Обновлён</dt>
+                <dd className="text-label-lg m-0">
                   <time dateTime={restaurantDetails.updatedAt}>
                     {formatDateTime(restaurantDetails.updatedAt)}
                   </time>
@@ -364,7 +362,7 @@ const SuperAdminRestaurantsPageContent = () => {
         tone="danger"
       >
         {restaurantToDelete ? (
-          <div className="gap-xs bg-danger-soft p-md grid rounded-lg text-sm">
+          <div className="gap-xs bg-danger-soft p-md text-body-sm grid rounded-lg">
             <strong>{restaurantToDelete.name}</strong>
             <code className="text-danger-active break-all">
               {restaurantToDelete.slug}

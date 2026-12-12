@@ -101,7 +101,7 @@ export function RestaurantMenu({
                 key={category.id}
               >
                 <h2
-                  className="text-text mb-4 text-2xl font-extrabold"
+                  className="text-text text-h3 mb-4"
                   id={`${category.id}-name`}
                 >
                   {category.name}
