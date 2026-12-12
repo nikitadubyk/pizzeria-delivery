@@ -10,6 +10,8 @@ export type AddonDto = {
   restaurantId: string;
   name: string;
   price: number;
+  imageUrl: string | null;
+  imageRevision: number;
   isAvailable: boolean;
   createdAt: string;
   updatedAt: string;
@@ -21,6 +23,9 @@ export type AddonOptionDto = Pick<
 >;
 
 export type AddonPathParams = { addonId: string };
+export type RemoveAddonImageRequest = { imageRevision: number };
+export type RemoveAddonImageApiRequest = AddonPathParams &
+  RemoveAddonImageRequest;
 export type AddonListQuery = SearchPaginationQuery;
 export type AddonListResponse = PaginatedResponse<AddonDto>;
 export type CreateAddonRequest = {

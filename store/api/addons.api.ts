@@ -4,6 +4,7 @@ import type {
   AddonOptionDto,
   AddonPathParams,
   CreateAddonRequest,
+  RemoveAddonImageApiRequest,
   ResolvedSearchPaginationQuery,
   UpdateAddonApiRequest,
   UpdateAddonAvailabilityApiRequest,
@@ -11,7 +12,7 @@ import type {
 import { API_ROUTES, URL } from "./config";
 import { restaurantAuthApi } from "./restaurant-auth.api";
 
-const ADDON_TAG = "Addon" as const;
+export const ADDON_TAG = "Addon" as const;
 
 export const addonsApi = restaurantAuthApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -60,6 +61,14 @@ export const addonsApi = restaurantAuthApi.injectEndpoints({
       }),
       invalidatesTags: [ADDON_TAG],
     }),
+    removeAddonImage: builder.mutation<AddonDto, RemoveAddonImageApiRequest>({
+      query: ({ addonId, imageRevision }) => ({
+        url: API_ROUTES.restaurantAddonImage(addonId),
+        method: "DELETE",
+        params: { imageRevision },
+      }),
+      invalidatesTags: [ADDON_TAG],
+    }),
     deleteAddon: builder.mutation<AddonDto, AddonPathParams>({
       query: ({ addonId }) => ({
         url: API_ROUTES.restaurantAddon(addonId),
@@ -77,5 +86,6 @@ export const {
   useCreateAddonMutation,
   useUpdateAddonMutation,
   useUpdateAddonAvailabilityMutation,
+  useRemoveAddonImageMutation,
   useDeleteAddonMutation,
 } = addonsApi;

@@ -1,0 +1,1 @@
+ALTER TABLE "Addon" ADD COLUMN "retiredImageKeys" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

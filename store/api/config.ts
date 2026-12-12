@@ -18,6 +18,8 @@ export enum URL {
 
 export const API_ROUTES = {
   restaurantAddon: (addonId: string) => `${URL.RESTAURANT_ADDONS}/${addonId}`,
+  restaurantAddonImage: (addonId: string) =>
+    `${URL.RESTAURANT_ADDONS}/${addonId}/image`,
   restaurantAddonAvailability: (addonId: string) =>
     `${URL.RESTAURANT_ADDONS}/${addonId}/availability`,
   restaurantCategory: (categoryId: string) =>

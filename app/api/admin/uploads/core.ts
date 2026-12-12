@@ -1,6 +1,7 @@
 import { PRODUCT_IMAGE_MIME_TYPES } from "@/api-contracts";
+import { addonService } from "@/app/api/addons/addon.service";
+import { addonPathParamsSchema } from "@/app/api/addons/addon.validation";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
-import { toProductDto } from "@/app/api/products/product.mapper";
 import { productService } from "@/app/api/products/product.service";
 import { RESTAURANT_PERMISSION } from "@/lib/auth/restaurant-permissions";
 import * as yup from "yup";
@@ -10,18 +11,26 @@ import { UploadThingError } from "uploadthing/server";
 import { requireRestaurantPermission } from "../require-permission";
 
 const upload = createUploadthing();
-const productImageMimeTypes = new Set<string>(PRODUCT_IMAGE_MIME_TYPES);
-const productImageFileConfig = {
+const imageMimeTypes = new Set<string>(PRODUCT_IMAGE_MIME_TYPES);
+const imageFileConfig = {
   maxFileSize: "4MB",
   maxFileCount: 1,
   minFileCount: 1,
   contentDisposition: "inline",
 } as const;
-const productImageRouteConfig = {
-  [PRODUCT_IMAGE_MIME_TYPES[0]]: productImageFileConfig,
-  [PRODUCT_IMAGE_MIME_TYPES[1]]: productImageFileConfig,
-  [PRODUCT_IMAGE_MIME_TYPES[2]]: productImageFileConfig,
-};
+const imageRouteConfig = Object.fromEntries(
+  PRODUCT_IMAGE_MIME_TYPES.map((mimeType) => [mimeType, imageFileConfig])
+);
+
+function logUploadError({
+  error,
+  fileKey,
+}: {
+  error: unknown;
+  fileKey: string;
+}): void {
+  console.error(`UploadThing failed to upload file ${fileKey}`, error);
+}
 
 const productImageInputSchema = yup.object({
   productId: yup.string().trim().required("Идентификатор продукта обязателен"),
@@ -38,6 +47,7 @@ const toUploadThingError = (error: unknown): UploadThingError => {
         code = "NOT_FOUND";
         break;
       case HttpStatus.BAD_REQUEST:
+      case HttpStatus.CONFLICT:
         code = "BAD_REQUEST";
         break;
       case HttpStatus.PAYLOAD_TOO_LARGE:
@@ -65,38 +75,40 @@ const toUploadThingError = (error: unknown): UploadThingError => {
   });
 };
 
+async function authorizeImageUpload(
+  request: Request,
+  files: readonly { type: string }[]
+): Promise<string> {
+  if (files.length !== 1 || !imageMimeTypes.has(files[0]?.type ?? "")) {
+    throw new UploadThingError({
+      code: "BAD_REQUEST",
+      message: "Поддерживаются изображения JPG, PNG и WebP",
+    });
+  }
+  const identity = await requireRestaurantPermission(
+    request,
+    RESTAURANT_PERMISSION.MENU_MANAGE
+  );
+  return identity.restaurant.id;
+}
+
 export const uploadRouter = {
-  productImage: upload(productImageRouteConfig, { awaitServerData: true })
+  productImage: upload(imageRouteConfig, { awaitServerData: true })
     .input(productImageInputSchema)
     .middleware(async ({ req, input, files }) => {
       try {
-        if (
-          files.length !== 1 ||
-          !productImageMimeTypes.has(files[0]?.type ?? "")
-        ) {
-          throw new UploadThingError({
-            code: "BAD_REQUEST",
-            message: "Поддерживаются изображения JPG, PNG и WebP",
-          });
-        }
-
-        const identity = await requireRestaurantPermission(
-          req,
-          RESTAURANT_PERMISSION.MENU_MANAGE
-        );
-        await productService.getById(identity.restaurant.id, input.productId);
+        const restaurantId = await authorizeImageUpload(req, files);
+        await productService.getById(restaurantId, input.productId);
 
         return {
           productId: input.productId,
-          restaurantId: identity.restaurant.id,
+          restaurantId,
         };
       } catch (error) {
         throw toUploadThingError(error);
       }
     })
-    .onUploadError(({ error, fileKey }) => {
-      console.error(`UploadThing failed to upload file ${fileKey}`, error);
-    })
+    .onUploadError(logUploadError)
     .onUploadComplete(async ({ metadata, file }) => {
       try {
         const product = await productService.attachUploadedImage(
@@ -105,7 +117,35 @@ export const uploadRouter = {
           { key: file.key, url: file.ufsUrl }
         );
 
-        return { product: toProductDto(product) };
+        return { imageUrl: product.imageUrl };
+      } catch (error) {
+        throw toUploadThingError(error);
+      }
+    }),
+  addonImage: upload(imageRouteConfig, { awaitServerData: true })
+    .input(addonPathParamsSchema)
+    .middleware(async ({ req, input, files }) => {
+      try {
+        const restaurantId = await authorizeImageUpload(req, files);
+        const imageRevision = await addonService.reserveImageUpload(
+          restaurantId,
+          input.addonId
+        );
+        return { restaurantId, addonId: input.addonId, imageRevision };
+      } catch (error) {
+        throw toUploadThingError(error);
+      }
+    })
+    .onUploadError(logUploadError)
+    .onUploadComplete(async ({ metadata, file }) => {
+      try {
+        const addon = await addonService.attachUploadedImage(
+          metadata.restaurantId,
+          metadata.addonId,
+          metadata.imageRevision,
+          { key: file.key, url: file.ufsUrl }
+        );
+        return { imageUrl: addon.imageUrl };
       } catch (error) {
         throw toUploadThingError(error);
       }

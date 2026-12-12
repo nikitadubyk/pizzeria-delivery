@@ -1,6 +1,7 @@
 import imageCompression from "browser-image-compression";
 import { genUploader } from "uploadthing/client";
 
+import type { AddonPathParams, ProductPathParams } from "@/api-contracts";
 import type { UploadRouter } from "@/app/api/admin/uploads/core";
 import { getRestaurantToken } from "@/store/auth/restaurant-auth-storage";
 import { API_BASE_URL, URL } from "@/store/api/config";
@@ -9,54 +10,44 @@ import {
   IMAGE_COMPRESSION_MAX_DIMENSION,
   IMAGE_COMPRESSION_MAX_SIZE_MB,
 } from "./config";
-import type { CompressImageOptions, UploadProductImageOptions } from "./types";
+import type { UploadImageOptions } from "./types";
 
 const { uploadFiles } = genUploader<UploadRouter>({
   url: `${API_BASE_URL}${URL.RESTAURANT_UPLOADS}`,
 });
 
-export async function compressImage(
-  file: File,
-  options: CompressImageOptions = {}
-): Promise<File> {
+export async function uploadCatalogImage(
+  target: ProductPathParams | AddonPathParams,
+  { file, signal, onCompressionProgress, onUploadProgress }: UploadImageOptions
+): Promise<void> {
+  const token = getRestaurantToken();
+  if (!token) throw new Error("Сессия ресторана завершена");
   if (!file.type.startsWith("image/")) {
     throw new Error("Можно загружать только изображения");
   }
 
-  return imageCompression(file, {
+  const compressedFile = await imageCompression(file, {
     maxSizeMB: IMAGE_COMPRESSION_MAX_SIZE_MB,
     maxWidthOrHeight: IMAGE_COMPRESSION_MAX_DIMENSION,
     useWebWorker: true,
     initialQuality: 0.82,
     preserveExif: false,
-    ...options,
-  });
-}
-
-export async function uploadProductImage({
-  file,
-  productId,
-  signal,
-  onCompressionProgress,
-  onUploadProgress,
-}: UploadProductImageOptions): Promise<void> {
-  const token = getRestaurantToken();
-  if (!token) throw new Error("Сессия ресторана завершена");
-
-  const compressedFile = await compressImage(file, {
     onProgress: onCompressionProgress,
     signal,
   });
-  const [uploadedFile] = await uploadFiles("productImage", {
+  const options = {
     files: [compressedFile],
-    input: { productId },
     headers: { Authorization: `Bearer ${token}` },
-    onUploadProgress: ({ progress }) => onUploadProgress?.(progress),
+    onUploadProgress: ({ progress }: { progress: number }) =>
+      onUploadProgress?.(progress),
     signal,
-  });
-  const product = uploadedFile?.serverData.product;
+  };
 
-  if (!product?.imageUrl) {
+  const [uploadedFile] =
+    "productId" in target
+      ? await uploadFiles("productImage", { ...options, input: target })
+      : await uploadFiles("addonImage", { ...options, input: target });
+  if (!uploadedFile?.serverData?.imageUrl) {
     throw new Error("Сервер не вернул ссылку на загруженное изображение");
   }
 }

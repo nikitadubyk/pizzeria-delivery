@@ -6,6 +6,8 @@ export const toAddonDto = (addon: Addon): AddonDto => ({
   restaurantId: addon.restaurantId,
   name: addon.name,
   price: addon.price,
+  imageUrl: addon.imageUrl,
+  imageRevision: addon.imageRevision,
   isAvailable: addon.isAvailable,
   createdAt: addon.createdAt.toISOString(),
   updatedAt: addon.updatedAt.toISOString(),

@@ -91,13 +91,3 @@ export interface ProductRepository {
   ): Promise<void>;
   delete(restaurantId: string, productId: string): Promise<ProductWithCategory>;
 }
-
-export type StoredProductImage = {
-  key: string;
-  url: string;
-};
-
-export interface ProductImageStorage {
-  delete(key: string): Promise<void>;
-  deleteMany(keys: readonly string[]): Promise<void>;
-}

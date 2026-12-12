@@ -13,8 +13,9 @@ import type {
 } from "@/app/api/restaurants/types";
 import { getSuperAdminDb } from "@/lib/prisma";
 
-import { productImageStorage } from "../products/product-image.storage";
-import type { ProductImageStorage } from "../products/types";
+import { catalogImageStorage } from "@/lib/images/image-storage";
+import type { ManagedImageStorage } from "@/lib/images/types";
+import { withRetry } from "@/lib/retry";
 
 export type { RestaurantRepository } from "@/app/api/restaurants/types";
 
@@ -51,9 +52,9 @@ export class RestaurantService {
   constructor(
     private readonly repository: RestaurantRepository,
     private readonly imageStorage: Pick<
-      ProductImageStorage,
+      ManagedImageStorage,
       "deleteMany"
-    > = productImageStorage
+    > = catalogImageStorage
   ) {}
 
   getPage(
@@ -110,11 +111,24 @@ export class RestaurantService {
     restaurantId: string
   ): Promise<Restaurant> {
     try {
-      const { restaurant, productImageKeys } = await this.repository.delete(
+      const { restaurant, imageKeys } = await this.repository.delete(
         superAdminId,
         restaurantId
       );
-      await this.imageStorage.deleteMany(productImageKeys);
+      try {
+        if (imageKeys.length) {
+          await withRetry(() => this.imageStorage.deleteMany(imageKeys), {
+            maxAttempts: 2,
+            shouldRetry: () => true,
+          });
+        }
+      } catch (error) {
+        console.error(
+          "Не удалось удалить изображения удалённого ресторана",
+          imageKeys,
+          error
+        );
+      }
       return restaurant;
     } catch (error) {
       return mapRepositoryError(error);
@@ -163,6 +177,15 @@ const restaurantRepository: RestaurantRepository = {
         where: { restaurantId },
         select: { imageKey: true },
       });
+      // Serialize with image callbacks before collecting files and cascading deletion.
+      await transaction.addon.updateMany({
+        where: { restaurantId },
+        data: { imageRevision: { increment: 1 } },
+      });
+      const addons = await transaction.addon.findMany({
+        where: { restaurantId },
+        select: { imageKey: true, retiredImageKeys: true },
+      });
 
       await transaction.product.deleteMany({ where: { restaurantId } });
       const restaurant = await transaction.restaurant.delete({
@@ -171,9 +194,12 @@ const restaurantRepository: RestaurantRepository = {
 
       return {
         restaurant,
-        productImageKeys: products.flatMap(({ imageKey }) =>
-          imageKey ? [imageKey] : []
-        ),
+        imageKeys: [
+          ...[...products, ...addons].flatMap(({ imageKey }) =>
+            imageKey ? [imageKey] : []
+          ),
+          ...addons.flatMap(({ retiredImageKeys }) => retiredImageKeys),
+        ],
       };
     });
   },

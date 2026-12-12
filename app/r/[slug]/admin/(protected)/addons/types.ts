@@ -1,9 +1,9 @@
-import type { AddonDto, CreateAddonRequest } from "@/api-contracts";
+import type { AddonDto } from "@/api-contracts";
+import type { AddonFormFields, AddonSaveRequest } from "@/lib/addon-form";
 
-export type AddonFormValues = {
-  name: string;
-  price: number;
-  isAvailable: boolean;
+export type AddonFormValues = AddonFormFields & {
+  image: File | null;
+  removeImageRevision: number | null;
 };
 
 export type AddonFormDialogProps = {
@@ -11,9 +11,6 @@ export type AddonFormDialogProps = {
   opened: boolean;
   onClose: () => void;
   onCreated: () => void;
-  onSave: (
-    addon: AddonDto | null,
-    data: CreateAddonRequest
-  ) => Promise<boolean>;
+  onSave: (request: AddonSaveRequest) => Promise<AddonDto | null>;
   isSaving: boolean;
 };

@@ -6,14 +6,20 @@ type StorefrontPrice = {
   discountPercent?: number;
 };
 
+export function getDiscountedPrice(
+  basePrice: number,
+  discountPercent?: number | null
+): number {
+  return Math.round((basePrice * (100 - (discountPercent ?? 0))) / 100);
+}
+
 export function formatStorefrontPrice(
   basePrice: number,
   discountPercent?: number | null,
   maxBasePrice = basePrice
 ): StorefrontPrice {
-  const payablePercent = 100 - (discountPercent ?? 0);
-  const currentPrice = Math.round((basePrice * payablePercent) / 100);
-  const maxCurrentPrice = Math.round((maxBasePrice * payablePercent) / 100);
+  const currentPrice = getDiscountedPrice(basePrice, discountPercent);
+  const maxCurrentPrice = getDiscountedPrice(maxBasePrice, discountPercent);
   const prefix = currentPrice < maxCurrentPrice ? "от " : "";
 
   return {

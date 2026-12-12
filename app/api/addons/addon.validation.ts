@@ -33,6 +33,10 @@ export const addonPathParamsSchema = yup.object({
   addonId: yup.string().trim().required("Идентификатор добавки обязателен"),
 });
 
+export const removeAddonImageRequestSchema = yup.object({
+  imageRevision: yup.number().integer().min(0).max(2_147_483_647).required(),
+});
+
 export const createAddonRequestSchema = yup.object({
   name: nameSchema,
   price: priceSchema,

@@ -1,14 +1,13 @@
-import type { Options as ImageCompressionOptions } from "browser-image-compression";
-
-export type CompressImageOptions = Pick<
-  ImageCompressionOptions,
-  "maxSizeMB" | "maxWidthOrHeight" | "onProgress" | "signal"
->;
-
-export type UploadProductImageOptions = {
+export type UploadImageOptions = {
   file: File;
-  productId: string;
   signal?: AbortSignal;
   onCompressionProgress?: (progress: number) => void;
   onUploadProgress?: (progress: number) => void;
 };
+
+export type StoredImage = { key: string; url: string };
+
+export interface ManagedImageStorage {
+  delete(key: string): Promise<void>;
+  deleteMany(keys: readonly string[]): Promise<void>;
+}

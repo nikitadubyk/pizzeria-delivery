@@ -12,7 +12,7 @@ export type RestaurantPage = {
 
 export type RestaurantDeletion = {
   restaurant: Restaurant;
-  productImageKeys: string[];
+  imageKeys: string[];
 };
 
 export interface RestaurantRepository {

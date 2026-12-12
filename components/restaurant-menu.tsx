@@ -1,6 +1,5 @@
 import {
   Button,
-  Card,
   EmptyState,
   PromoSlider,
   type PromoSliderItem,
@@ -8,34 +7,35 @@ import {
 import { formatStorefrontPrice } from "@/lib/price";
 import type { StorefrontMenuCategory } from "@/lib/storefront-menu";
 
-type MenuProduct = StorefrontMenuCategory["products"][number];
+import { LinkedRestaurantMenuProduct } from "./restaurant-menu-product";
+import type {
+  MenuProduct,
+  MenuProductCardProps,
+  RestaurantMenuProps,
+} from "./types";
 
 function getProductPrice(
   product: MenuProduct
 ): ReturnType<typeof formatStorefrontPrice> | undefined {
-  const cheapest = product.variants[0];
-  if (!cheapest) return undefined;
+  const prices = product.variants.map(({ price }) => price);
+  if (prices.length === 0) return undefined;
 
   return formatStorefrontPrice(
-    cheapest.price,
+    Math.min(...prices),
     product.discountPercent,
-    product.variants.at(-1)?.price
+    Math.max(...prices)
   );
 }
 
-function MenuProductCard({ product }: { product: MenuProduct }) {
+function MenuProductCard({ menuPath, product }: MenuProductCardProps) {
   const price = getProductPrice(product);
   if (!price) return null;
 
   return (
-    <Card
-      badge={product.badge}
-      className="scroll-mt-(--storefront-scroll-offset)"
-      id={`product-${product.id}`}
-      imageLabel="Фото пока нет"
-      imageSrc={product.imageUrl ?? undefined}
-      title={product.name}
-      {...price}
+    <LinkedRestaurantMenuProduct
+      menuPath={menuPath}
+      price={price}
+      product={product}
     />
   );
 }
@@ -72,10 +72,8 @@ function getFeaturedItems(
 export function RestaurantMenu({
   restaurantName,
   categories,
-}: {
-  restaurantName: string;
-  categories: StorefrontMenuCategory[];
-}) {
+  menuPath,
+}: RestaurantMenuProps) {
   const featured = getFeaturedItems(categories);
 
   return (
@@ -108,7 +106,11 @@ export function RestaurantMenu({
                 </h2>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
                   {category.products.map((product) => (
-                    <MenuProductCard key={product.id} product={product} />
+                    <MenuProductCard
+                      key={product.id}
+                      menuPath={menuPath}
+                      product={product}
+                    />
                   ))}
                 </div>
               </section>

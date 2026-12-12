@@ -24,6 +24,7 @@ model Product {
   restaurantId    String
   categoryId      String
   name            String
+  slug            String   @default("")
   description     String?  @db.Text
   baseComposition String?  @db.Text
   imageUrl        String?
@@ -44,6 +45,7 @@ model Product {
   addons                ProductAddon[]
 
   @@unique([restaurantId, id])
+  @@unique([restaurantId, slug])
   @@index([restaurantId, categoryId, sortOrder, id])
   @@index([restaurantId, isPublished, sortOrder, id])
   @@index([restaurantId, isAvailable, sortOrder, id])

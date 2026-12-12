@@ -244,14 +244,12 @@ export function Table<T>({
       </div>
 
       <div
-        aria-label={ariaLabel}
         className={cn(
           "h-0 min-h-0 flex-1 touch-pan-y auto-rows-max content-start gap-2 overflow-y-auto overscroll-auto md:gap-3 md:overscroll-contain md:p-3",
           displayMode === "responsive" && "grid md:hidden",
           displayMode === "cards" && "grid",
           displayMode === "table" && "hidden"
         )}
-        role={getRowGroup ? undefined : "list"}
       >
         {rowGroups.length > 0 ? (
           rowGroups.map(({ key, label, rows: groupRows }) => (
@@ -259,12 +257,10 @@ export function Table<T>({
               {label !== undefined && (
                 <h2 className="text-text text-label mt-2 px-1">{label}</h2>
               )}
-              <div
-                aria-label={label}
-                className={
-                  label === undefined ? "contents" : "grid gap-2 md:gap-3"
-                }
-                role={label === undefined ? undefined : "list"}
+              <ul
+                aria-label={label ?? ariaLabel}
+                className="m-0 grid list-none gap-2 p-0 md:gap-3"
+                role="list"
               >
                 {groupRows.map(({ row, rowIndex }) => {
                   const visibleColumns = columns.filter(
@@ -283,18 +279,17 @@ export function Table<T>({
                   );
 
                   return (
-                    <article
+                    <li
                       className={cn(
                         "border-border bg-background relative grid min-w-0 gap-3 rounded-lg border p-3 shadow-sm shadow-inverse/10 md:gap-4 md:p-4",
                         onRowClick &&
                           "hover:bg-surface focus-visible:outline-primary-active cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                       )}
                       key={getRowKey(row, rowIndex)}
-                      role="listitem"
                       {...getInteractiveRowProps(row, rowIndex)}
                     >
                       {primaryColumns.length > 0 ? (
-                        <header className="border-border text-text text-h5 grid gap-1 border-b pb-2 md:pb-3">
+                        <div className="border-border text-text text-h5 grid gap-1 border-b pb-2 md:pb-3">
                           {primaryColumns.map((column) => (
                             <div key={column.key}>
                               <span className="sr-only">
@@ -303,7 +298,7 @@ export function Table<T>({
                               {column.render(row, rowIndex)}
                             </div>
                           ))}
-                        </header>
+                        </div>
                       ) : null}
 
                       <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-2 md:gap-x-4 md:gap-y-3">
@@ -330,10 +325,10 @@ export function Table<T>({
                           {column.render(row, rowIndex)}
                         </div>
                       ))}
-                    </article>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
           ))
         ) : (

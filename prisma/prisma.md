@@ -16,6 +16,8 @@
   keeps the historical `isPublished` column outside Prisma Client. A product
   can also have a storefront badge and an integer discount from 1 to 100
   percent applied to all its variants.
+  The database assigns a product slug from its name at creation. Slugs are
+  unique within each restaurant and stay stable when a product is renamed.
   Variants own the regular price in kopecks, display name,
   weight/volume, availability, and ordering. Owners and employees can show or
   hide products. A product requires at least one priced variant.
@@ -25,6 +27,7 @@
   `ProductRemovableIngredient` records only which ingredients a customer may
   remove without changing the price. It does not model a complete recipe.
 - `models/addon.prisma` contains reusable paid add-ons owned by one restaurant.
+  They may store a managed image URL and storage key.
   Their prices are positive integer kopecks; availability is a separate
   operational stop-list flag. `ProductAddon` selects which of them are allowed
   for a product; its unique constraint prevents duplicate selection.
@@ -96,6 +99,8 @@ lookup excludes archived restaurants. The storefront loads the primary color
 and catalog with `getRestaurantDb(restaurant.id)`. Catalog reads return visible
 products in published categories of an active restaurant when at least one
 variant is available. Categories without eligible products are omitted.
+Public product links use `/r/[slug]/product/[productSlug]` and resolve only to
+visible products from the same catalog.
 
 Prisma query extensions do not intercept nested writes. Keep nested writes
 inside a tenant-owned parent relation, or use explicit root operations through
@@ -214,6 +219,18 @@ add-ons through `MENU_MANAGE`; OWNER and EMPLOYEE can read them through
 `MENU_READ` and change only `isAvailable` through `STOP_LIST_MANAGE`. List
 search and pagination follow the shared catalog pattern. Add-on prices are
 positive integer kopecks, and every query uses the authenticated restaurant id.
+Add-on images use the shared UploadThing route `addonImage` with `{ addonId }`.
+`DELETE /api/admin/addons/[addonId]/image?imageRevision=<revision>` clears the
+image shown in the editor. A stale revision yields HTTP 409. Both operations
+require `MENU_MANAGE`. Create and update JSON
+requests do not accept image URLs or storage keys.
+The middleware reserves a new `imageRevision` for each add-on upload.
+A callback can publish its file only while that revision is current. Publishing
+or removing an image advances the revision. Repeated callbacks for the active
+file return the existing image. A failed write is checked against the database
+before the callback discards its file. Changing an image records its previous
+key in the same database update. Callbacks and image removals retry any pending
+cleanup, and restaurant deletion collects both active and pending keys.
 
 Product create requests require at least one variant. Product updates preserve
 the variants when the field is omitted. A submitted variant list must contain
@@ -231,17 +248,18 @@ independently. The service checks every submitted id against the authenticated
 restaurant before it writes the links.
 
 The upload middleware verifies `MENU_MANAGE`, restricts files to JPEG, PNG, or
-WebP, and loads the product through the authenticated restaurant scope before
+WebP, and loads the product or add-on through the authenticated restaurant scope before
 UploadThing issues an upload. Images are limited to one 4 MB file. The browser
 compresses and resizes the source image before upload without proxying its bytes
 through the application server. `onUploadComplete` persists the trusted
-UploadThing URL and key; it removes the previous managed image only after the
-database update succeeds and removes the new file if persistence fails. Only
-`UPLOADTHING_TOKEN` is required.
+UploadThing URL and key. It removes the previous managed image after the
+database confirms the change. Cloud storage requires `UPLOADTHING_TOKEN`.
 
 Restaurant deletion first removes product rows in the same database transaction
 so the category relation cannot block the restaurant cascade. After commit, all
-collected UploadThing product image keys are deleted from managed storage.
+collected UploadThing image keys for products and add-ons are passed to managed
+storage for cleanup. A cleanup failure is retried and logged separately from the
+completed database deletion.
 
 Restaurant settings live under `/api/admin/settings`. Only OWNER accounts may
 read or update them through `SETTINGS_MANAGE`. The delivery price is stored on

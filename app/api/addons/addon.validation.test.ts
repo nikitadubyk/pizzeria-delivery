@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   addonListQuerySchema,
   createAddonRequestSchema,
+  removeAddonImageRequestSchema,
   updateAddonAvailabilityRequestSchema,
   updateAddonRequestSchema,
 } from "./addon.validation";
@@ -22,7 +23,7 @@ describe("addon request validation", () => {
     );
   });
 
-  it("accepts positive integer kopecks and strips tenant input", async () => {
+  it("accepts positive integer kopecks and strips tenant and image input", async () => {
     assert.deepEqual(
       await createAddonRequestSchema.validate(
         {
@@ -30,6 +31,8 @@ describe("addon request validation", () => {
           price: 12900,
           isAvailable: true,
           restaurantId: "other-restaurant",
+          imageUrl: "https://example.test/image.webp",
+          imageKey: "another-file",
         },
         { stripUnknown: true }
       ),
@@ -59,5 +62,17 @@ describe("addon request validation", () => {
       ),
       { isAvailable: false }
     );
+  });
+
+  it("requires the revision of the image being removed", async () => {
+    assert.deepEqual(
+      await removeAddonImageRequestSchema.validate({ imageRevision: "7" }),
+      { imageRevision: 7 }
+    );
+    for (const imageRevision of [undefined, "", "-1", "1.5"]) {
+      await assert.rejects(
+        removeAddonImageRequestSchema.validate({ imageRevision })
+      );
+    }
   });
 });

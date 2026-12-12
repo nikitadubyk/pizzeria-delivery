@@ -133,7 +133,7 @@ export function ImageDropzone({
           ) : currentImageUrl ? (
             <div className="bg-surface relative h-52 w-full overflow-hidden rounded-lg">
               <Box
-                alt="Текущее изображение продукта"
+                alt="Текущее изображение"
                 className="size-full object-cover"
                 component="img"
                 src={currentImageUrl}

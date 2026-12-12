@@ -3,12 +3,12 @@ import { describe, it } from "node:test";
 
 import { HttpStatus } from "@/app/api/common/api-response";
 import type { Product } from "@/app/generated/prisma/client";
+import type { ManagedImageStorage } from "@/lib/images/types";
 import type { ProductWithCategory } from "./types";
 
 import {
   ProductService,
   ProductServiceError,
-  type ProductImageStorage,
   type ProductRepository,
 } from "./product.service";
 
@@ -19,6 +19,7 @@ const createProduct = (
   restaurantId: "restaurant-id",
   categoryId: "category-id",
   name: "Маргарита",
+  slug: "margarita",
   description: null,
   baseComposition: "Тесто, томаты, моцарелла",
   imageUrl: null,
@@ -54,10 +55,9 @@ const createRepository = (
 });
 
 const createImageStorage = (
-  overrides: Partial<ProductImageStorage> = {}
-): ProductImageStorage => ({
+  overrides: Partial<Pick<ManagedImageStorage, "delete">> = {}
+): Pick<ManagedImageStorage, "delete"> => ({
   delete: async () => undefined,
-  deleteMany: async () => undefined,
   ...overrides,
 });
 

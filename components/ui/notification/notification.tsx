@@ -31,6 +31,8 @@ const notificationStyles = {
   },
 };
 
+const closeButtonProps = { "aria-label": "Закрыть уведомление" };
+
 export const NotificationProvider = () => (
   <Notifications
     autoClose={5000}
@@ -45,6 +47,7 @@ export const showSuccessNotification = ({
   message,
 }: AppNotificationInput) =>
   notifications.show({
+    closeButtonProps,
     title,
     message,
     color: "success",
@@ -58,6 +61,7 @@ export const showErrorNotification = ({
   message,
 }: AppNotificationInput) =>
   notifications.show({
+    closeButtonProps,
     title,
     message,
     color: "failed",

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import { Badge } from "../badge";
 import { Button } from "../button";
 import { Table, type AppTableProps, type TableColumn } from ".";
@@ -269,6 +270,13 @@ export const MobileCards: Story = {
       </div>
     ),
   ],
+  play: async ({ canvas }) => {
+    const orders = canvas.getByRole("list", { name: "Заказы пиццерии" });
+    await expect(within(orders).getAllByRole("listitem")).toHaveLength(3);
+    await expect(
+      within(orders).getByRole("button", { name: "Открыть заказ ORD-1048" })
+    ).toBeVisible();
+  },
 };
 
 export const TabletWithHorizontalScroll: Story = {

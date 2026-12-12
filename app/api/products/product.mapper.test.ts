@@ -11,6 +11,7 @@ describe("toProductDto", () => {
       restaurantId: "restaurant-id",
       categoryId: "category-id",
       name: "Маргарита",
+      slug: "margarita",
       description: "Классическая пицца",
       baseComposition: "Тесто, томаты, моцарелла",
       imageUrl: "https://example.com/pizza.webp",

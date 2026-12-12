@@ -47,7 +47,7 @@ export const CartLineItem = ({
   <article
     className={cn(
       "border-border bg-background text-text grid min-w-0 gap-4 rounded-lg border p-4 shadow-sm shadow-inverse/10 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center",
-      disabled && "opacity-60",
+      disabled && "bg-surface-muted",
       interactiveTransitionClassName,
       className
     )}

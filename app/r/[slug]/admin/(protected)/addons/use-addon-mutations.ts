@@ -1,6 +1,7 @@
 "use client";
 
-import type { AddonDto, CreateAddonRequest } from "@/api-contracts";
+import type { AddonDto } from "@/api-contracts";
+import type { AddonSaveRequest } from "@/lib/addon-form";
 import {
   showErrorNotification,
   showSuccessNotification,
@@ -21,23 +22,17 @@ export function useAddonMutations() {
     useUpdateAddonAvailabilityMutation();
 
   const saveAddon = async (
-    addon: AddonDto | null,
-    data: CreateAddonRequest
-  ): Promise<boolean> => {
+    request: AddonSaveRequest
+  ): Promise<AddonDto | null> => {
     try {
-      if (addon) {
-        await updateAddon({ addonId: addon.id, data }).unwrap();
-        showSuccessNotification({ message: "Добавка обновлена" });
-      } else {
-        await createAddon(data).unwrap();
-        showSuccessNotification({ message: "Добавка создана" });
-      }
-      return true;
+      return request.addonId === undefined
+        ? await createAddon(request.data).unwrap()
+        : await updateAddon(request).unwrap();
     } catch (error) {
       showErrorNotification({
         message: getApiErrorMessage(error, "Не удалось сохранить добавку"),
       });
-      return false;
+      return null;
     }
   };
 

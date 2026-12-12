@@ -320,6 +320,8 @@ export function createPizzeriaCssVariablesResolver({
       "--app-color-primary-soft": theme.colors.brand[0],
       "--app-color-primary-contrast": contrast,
       "--app-color-primary-ink": theme.colors.brand[9],
+      "--app-color-product-order-button-text":
+        theme.colors.brand[5] === orange[5] ? theme.white : contrast,
       "--app-color-secondary": theme.colors.secondary[7],
       "--app-color-secondary-hover": theme.colors.secondary[8],
       "--app-color-secondary-active": theme.colors.secondary[9],

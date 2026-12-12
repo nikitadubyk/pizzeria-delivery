@@ -16,9 +16,17 @@ export const productOrder = [
 ] satisfies Prisma.ProductOrderByWithRelationInput[];
 
 function isWriteConflict(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  if (error.code === "P2034") return true;
+  if (error.code !== "P2002") return false;
+
+  const adapterError = error.meta?.driverAdapterError as
+    { cause?: { constraint?: { fields?: string[] } } } | undefined;
+  const fields = error.meta?.target ?? adapterError?.cause?.constraint?.fields;
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2034"
+    Array.isArray(fields) &&
+    fields.includes("restaurantId") &&
+    fields.includes("slug")
   );
 }
 

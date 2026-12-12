@@ -4,11 +4,10 @@ import {
   ADDON_NAME_MAX_LENGTH,
   ADDON_PRICE_MAX,
   type AddonDto,
-  type CreateAddonRequest,
 } from "@/api-contracts";
 import type { TableColumn } from "@/components/ui";
 import { formatDateTime } from "@/lib/date";
-import { formatKopecks, fromKopecks, toKopecks } from "@/lib/money";
+import { formatKopecks, fromKopecks } from "@/lib/money";
 import { AddonActionsCell, AddonAvailabilityCell } from "./table-cells";
 import type { AddonFormValues } from "./types";
 
@@ -21,14 +20,8 @@ export const getAddonFormInitialValues = (
   name: addon?.name ?? "",
   price: fromKopecks(addon?.price ?? 0),
   isAvailable: addon?.isAvailable ?? true,
-});
-
-export const getAddonRequestData = (
-  values: AddonFormValues
-): CreateAddonRequest => ({
-  name: values.name.trim(),
-  price: toKopecks(values.price),
-  isAvailable: values.isAvailable,
+  image: null,
+  removeImageRevision: null,
 });
 
 export const addonFormValidationSchema: yup.ObjectSchema<AddonFormValues> =
@@ -51,6 +44,8 @@ export const addonFormValidationSchema: yup.ObjectSchema<AddonFormValues> =
       )
       .required("Введите цену добавки"),
     isAvailable: yup.boolean().required("Укажите доступность добавки"),
+    image: yup.mixed<File>().nullable().defined(),
+    removeImageRevision: yup.number().integer().min(0).nullable().defined(),
   });
 
 type AddonColumnsOptions = {

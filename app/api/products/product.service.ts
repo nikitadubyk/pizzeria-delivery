@@ -10,7 +10,8 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { getRestaurantDb } from "@/lib/prisma";
 import { PRODUCT_VARIANTS_REQUIRED_MESSAGE } from "@/lib/validation/catalog";
 
-import { productImageStorage } from "./product-image.storage";
+import { catalogImageStorage } from "@/lib/images/image-storage";
+import type { ManagedImageStorage, StoredImage } from "@/lib/images/types";
 import {
   findCategoryProductPositions,
   getNextProductSortOrder,
@@ -25,17 +26,15 @@ import {
   type ProductVariantService,
 } from "./product-variant.service";
 import type {
-  ProductImageStorage,
   ProductPage,
   ProductRepository,
   ProductWithCategory,
   ProductAddonWrite,
   ProductRemovableIngredientWrite,
   ResolvedProductListQuery,
-  StoredProductImage,
 } from "./types";
 
-export type { ProductImageStorage, ProductRepository } from "./types";
+export type { ProductRepository } from "./types";
 
 export class ProductServiceError extends ApiError {
   constructor(message: string, status: HttpStatus) {
@@ -79,7 +78,7 @@ const mapRepositoryError = (error: unknown): never => {
 export class ProductService {
   constructor(
     private readonly repository: ProductRepository,
-    private readonly imageStorage: ProductImageStorage,
+    private readonly imageStorage: Pick<ManagedImageStorage, "delete">,
     private readonly variantService: ProductVariantService = productVariantService
   ) {}
 
@@ -201,7 +200,7 @@ export class ProductService {
   async attachUploadedImage(
     restaurantId: string,
     productId: string,
-    image: StoredProductImage
+    image: StoredImage
   ): Promise<ProductWithCategory> {
     let current: ProductWithCategory;
     try {
@@ -565,5 +564,5 @@ const productRepository: ProductRepository = {
 
 export const productService = new ProductService(
   productRepository,
-  productImageStorage
+  catalogImageStorage
 );

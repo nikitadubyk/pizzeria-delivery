@@ -17,6 +17,7 @@ import {
   type ProductBadge,
 } from "@/api-contracts/products";
 import { cn, interactiveTransitionClassName } from "@/lib/class-names";
+import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/images/config";
 import { Badge } from "../badge";
 import { Button } from "../button";
 
@@ -41,6 +42,7 @@ export type AppCardProps = Omit<MantineCardProps, "children" | "title"> & {
   imageProps?: AppCardImageProps;
   imageSrc?: string;
   onAction?: () => void;
+  onClick?: ComponentPropsWithoutRef<"article">["onClick"];
 };
 
 type CardImageProps = Pick<
@@ -72,7 +74,7 @@ function CardImage({
           className="pointer-events-none absolute inset-0 size-full object-contain"
           component="img"
           height={240}
-          src="/product-placeholder.webp"
+          src={PRODUCT_IMAGE_PLACEHOLDER}
           width={240}
         />
       )}

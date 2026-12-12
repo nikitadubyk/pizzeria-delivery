@@ -1,11 +1,15 @@
 model Addon {
-  id           String   @id @default(cuid())
-  restaurantId String
-  name         String
-  price        Int
-  isAvailable  Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(cuid())
+  restaurantId  String
+  name          String
+  price         Int
+  imageUrl      String?
+  imageKey      String?
+  imageRevision Int      @default(0)
+  retiredImageKeys String[] @default([])
+  isAvailable   Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   products   ProductAddon[]

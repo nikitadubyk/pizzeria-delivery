@@ -10,7 +10,7 @@ import {
   RestaurantServiceError,
   type RestaurantRepository,
 } from "./restaurant.service";
-import type { ProductImageStorage } from "../products/types";
+import type { ManagedImageStorage } from "@/lib/images/types";
 
 const createRestaurant = (overrides: Partial<Restaurant> = {}): Restaurant => ({
   id: "restaurant-id",
@@ -33,7 +33,7 @@ const createRepository = (
   update: async (_superAdminId, _restaurantId, data) => createRestaurant(data),
   delete: async () => ({
     restaurant: createRestaurant(),
-    productImageKeys: [],
+    imageKeys: [],
   }),
   ...overrides,
 });
@@ -118,7 +118,7 @@ describe("RestaurantService", () => {
           assert.equal(restaurantId, "restaurant-id");
           return {
             restaurant: createRestaurant(),
-            productImageKeys: ["image-one", "image-two"],
+            imageKeys: ["image-one", "image-two"],
           };
         },
       }),
@@ -126,7 +126,7 @@ describe("RestaurantService", () => {
         deleteMany: async (keys) => {
           deletedImageKeys.push([...keys]);
         },
-      } satisfies Pick<ProductImageStorage, "deleteMany">
+      } satisfies Pick<ManagedImageStorage, "deleteMany">
     );
 
     assert.equal(
@@ -134,5 +134,29 @@ describe("RestaurantService", () => {
       "restaurant-id"
     );
     assert.deepEqual(deletedImageKeys, [["image-one", "image-two"]]);
+  });
+
+  it("returns the completed deletion when image storage keeps failing", async (t) => {
+    const log = t.mock.method(console, "error", () => undefined);
+    const restaurant = createRestaurant();
+    const attempts: string[][] = [];
+    const service = new RestaurantService(
+      createRepository({
+        delete: async () => ({ restaurant, imageKeys: ["addon-photo"] }),
+      }),
+      {
+        deleteMany: async (keys) => {
+          attempts.push([...keys]);
+          throw new Error("Storage unavailable");
+        },
+      }
+    );
+
+    assert.equal(
+      await service.delete("super-admin-id", restaurant.id),
+      restaurant
+    );
+    assert.deepEqual(attempts, [["addon-photo"], ["addon-photo"]]);
+    assert.equal(log.mock.callCount(), 1);
   });
 });

@@ -11,17 +11,9 @@ export const GET = async (request: Request) => {
       request,
       RESTAURANT_PERMISSION.MENU_READ
     );
-    const addons = await addonService.getOptions(identity.restaurant.id);
-    const options = addons.map(
-      ({ id, name, price, isAvailable }): AddonOptionDto => ({
-        id,
-        name,
-        price,
-        isAvailable,
-      })
+    return ApiResponse.success<AddonOptionDto[]>(
+      await addonService.getOptions(identity.restaurant.id)
     );
-
-    return ApiResponse.success<AddonOptionDto[]>(options);
   } catch (error) {
     return ApiResponse.fromError(error, "Не удалось получить добавки");
   }

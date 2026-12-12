@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { uploadProductImage } from "@/lib/images/image-upload";
+import { uploadCatalogImage } from "@/lib/images/image-upload";
 import { normalizeImageProgress } from "@/lib/images/progress";
 import {
   PRODUCT_TAG,
@@ -35,18 +35,20 @@ export function useProductImageSave() {
       if (image) {
         setUploadProgress(0);
         setUploadStage("Сжатие изображения");
-        await uploadProductImage({
-          file: image,
-          productId,
-          onCompressionProgress: (progress) => {
-            setUploadStage("Сжатие изображения");
-            setUploadProgress(normalizeImageProgress(progress));
-          },
-          onUploadProgress: (progress) => {
-            setUploadStage("Загрузка изображения");
-            setUploadProgress(normalizeImageProgress(progress));
-          },
-        });
+        await uploadCatalogImage(
+          { productId },
+          {
+            file: image,
+            onCompressionProgress: (progress) => {
+              setUploadStage("Сжатие изображения");
+              setUploadProgress(normalizeImageProgress(progress));
+            },
+            onUploadProgress: (progress) => {
+              setUploadStage("Загрузка изображения");
+              setUploadProgress(normalizeImageProgress(progress));
+            },
+          }
+        );
         dispatch(productsApi.util.invalidateTags([PRODUCT_TAG]));
       } else if (currentImageUrl && removeImage) {
         await removeProductImage({ productId }).unwrap();

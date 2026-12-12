@@ -2,18 +2,32 @@
 
 import { IconEdit, IconPlus } from "@tabler/icons-react";
 import { Formik, type FormikHelpers } from "formik";
+import { useState } from "react";
+import type { AddonDto } from "@/api-contracts";
+import { ImageDropzone } from "@/components/image-dropzone";
 import {
   Button,
   Dialog,
   InputField,
   PriceInputField,
+  showErrorNotification,
+  showSuccessNotification,
   ToggleField,
 } from "@/components/ui";
 import {
-  addonFormValidationSchema,
-  getAddonFormInitialValues,
-  getAddonRequestData,
-} from "./config";
+  getAddonFormFields,
+  getAddonSaveRequest,
+  type AddonSaveBaseline,
+} from "@/lib/addon-form";
+import { uploadCatalogImage } from "@/lib/images/image-upload";
+import {
+  ADDON_TAG,
+  addonsApi,
+  useRemoveAddonImageMutation,
+} from "@/store/api/addons.api";
+import { getApiErrorMessage } from "@/store/api/error";
+import { useAppDispatch } from "@/store/hooks";
+import { addonFormValidationSchema, getAddonFormInitialValues } from "./config";
 import type { AddonFormDialogProps, AddonFormValues } from "./types";
 
 export function AddonFormDialog({
@@ -24,17 +38,71 @@ export function AddonFormDialog({
   onSave,
   isSaving,
 }: AddonFormDialogProps) {
+  const [savedMetadata, setSavedMetadata] = useState<{
+    addon: AddonDto;
+    baseline: AddonSaveBaseline;
+  } | null>(null);
+  const dispatch = useAppDispatch();
+  const [removeAddonImage] = useRemoveAddonImageMutation();
+  const currentAddon = savedMetadata?.addon ?? addon;
+
   const handleSubmit = async (
     values: AddonFormValues,
     { resetForm, setSubmitting }: FormikHelpers<AddonFormValues>
   ) => {
-    const saved = await onSave(addon, getAddonRequestData(values));
-    if (saved) {
-      if (!addon) onCreated();
+    let metadataSaved = false;
+    try {
+      const fields = getAddonFormFields(values);
+      const request = getAddonSaveRequest(
+        fields,
+        savedMetadata?.baseline ?? addon
+      );
+      let saved = currentAddon;
+      if (request) {
+        saved = await onSave(request);
+        if (!saved) return;
+        metadataSaved = true;
+        // Keep the submitted values as the baseline even if a concurrent edit
+        // made the returned record differ from the open form.
+        setSavedMetadata({
+          addon: saved,
+          baseline: { id: saved.id, ...fields },
+        });
+        if (!currentAddon) onCreated();
+      }
+      if (!saved) return;
+
+      if (values.image) {
+        await uploadCatalogImage({ addonId: saved.id }, { file: values.image });
+        dispatch(addonsApi.util.invalidateTags([ADDON_TAG]));
+      } else if (values.removeImageRevision !== null) {
+        await removeAddonImage({
+          addonId: saved.id,
+          imageRevision: values.removeImageRevision,
+        }).unwrap();
+      }
+
+      showSuccessNotification({
+        message: addon ? "Добавка обновлена" : "Добавка создана",
+      });
+      setSavedMetadata(null);
       resetForm();
       onClose();
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        error instanceof Error
+          ? error.message
+          : "Не удалось сохранить фото добавки"
+      );
+      showErrorNotification({
+        message: metadataSaved
+          ? `Данные добавки сохранены. ${message}`
+          : message,
+      });
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   return (
@@ -44,10 +112,18 @@ export function AddonFormDialog({
       onSubmit={handleSubmit}
       validationSchema={addonFormValidationSchema}
     >
-      {({ dirty, handleSubmit, isSubmitting, resetForm }) => {
+      {({
+        dirty,
+        handleSubmit,
+        isSubmitting,
+        resetForm,
+        setFieldValue,
+        values,
+      }) => {
         const pending = isSubmitting || isSaving;
         const handleClose = () => {
           if (pending) return;
+          setSavedMetadata(null);
           resetForm();
           onClose();
         };
@@ -69,7 +145,7 @@ export function AddonFormDialog({
                   loading={pending}
                   type="submit"
                 >
-                  {addon ? "Сохранить" : "Создать добавку"}
+                  {currentAddon ? "Сохранить" : "Создать добавку"}
                 </Button>
               </>
             }
@@ -82,7 +158,7 @@ export function AddonFormDialog({
             onClose={handleClose}
             opened={opened}
             preventInitialFocus
-            title={addon ? "Редактировать добавку" : "Новая добавка"}
+            title={currentAddon ? "Редактировать добавку" : "Новая добавка"}
           >
             <div className="gap-md grid">
               <InputField
@@ -101,6 +177,28 @@ export function AddonFormDialog({
                 disabled={pending}
                 label="Доступна для заказа"
                 name="isAvailable"
+              />
+              <ImageDropzone
+                currentImageUrl={
+                  values.removeImageRevision !== null
+                    ? null
+                    : currentAddon?.imageUrl
+                }
+                disabled={pending}
+                label="Фото добавки"
+                onChange={(file) => {
+                  void setFieldValue("image", file, false);
+                  if (file)
+                    void setFieldValue("removeImageRevision", null, false);
+                }}
+                onRemoveCurrentImage={() => {
+                  void setFieldValue(
+                    "removeImageRevision",
+                    currentAddon?.imageRevision ?? null,
+                    false
+                  );
+                }}
+                value={values.image}
               />
             </div>
           </Dialog>

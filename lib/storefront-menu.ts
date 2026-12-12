@@ -19,6 +19,7 @@ const categorySelect = {
     select: {
       id: true,
       name: true,
+      slug: true,
       description: true,
       baseComposition: true,
       imageUrl: true,
@@ -26,8 +27,17 @@ const categorySelect = {
       discountPercent: true,
       variants: {
         where: availableVariant,
-        orderBy: [{ price: "asc" }, { id: "asc" }],
-        select: { price: true },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        select: { id: true, name: true, price: true, weight: true },
+      },
+      addons: {
+        where: { addon: { isAvailable: true } },
+        orderBy: [{ id: "asc" }],
+        select: {
+          addon: {
+            select: { id: true, name: true, price: true, imageUrl: true },
+          },
+        },
       },
     },
   },
@@ -36,6 +46,15 @@ const categorySelect = {
 export type StorefrontMenuCategory = Prisma.CategoryGetPayload<{
   select: typeof categorySelect;
 }>;
+
+export function hasStorefrontProduct(
+  categories: readonly StorefrontMenuCategory[],
+  productSlug: string
+): boolean {
+  return categories.some(({ products }) =>
+    products.some(({ slug }) => slug === productSlug)
+  );
+}
 
 export function getStorefrontMenu(
   restaurantId: string

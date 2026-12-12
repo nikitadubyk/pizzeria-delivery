@@ -1,0 +1,2 @@
+ALTER TABLE "Addon" ADD COLUMN "imageUrl" TEXT,
+ADD COLUMN "imageKey" TEXT;
