@@ -49,7 +49,7 @@ export const getProductFormInitialValues = (
   addonIds: product?.addons.map(({ addonId }) => addonId) ?? [],
   isAvailable: product?.isAvailable ?? false,
   image: null,
-  removeImage: false,
+  removeImageRevision: null,
   variants: product?.variants.length
     ? product.variants.map((variant) => ({
         id: variant.id,
@@ -62,8 +62,7 @@ export const getProductFormInitialValues = (
 });
 
 export const getProductRequestData = (
-  values: ProductFormValues,
-  initialAvailability?: boolean
+  values: ProductFormValues
 ): CreateProductRequest => ({
   badge: values.badge,
   discountPercent: values.discountPercent.trim()
@@ -74,9 +73,7 @@ export const getProductRequestData = (
   description: values.description.trim() || null,
   baseComposition: values.baseComposition.trim() || null,
   addonIds: values.addonIds,
-  ...(values.isAvailable === initialAvailability
-    ? {}
-    : { isAvailable: values.isAvailable }),
+  isAvailable: values.isAvailable,
   variants: values.variants.map((variant) => ({
     id: variant.id,
     name: variant.name.trim() || null,
@@ -140,9 +137,7 @@ export const productFormValidationSchema: yup.ObjectSchema<ProductFormValues> =
       .mixed<File>()
       .nullable()
       .defined("Выберите изображение или оставьте поле пустым"),
-    removeImage: yup
-      .boolean()
-      .required("Укажите, нужно ли удалить изображение"),
+    removeImageRevision: yup.number().integer().min(0).nullable().defined(),
     variants: yup
       .array()
       .of(

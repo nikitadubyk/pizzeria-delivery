@@ -1,12 +1,8 @@
-import type {
-  ProductDto,
-  ProductPathParams,
-  UpdateProductRequest,
-} from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
+import { restaurantHandler } from "@/app/api/admin/require-permission";
 import {
+  validateRequestData,
   validateRequestBody,
-  validateRouteParams,
 } from "@/app/api/common/validate-request";
 import { toProductDto } from "@/app/api/products/product.mapper";
 import { productService } from "@/app/api/products/product.service";
@@ -14,81 +10,61 @@ import {
   productPathParamsSchema,
   updateProductRequestSchema,
 } from "@/app/api/products/product.validation";
-import { RESTAURANT_PERMISSION } from "@/lib/auth/restaurant-permissions";
 
-import { requireRestaurantPermission } from "../../require-permission";
-
-type ProductRouteContext = {
-  params: Promise<ProductPathParams>;
-};
-
-export const GET = async (
-  request: Request,
-  { params }: ProductRouteContext
-) => {
-  try {
-    const [identity, { productId }] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_READ),
-      params.then((value) =>
-        validateRouteParams<ProductPathParams>(value, productPathParamsSchema)
-      ),
-    ]);
-    const product = await productService.getById(
-      identity.restaurant.id,
-      productId
+export const GET = restaurantHandler(
+  P.MENU_READ,
+  "Не удалось получить продукт",
+  async (
+    identity,
+    _request,
+    { params }: RouteContext<"/api/admin/products/[productId]">
+  ) => {
+    const { productId } = await validateRequestData(
+      await params,
+      productPathParamsSchema
     );
-
-    return ApiResponse.success<ProductDto>(toProductDto(product));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось получить продукт");
-  }
-};
-
-export const PATCH = async (
-  request: Request,
-  { params }: ProductRouteContext
-) => {
-  try {
-    const [identity, { productId }, input] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_MANAGE),
-      params.then((value) =>
-        validateRouteParams<ProductPathParams>(value, productPathParamsSchema)
-      ),
-      validateRequestBody<UpdateProductRequest>(
-        request,
-        updateProductRequestSchema
-      ),
-    ]);
-    const product = await productService.update(
-      identity.restaurant.id,
-      productId,
-      input
+    return toProductDto(
+      await productService.getById(identity.restaurant.id, productId)
     );
-
-    return ApiResponse.success<ProductDto>(toProductDto(product));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось обновить продукт");
   }
-};
+);
 
-export const DELETE = async (
-  request: Request,
-  { params }: ProductRouteContext
-) => {
-  try {
-    const [identity, { productId }] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_MANAGE),
-      params.then((value) =>
-        validateRouteParams<ProductPathParams>(value, productPathParamsSchema)
-      ),
-    ]);
-    const product = await productService.delete(
-      identity.restaurant.id,
-      productId
+export const PATCH = restaurantHandler(
+  P.MENU_MANAGE,
+  "Не удалось обновить продукт",
+  async (
+    identity,
+    request,
+    { params }: RouteContext<"/api/admin/products/[productId]">
+  ) => {
+    const { productId } = await validateRequestData(
+      await params,
+      productPathParamsSchema
     );
-
-    return ApiResponse.success<ProductDto>(toProductDto(product));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось удалить продукт");
+    const input = await validateRequestBody(
+      request,
+      updateProductRequestSchema
+    );
+    return toProductDto(
+      await productService.update(identity.restaurant.id, productId, input)
+    );
   }
-};
+);
+
+export const DELETE = restaurantHandler(
+  P.MENU_MANAGE,
+  "Не удалось удалить продукт",
+  async (
+    identity,
+    _request,
+    { params }: RouteContext<"/api/admin/products/[productId]">
+  ) => {
+    const { productId } = await validateRequestData(
+      await params,
+      productPathParamsSchema
+    );
+    return toProductDto(
+      await productService.delete(identity.restaurant.id, productId)
+    );
+  }
+);

@@ -1,19 +1,12 @@
-import type { SuperAdminLoginRequest } from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
+import { apiHandler } from "@/app/api/common/api-handler";
 import { validateRequestBody } from "@/app/api/common/validate-request";
 import { userService } from "@/app/api/users/user.service";
 import { superAdminLoginRequestSchema } from "@/app/api/users/user.validation";
 
-export const POST = async (request: Request) => {
-  try {
-    const input = await validateRequestBody<SuperAdminLoginRequest>(
-      request,
-      superAdminLoginRequestSchema
-    );
-    const result = await userService.login(input);
-
-    return ApiResponse.success(result);
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось выполнить вход");
-  }
-};
+export const POST = apiHandler("Не удалось выполнить вход", async (request) => {
+  const input = await validateRequestBody(
+    request,
+    superAdminLoginRequestSchema
+  );
+  return userService.login(input);
+});

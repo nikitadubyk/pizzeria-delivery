@@ -1,3 +1,4 @@
+import { getChangedFields } from "@/lib/changed-fields";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { validateYupSchema } from "formik";
@@ -119,12 +120,42 @@ describe("product request validation", () => {
     values.variants[0].price = 579;
 
     assert.equal(getProductRequestData(values).isAvailable, false);
-    assert.equal(getProductRequestData(values, false).isAvailable, undefined);
+    const initial = getProductRequestData(values);
     assert.equal(
-      getProductRequestData({ ...values, isAvailable: true }, false)
-        .isAvailable,
-      true
+      getChangedFields(getProductRequestData(structuredClone(values)), initial),
+      null
     );
+    assert.deepEqual(
+      getChangedFields(
+        getProductRequestData({ ...values, isAvailable: true }),
+        initial
+      ),
+      { isAvailable: true }
+    );
+  });
+  it("only sends normalized changes, including empty selections and ordered variants", () => {
+    const form = getProductFormInitialValues(null, "category");
+    form.variants = [
+      { ...form.variants[0], id: "a", name: "Small", price: 10 },
+      { ...form.variants[0], id: "b", name: "Large", price: 15 },
+    ];
+    form.addonIds = ["cheese"];
+    const initial = getProductRequestData(form);
+    const edit = structuredClone(form);
+    edit.name = "  ";
+    assert.equal(getChangedFields(getProductRequestData(edit), initial), null);
+    edit.name = " Pizza ";
+    assert.deepEqual(getChangedFields(getProductRequestData(edit), initial), {
+      name: "Pizza",
+    });
+    edit.variants.reverse();
+    edit.addonIds = [];
+    const data = getProductRequestData(edit);
+    assert.deepEqual(getChangedFields(data, initial), {
+      name: "Pizza",
+      variants: data.variants,
+      addonIds: [],
+    });
   });
 
   it("normalizes a list search", async () => {

@@ -1,14 +1,8 @@
-import type {
-  RestaurantUserDto,
-  RestaurantUserPathParams,
-  UpdateRestaurantUserRequest,
-} from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
 import {
+  validateRequestData,
   validateRequestBody,
-  validateRouteParams,
 } from "@/app/api/common/validate-request";
-import { getSuperAdminId } from "@/app/api/super-admin/auth";
+import { superAdminHandler } from "@/app/api/super-admin/auth";
 import { toRestaurantUserDto } from "@/app/api/users/user.mapper";
 import { userService } from "@/app/api/users/user.service";
 import {
@@ -16,80 +10,57 @@ import {
   updateRestaurantUserRequestSchema,
 } from "@/app/api/users/user.validation";
 
-type RestaurantUserRouteContext = {
-  params: Promise<RestaurantUserPathParams>;
-};
-
-export const GET = async (
-  request: Request,
-  { params }: RestaurantUserRouteContext
-) => {
-  try {
-    const [superAdminId, { userId }] = await Promise.all([
-      getSuperAdminId(request),
-      params.then((value) =>
-        validateRouteParams<RestaurantUserPathParams>(
-          value,
-          restaurantUserPathParamsSchema
-        )
-      ),
-    ]);
-    const user = await userService.getRestaurantUserById(superAdminId, userId);
-
-    return ApiResponse.success<RestaurantUserDto>(toRestaurantUserDto(user));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось получить пользователя");
-  }
-};
-
-export const PATCH = async (
-  request: Request,
-  { params }: RestaurantUserRouteContext
-) => {
-  try {
-    const [superAdminId, { userId }, input] = await Promise.all([
-      getSuperAdminId(request),
-      params.then((value) =>
-        validateRouteParams<RestaurantUserPathParams>(
-          value,
-          restaurantUserPathParamsSchema
-        )
-      ),
-      validateRequestBody<UpdateRestaurantUserRequest>(
-        request,
-        updateRestaurantUserRequestSchema
-      ),
-    ]);
-    const user = await userService.updateRestaurantUser(
-      superAdminId,
-      userId,
-      input
+export const GET = superAdminHandler(
+  "Не удалось получить пользователя",
+  async (
+    db,
+    _request,
+    { params }: RouteContext<"/api/super-admin/users/[userId]">
+  ) => {
+    const { userId } = await validateRequestData(
+      await params,
+      restaurantUserPathParamsSchema
     );
-
-    return ApiResponse.success<RestaurantUserDto>(toRestaurantUserDto(user));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось обновить пользователя");
+    return toRestaurantUserDto(
+      await userService.getRestaurantUserById(db, userId)
+    );
   }
-};
+);
 
-export const DELETE = async (
-  request: Request,
-  { params }: RestaurantUserRouteContext
-) => {
-  try {
-    const [superAdminId, { userId }] = await Promise.all([
-      getSuperAdminId(request),
-      params.then((value) =>
-        validateRouteParams<RestaurantUserPathParams>(
-          value,
-          restaurantUserPathParamsSchema
-        )
-      ),
-    ]);
-    const user = await userService.deleteRestaurantUser(superAdminId, userId);
-
-    return ApiResponse.success<RestaurantUserDto>(toRestaurantUserDto(user));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось удалить пользователя");
+export const PATCH = superAdminHandler(
+  "Не удалось обновить пользователя",
+  async (
+    db,
+    request,
+    { params }: RouteContext<"/api/super-admin/users/[userId]">
+  ) => {
+    const { userId } = await validateRequestData(
+      await params,
+      restaurantUserPathParamsSchema
+    );
+    const input = await validateRequestBody(
+      request,
+      updateRestaurantUserRequestSchema
+    );
+    return toRestaurantUserDto(
+      await userService.updateRestaurantUser(db, userId, input)
+    );
   }
-};
+);
+
+export const DELETE = superAdminHandler(
+  "Не удалось удалить пользователя",
+  async (
+    db,
+    _request,
+    { params }: RouteContext<"/api/super-admin/users/[userId]">
+  ) => {
+    const { userId } = await validateRequestData(
+      await params,
+      restaurantUserPathParamsSchema
+    );
+    return toRestaurantUserDto(
+      await userService.deleteRestaurantUser(db, userId)
+    );
+  }
+);

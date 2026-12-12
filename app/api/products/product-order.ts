@@ -1,3 +1,4 @@
+import { notFoundError } from "@/app/api/common/repository-errors";
 import {
   PRODUCT_SORT_ORDER_MAX,
   type ProductMoveRequest,
@@ -55,65 +56,115 @@ export async function withProductOrderTransaction<T>(
   }
 }
 
-export function getProductMoveChanges(
-  positions: readonly ProductPosition[],
+const STEP = 1000;
+const positionSelect = { id: true, sortOrder: true } as const;
+
+export async function getProductMoveChanges(
   productId: string,
-  { direction, neighborId }: ProductMoveRequest
-): ProductPosition[] {
-  const index = positions.findIndex(({ id }) => id === productId);
-  if (index === -1) {
-    throw new ApiError("Продукт не найден", HttpStatus.NOT_FOUND);
-  }
-
-  const step = direction === "up" ? -1 : 1;
-  const neighborIndex = index + step;
-  const product = positions[index];
-  const neighbor = positions[neighborIndex];
-
-  if (!neighbor || neighbor.id !== neighborId) {
-    if (positions[index - step]?.id === neighborId) return [];
+  { direction, neighborId }: ProductMoveRequest,
+  neighbors: (up: boolean, take: number) => Promise<ProductPosition[]>,
+  loadCategory: () => Promise<ProductPosition[]>
+): Promise<ProductPosition[]> {
+  const up = direction === "up";
+  const [neighbor, next] = await neighbors(up, 2);
+  if (neighbor?.id !== neighborId) {
+    const [opposite] = await neighbors(!up, 1);
+    if (opposite?.id === neighborId) return [];
     throw new ApiError(
       "Порядок продуктов изменился. Попробуйте ещё раз",
       HttpStatus.CONFLICT
     );
   }
+  const step = up ? -1 : 1;
+  const target = between(neighbor.sortOrder, next?.sortOrder, step);
+  if (target !== null) return [{ id: productId, sortOrder: target }];
 
-  if (
-    new Set(positions.map(({ sortOrder }) => sortOrder)).size ===
-    positions.length
-  ) {
-    return [
-      { id: product.id, sortOrder: neighbor.sortOrder },
-      { id: neighbor.id, sortOrder: product.sortOrder },
-    ];
-  }
-
-  const reordered = [...positions];
-  reordered[index] = neighbor;
-  reordered[neighborIndex] = product;
-  return getSequentialPositions(reordered);
+  // Only a saturated interval requires re-spacing the whole category.
+  const positions = await loadCategory();
+  const index = positions.findIndex((p) => p.id === productId);
+  if (index < 0) throw notFoundError("product");
+  [positions[index], positions[index + step]] = [
+    positions[index + step],
+    positions[index],
+  ];
+  return spacedPositions(positions);
 }
 
-function getSequentialPositions(
+function between(
+  neighbor: number,
+  next: number | undefined,
+  step: number
+): number | null {
+  const gap =
+    next === undefined
+      ? step < 0
+        ? neighbor + 1
+        : PRODUCT_SORT_ORDER_MAX - neighbor + 1
+      : Math.abs(next - neighbor);
+  if (gap < 2) return null;
+  const distance = Math.floor(gap / 2);
+  return next === undefined
+    ? neighbor + step * Math.min(STEP, distance)
+    : Math.floor((neighbor + next) / 2);
+}
+
+function spacing(count: number): number {
+  return Math.min(STEP, Math.floor(PRODUCT_SORT_ORDER_MAX / (count + 1)));
+}
+function spacedPositions(
   positions: readonly ProductPosition[]
 ): ProductPosition[] {
-  return positions.flatMap(({ id, sortOrder }, index) =>
-    sortOrder === index ? [] : [{ id, sortOrder: index }]
-  );
+  const stride = spacing(positions.length);
+  return positions.flatMap(({ id, sortOrder }, index) => {
+    const target = (index + 1) * stride;
+    return target === sortOrder ? [] : [{ id, sortOrder: target }];
+  });
 }
 
-export function findCategoryProductPositions(
+export async function moveProduct(
+  db: ProductDb,
+  productId: string,
+  input: ProductMoveRequest
+): Promise<void> {
+  const product = await db.product.findUniqueOrThrow({
+    where: { id: productId },
+    select: { ...positionSelect, categoryId: true },
+  });
+  const { categoryId, sortOrder } = product;
+  const neighbors = (up: boolean, take: number) => {
+    const op = up ? "lt" : "gt";
+    const order = up ? "desc" : "asc";
+    return db.product.findMany({
+      where: {
+        categoryId,
+        OR: [
+          { sortOrder: { [op]: sortOrder } },
+          { sortOrder, id: { [op]: productId } },
+        ],
+      },
+      select: positionSelect,
+      orderBy: [{ sortOrder: order }, { id: order }],
+      take,
+    });
+  };
+  const changes = await getProductMoveChanges(productId, input, neighbors, () =>
+    findCategoryProductPositions(db, categoryId)
+  );
+  await writeProductPositions(db, changes);
+}
+
+function findCategoryProductPositions(
   db: ProductDb,
   categoryId: string
 ): Promise<ProductPosition[]> {
   return db.product.findMany({
     where: { categoryId },
-    select: { id: true, sortOrder: true },
+    select: positionSelect,
     orderBy: productOrder,
   });
 }
 
-export async function writeProductPositions(
+async function writeProductPositions(
   db: ProductDb,
   positions: readonly ProductPosition[]
 ): Promise<void> {
@@ -135,10 +186,11 @@ export async function getNextProductSortOrder(
     select: { sortOrder: true },
     orderBy: { sortOrder: "desc" },
   });
-  const lastSortOrder = last?.sortOrder ?? -1;
-  if (lastSortOrder < PRODUCT_SORT_ORDER_MAX) return lastSortOrder + 1;
+  const lastSortOrder = last?.sortOrder ?? 0;
+  if (lastSortOrder <= PRODUCT_SORT_ORDER_MAX - STEP)
+    return lastSortOrder + STEP;
 
   const positions = await findCategoryProductPositions(db, categoryId);
-  await writeProductPositions(db, getSequentialPositions(positions));
-  return positions.length;
+  await writeProductPositions(db, spacedPositions(positions));
+  return (positions.length + 1) * spacing(positions.length);
 }

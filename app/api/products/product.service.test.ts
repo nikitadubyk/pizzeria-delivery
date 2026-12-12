@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { HttpStatus } from "@/app/api/common/api-response";
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import type { Product } from "@/app/generated/prisma/client";
 import type { ManagedImageStorage } from "@/lib/images/types";
 import type { ProductWithCategory } from "./types";
 
-import {
-  ProductService,
-  ProductServiceError,
-  type ProductRepository,
-} from "./product.service";
+import { ProductService, type ProductRepository } from "./product.service";
 
 const createProduct = (
   overrides: Partial<Product> = {}
-): ProductWithCategory => ({
+): ProductWithCategory & Product => ({
   id: "product-id",
   restaurantId: "restaurant-id",
   categoryId: "category-id",
@@ -24,6 +20,8 @@ const createProduct = (
   baseComposition: "Тесто, томаты, моцарелла",
   imageUrl: null,
   imageKey: null,
+  imageRevision: 0,
+  retiredImageKeys: [],
   badge: null,
   discountPercent: null,
   sortOrder: 10,
@@ -41,6 +39,10 @@ const createRepository = (
   overrides: Partial<ProductRepository> = {}
 ): ProductRepository => ({
   findPage: async () => ({ items: [], total: 0 }),
+  findImage: async () => createProduct(),
+  reserveImageUpload: async () => 1,
+  updateImage: async () => null,
+  clearRetiredImages: async () => {},
   findById: async () => createProduct(),
   categoryExists: async () => true,
   ingredientsCount: async () => 0,
@@ -55,9 +57,10 @@ const createRepository = (
 });
 
 const createImageStorage = (
-  overrides: Partial<Pick<ManagedImageStorage, "delete">> = {}
-): Pick<ManagedImageStorage, "delete"> => ({
+  overrides: Partial<ManagedImageStorage> = {}
+): ManagedImageStorage => ({
   delete: async () => undefined,
+  deleteMany: async () => {},
   ...overrides,
 });
 
@@ -75,8 +78,7 @@ describe("ProductService", () => {
         variants: [{ price: 57_900 }],
       }),
       (error: unknown) =>
-        error instanceof ProductServiceError &&
-        error.status === HttpStatus.BAD_REQUEST
+        error instanceof ApiError && error.status === HttpStatus.BAD_REQUEST
     );
   });
 
@@ -100,7 +102,7 @@ describe("ProductService", () => {
       variants: [{ price: 57_900 }],
     });
 
-    assert.equal(product.imageKey, null);
+    assert.equal(product.imageUrl, null);
     assert.deepEqual(calls, ["create:restaurant-id:Маргарита:57900:0"]);
   });
 
@@ -118,8 +120,7 @@ describe("ProductService", () => {
         removableIngredientIds: ["other-restaurant-ingredient"],
       }),
       (error: unknown) =>
-        error instanceof ProductServiceError &&
-        error.status === HttpStatus.BAD_REQUEST
+        error instanceof ApiError && error.status === HttpStatus.BAD_REQUEST
     );
   });
 
@@ -137,8 +138,7 @@ describe("ProductService", () => {
         addonIds: ["other-restaurant-addon"],
       }),
       (error: unknown) =>
-        error instanceof ProductServiceError &&
-        error.status === HttpStatus.BAD_REQUEST
+        error instanceof ApiError && error.status === HttpStatus.BAD_REQUEST
     );
   });
 
@@ -283,134 +283,96 @@ describe("ProductService", () => {
     assert.deepEqual(calls, [["restaurant-id", "product-id", false]]);
   });
 
-  it("attaches an uploaded image before deleting the previous one", async () => {
-    const calls: string[] = [];
+  it("updates product fields without loading the complete product first", async () => {
     const service = new ProductService(
       createRepository({
-        findById: async () =>
-          createProduct({
-            imageUrl: "https://ufs.sh/f/old-image-key",
-            imageKey: "old-image-key",
-          }),
-        update: async (restaurantId, productId, data) => {
-          calls.push(`update:${restaurantId}:${productId}:${data.imageKey}`);
-          return createProduct(data);
-        },
+        findById: async () => assert.fail("Unexpected product read"),
       }),
-      createImageStorage({
-        delete: async (key) => {
-          calls.push(`delete:${key}`);
-        },
-      })
+      createImageStorage()
     );
-
-    const product = await service.attachUploadedImage(
-      "restaurant-id",
-      "product-id",
-      {
-        key: "new-image-key",
-        url: "https://ufs.sh/f/new-image-key",
-      }
-    );
-
-    assert.equal(product.imageKey, "new-image-key");
-    assert.deepEqual(calls, [
-      "update:restaurant-id:product-id:new-image-key",
-      "delete:old-image-key",
-    ]);
+    const product = await service.update("restaurant-id", "product-id", {
+      name: "Новое название",
+    });
+    assert.equal(product.name, "Новое название");
   });
 
-  it("deletes a just-uploaded image if persisting its URL fails", async () => {
-    const deletedKeys: string[] = [];
+  it("reconciles an ambiguous upload, cleans old files and tolerates callback retries", async () => {
+    let current = createProduct({ imageKey: "old", imageRevision: 1 });
+    const deleted: string[] = [];
     const service = new ProductService(
       createRepository({
-        update: async () => {
-          throw new Error("database unavailable");
+        findImage: async () => current,
+        updateImage: async (_restaurant, _product, revision, image, old) => {
+          assert.equal(revision, 1);
+          assert.equal(old, "old");
+          current = createProduct({
+            imageKey: image!.key,
+            imageRevision: 2,
+            retiredImageKeys: ["old"],
+          });
+          throw new Error("response lost");
+        },
+        clearRetiredImages: async () => {
+          current.retiredImageKeys = [];
         },
       }),
       createImageStorage({
-        delete: async (key) => {
-          deletedKeys.push(key);
+        deleteMany: async (keys) => {
+          deleted.push(...keys);
         },
       })
     );
-
-    await assert.rejects(
-      service.attachUploadedImage("restaurant-id", "product-id", {
-        key: "new-image-key",
-        url: "https://ufs.sh/f/new-image-key",
-      })
-    );
-    assert.deepEqual(deletedKeys, ["new-image-key"]);
+    for (let i = 0; i < 2; i++) {
+      const saved = await service.images.attachUploadedImage(
+        "restaurant-id",
+        "product-id",
+        1,
+        { key: "new", url: "url" }
+      );
+      assert.equal(saved.imageKey, "new");
+    }
+    assert.deepEqual(deleted, ["old"]);
   });
 
-  it("deletes an uploaded image if the product disappeared before callback", async () => {
-    const deletedKeys: string[] = [];
-    const service = new ProductService(
-      createRepository({ findById: async () => null }),
-      createImageStorage({
-        delete: async (key) => {
-          deletedKeys.push(key);
-        },
-      })
-    );
-
-    await assert.rejects(
-      service.attachUploadedImage("restaurant-id", "missing-product", {
-        key: "orphan-image-key",
-        url: "https://ufs.sh/f/orphan-image-key",
-      }),
-      (error: unknown) =>
-        error instanceof ProductServiceError &&
-        error.status === HttpStatus.NOT_FOUND
-    );
-    assert.deepEqual(deletedKeys, ["orphan-image-key"]);
-  });
-
-  it("deletes a managed image after deleting the product", async () => {
-    const deletedKeys: string[] = [];
+  it("rejects stale image removal and discards late callbacks including deleted products", async () => {
+    const deleted: string[] = [];
     const service = new ProductService(
       createRepository({
-        delete: async () => createProduct({ imageKey: "old-image-key" }),
+        findImage: async (_, id) =>
+          id === "missing" ? null : createProduct({ imageRevision: 3 }),
+        updateImage: async () => assert.fail("Unexpected image write"),
       }),
       createImageStorage({
         delete: async (key) => {
-          deletedKeys.push(key);
+          deleted.push(key);
         },
       })
     );
-
-    await service.delete("restaurant-id", "product-id");
-    assert.deepEqual(deletedKeys, ["old-image-key"]);
+    await assert.rejects(service.images.removeImage("r", "p", 1), {
+      status: 409,
+    });
+    for (const id of ["p", "missing"])
+      await assert.rejects(
+        service.images.attachUploadedImage("r", id, 1, { key: id, url: "url" }),
+        { status: id === "p" ? 409 : 404 }
+      );
+    assert.deepEqual(deleted, ["p", "missing"]);
   });
 
-  it("clears a managed image before deleting it from storage", async () => {
-    const calls: string[] = [];
+  it("deletes active and retired files after product deletion", async () => {
+    const deleted: string[] = [];
     const service = new ProductService(
       createRepository({
-        findById: async () =>
-          createProduct({
-            imageUrl: "https://ufs.sh/f/old-image-key",
-            imageKey: "old-image-key",
-          }),
-        update: async (_restaurantId, _productId, data) => {
-          calls.push(
-            `update:${String(data.imageUrl)}:${String(data.imageKey)}`
-          );
-          return createProduct(data);
-        },
+        delete: async () =>
+          createProduct({ imageKey: "new", retiredImageKeys: ["old"] }),
       }),
       createImageStorage({
-        delete: async (key) => {
-          calls.push(`delete:${key}`);
+        deleteMany: async (keys) => {
+          deleted.push(...keys);
         },
       })
     );
-
-    const product = await service.removeImage("restaurant-id", "product-id");
-
-    assert.equal(product.imageUrl, null);
-    assert.equal(product.imageKey, null);
-    assert.deepEqual(calls, ["update:null:null", "delete:old-image-key"]);
+    await service.delete("r", "p");
+    assert.deepEqual(deleted, ["old", "new"]);
   });
 });

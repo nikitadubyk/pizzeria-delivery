@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { toProductDto } from "./product.mapper";
-import type { ProductWithCategory } from "./types";
 
 describe("toProductDto", () => {
   it("serializes public product fields without exposing the storage key", () => {
-    const product: ProductWithCategory = {
+    const product = {
       id: "product-id",
       restaurantId: "restaurant-id",
       categoryId: "category-id",
@@ -16,7 +15,8 @@ describe("toProductDto", () => {
       baseComposition: "Тесто, томаты, моцарелла",
       imageUrl: "https://example.com/pizza.webp",
       imageKey: "private-uploadthing-key",
-      badge: "NEW",
+      imageRevision: 2,
+      badge: "NEW" as const,
       discountPercent: 15,
       sortOrder: 10,
       isAvailable: false,
@@ -75,7 +75,8 @@ describe("toProductDto", () => {
       description: "Классическая пицца",
       baseComposition: "Тесто, томаты, моцарелла",
       imageUrl: "https://example.com/pizza.webp",
-      badge: "NEW",
+      imageRevision: 2,
+      badge: "NEW" as const,
       discountPercent: 15,
       sortOrder: 10,
       isAvailable: false,

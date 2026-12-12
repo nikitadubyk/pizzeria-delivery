@@ -1,21 +1,20 @@
 "use client";
 
+import { productTags } from "@/store/api/entity-tags";
 import { useState } from "react";
 
 import { uploadCatalogImage } from "@/lib/images/image-upload";
 import { normalizeImageProgress } from "@/lib/images/progress";
 import {
-  PRODUCT_TAG,
   productsApi,
   useRemoveProductImageMutation,
 } from "@/store/api/products.api";
 import { useAppDispatch } from "@/store/hooks";
 
 type SaveProductImageOptions = {
-  currentImageUrl?: string | null;
   image: File | null;
   productId: string;
-  removeImage: boolean;
+  removeImageRevision: number | null;
 };
 
 export function useProductImageSave() {
@@ -26,10 +25,9 @@ export function useProductImageSave() {
   const [uploadProgress, setUploadProgress] = useState(0);
 
   const saveProductImage = async ({
-    currentImageUrl,
     image,
     productId,
-    removeImage,
+    removeImageRevision,
   }: SaveProductImageOptions) => {
     try {
       if (image) {
@@ -49,9 +47,14 @@ export function useProductImageSave() {
             },
           }
         );
-        dispatch(productsApi.util.invalidateTags([PRODUCT_TAG]));
-      } else if (currentImageUrl && removeImage) {
-        await removeProductImage({ productId }).unwrap();
+        dispatch(
+          productsApi.util.invalidateTags([productTags.item(productId)])
+        );
+      } else if (removeImageRevision !== null) {
+        await removeProductImage({
+          productId,
+          imageRevision: removeImageRevision,
+        }).unwrap();
       }
     } finally {
       setUploadStage(null);

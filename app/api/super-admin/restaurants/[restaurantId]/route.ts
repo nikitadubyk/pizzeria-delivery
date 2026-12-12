@@ -1,12 +1,6 @@
-import type {
-  RestaurantDto,
-  RestaurantPathParams,
-  UpdateRestaurantRequest,
-} from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
 import {
+  validateRequestData,
   validateRequestBody,
-  validateRouteParams,
 } from "@/app/api/common/validate-request";
 import { toRestaurantDto } from "@/app/api/restaurants/restaurant.mapper";
 import { restaurantService } from "@/app/api/restaurants/restaurant.service";
@@ -14,88 +8,55 @@ import {
   restaurantPathParamsSchema,
   updateRestaurantRequestSchema,
 } from "@/app/api/restaurants/restaurant.validation";
-import { getSuperAdminId } from "@/app/api/super-admin/auth";
+import { superAdminHandler } from "@/app/api/super-admin/auth";
 
-type RestaurantRouteContext = {
-  params: Promise<RestaurantPathParams>;
-};
-
-export const GET = async (
-  request: Request,
-  { params }: RestaurantRouteContext
-) => {
-  try {
-    const [superAdminId, { restaurantId }] = await Promise.all([
-      getSuperAdminId(request),
-      params.then((value) =>
-        validateRouteParams<RestaurantPathParams>(
-          value,
-          restaurantPathParamsSchema
-        )
-      ),
-    ]);
-    const restaurant = await restaurantService.getById(
-      superAdminId,
-      restaurantId
+export const GET = superAdminHandler(
+  "Не удалось получить ресторан",
+  async (
+    db,
+    _request,
+    { params }: RouteContext<"/api/super-admin/restaurants/[restaurantId]">
+  ) => {
+    const { restaurantId } = await validateRequestData(
+      await params,
+      restaurantPathParamsSchema
     );
-
-    return ApiResponse.success<RestaurantDto>(toRestaurantDto(restaurant));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось получить ресторан");
+    return toRestaurantDto(await restaurantService.getById(db, restaurantId));
   }
-};
+);
 
-export const PATCH = async (
-  request: Request,
-  { params }: RestaurantRouteContext
-) => {
-  try {
-    const [superAdminId, { restaurantId }, input] = await Promise.all([
-      getSuperAdminId(request),
-      params.then((value) =>
-        validateRouteParams<RestaurantPathParams>(
-          value,
-          restaurantPathParamsSchema
-        )
-      ),
-      validateRequestBody<UpdateRestaurantRequest>(
-        request,
-        updateRestaurantRequestSchema
-      ),
-    ]);
-    const restaurant = await restaurantService.update(
-      superAdminId,
-      restaurantId,
-      input
+export const PATCH = superAdminHandler(
+  "Не удалось обновить ресторан",
+  async (
+    db,
+    request,
+    { params }: RouteContext<"/api/super-admin/restaurants/[restaurantId]">
+  ) => {
+    const { restaurantId } = await validateRequestData(
+      await params,
+      restaurantPathParamsSchema
     );
-
-    return ApiResponse.success<RestaurantDto>(toRestaurantDto(restaurant));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось обновить ресторан");
-  }
-};
-
-export const DELETE = async (
-  request: Request,
-  { params }: RestaurantRouteContext
-) => {
-  try {
-    const [superAdminId, { restaurantId }] = await Promise.all([
-      getSuperAdminId(request),
-      params.then((value) =>
-        validateRouteParams<RestaurantPathParams>(
-          value,
-          restaurantPathParamsSchema
-        )
-      ),
-    ]);
-    const restaurant = await restaurantService.delete(
-      superAdminId,
-      restaurantId
+    const input = await validateRequestBody(
+      request,
+      updateRestaurantRequestSchema
     );
-
-    return ApiResponse.success<RestaurantDto>(toRestaurantDto(restaurant));
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось удалить ресторан");
+    return toRestaurantDto(
+      await restaurantService.update(db, restaurantId, input)
+    );
   }
-};
+);
+
+export const DELETE = superAdminHandler(
+  "Не удалось удалить ресторан",
+  async (
+    db,
+    _request,
+    { params }: RouteContext<"/api/super-admin/restaurants/[restaurantId]">
+  ) => {
+    const { restaurantId } = await validateRequestData(
+      await params,
+      restaurantPathParamsSchema
+    );
+    return toRestaurantDto(await restaurantService.delete(db, restaurantId));
+  }
+);

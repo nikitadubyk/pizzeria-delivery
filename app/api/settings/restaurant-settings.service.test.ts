@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { HttpStatus } from "@/app/api/common/api-response";
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 
 import {
   RestaurantSettingsService,
-  RestaurantSettingsServiceError,
   type RestaurantSettingsRepository,
 } from "./restaurant-settings.service";
 
@@ -62,8 +61,7 @@ describe("RestaurantSettingsService", () => {
     await assert.rejects(
       service.get("restaurant-id"),
       (error: unknown) =>
-        error instanceof RestaurantSettingsServiceError &&
-        error.status === HttpStatus.NOT_FOUND
+        error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
     );
   });
 });

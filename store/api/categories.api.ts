@@ -1,3 +1,4 @@
+import { categoryTags as tags, productTags } from "./entity-tags";
 import type {
   CategoryDto,
   CategoryListResponse,
@@ -12,8 +13,6 @@ import type {
 import { API_ROUTES, URL } from "./config";
 import { restaurantAuthApi } from "./restaurant-auth.api";
 
-const CATEGORY_TAG = "Category" as const;
-
 export const categoriesApi = restaurantAuthApi.injectEndpoints({
   endpoints: (builder) => ({
     getCategories: builder.query<
@@ -25,21 +24,21 @@ export const categoriesApi = restaurantAuthApi.injectEndpoints({
         method: "GET",
         params,
       }),
-      providesTags: [CATEGORY_TAG],
+      providesTags: tags.page,
     }),
     getCategoryOptions: builder.query<CategoryOptionDto[], void>({
       query: () => ({
         url: URL.RESTAURANT_CATEGORY_OPTIONS,
         method: "GET",
       }),
-      providesTags: [CATEGORY_TAG],
+      providesTags: [tags.options],
     }),
     getCategory: builder.query<CategoryDto, CategoryPathParams>({
       query: ({ categoryId }) => ({
         url: API_ROUTES.restaurantCategory(categoryId),
         method: "GET",
       }),
-      providesTags: [CATEGORY_TAG],
+      providesTags: (_, __, { categoryId }) => [tags.item(categoryId)],
     }),
     createCategory: builder.mutation<CategoryDto, CreateCategoryRequest>({
       query: (data) => ({
@@ -47,7 +46,7 @@ export const categoriesApi = restaurantAuthApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: [CATEGORY_TAG],
+      invalidatesTags: (_, error) => (error ? [] : [tags.list, tags.options]),
     }),
     updateCategory: builder.mutation<CategoryDto, UpdateCategoryApiRequest>({
       query: ({ categoryId, data }) => ({
@@ -55,7 +54,18 @@ export const categoriesApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [CATEGORY_TAG],
+      invalidatesTags: (_, error, { categoryId: id, data }) =>
+        error
+          ? []
+          : [
+              tags.list,
+              tags.item(id),
+              tags.relation(id),
+              ...(data.name !== undefined || data.sortOrder !== undefined
+                ? [tags.options]
+                : []),
+              ...(data.sortOrder !== undefined ? [productTags.list] : []),
+            ],
     }),
     updateCategoryVisibility: builder.mutation<
       CategoryDto,
@@ -103,14 +113,16 @@ export const categoriesApi = restaurantAuthApi.injectEndpoints({
           listPatches.forEach((patch) => patch.undo());
         }
       },
-      invalidatesTags: [CATEGORY_TAG],
+      invalidatesTags: (_, error, { categoryId: id }) =>
+        error ? [] : [tags.relation(id), tags.item(id)],
     }),
     deleteCategory: builder.mutation<CategoryDto, CategoryPathParams>({
       query: ({ categoryId }) => ({
         url: API_ROUTES.restaurantCategory(categoryId),
         method: "DELETE",
       }),
-      invalidatesTags: [CATEGORY_TAG],
+      invalidatesTags: (_, error, { categoryId: id }) =>
+        error ? [] : [tags.list, tags.options, tags.item(id)],
     }),
   }),
 });

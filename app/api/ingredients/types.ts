@@ -1,21 +1,20 @@
+import type { Page } from "@/app/api/common/list-query";
 import type {
+  IngredientOptionDto,
   CreateIngredientRequest,
   ResolvedSearchPaginationQuery,
   UpdateIngredientRequest,
 } from "@/api-contracts";
 import type { Ingredient } from "@/app/generated/prisma/client";
 
-export type IngredientPage = {
-  items: Ingredient[];
-  total: number;
-};
+export type IngredientPage = Page<Ingredient>;
 
 export interface IngredientRepository {
   findPage(
     restaurantId: string,
     query: ResolvedSearchPaginationQuery
   ): Promise<IngredientPage>;
-  findOptions(restaurantId: string): Promise<Ingredient[]>;
+  findOptions(restaurantId: string): Promise<IngredientOptionDto[]>;
   findById(
     restaurantId: string,
     ingredientId: string

@@ -1,13 +1,10 @@
-import type { SuperAdminUserDto } from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
-import { getCurrentSuperAdmin } from "@/app/api/super-admin/auth";
+import { getBearerToken } from "@/lib/auth/bearer-token";
+import { apiHandler } from "@/app/api/common/api-handler";
+import { userService } from "@/app/api/users/user.service";
 
-export const GET = async (request: Request) => {
-  try {
-    const user = await getCurrentSuperAdmin(request);
-
-    return ApiResponse.success<SuperAdminUserDto>(user);
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось проверить авторизацию");
+export const GET = apiHandler(
+  "Не удалось проверить авторизацию",
+  async (request) => {
+    return userService.getCurrentSuperAdmin(await getBearerToken(request));
   }
-};
+);

@@ -1,3 +1,4 @@
+import { quoteOrder } from "@/lib/pricing/quote-order";
 import assert from "node:assert/strict";
 import { randomInt, randomUUID } from "node:crypto";
 import { systemDb } from "@/lib/prisma";
@@ -82,6 +83,88 @@ async function main(): Promise<void> {
       },
     });
     const productPath = `/api/admin/products/${product.id}`;
+    const detail = await (await request(productPath, ownerToken)).json();
+    assert.equal(detail.imageRevision, 0);
+    assert(!("imageKey" in detail));
+    const productPage = await (
+      await request("/api/admin/products", ownerToken)
+    ).json();
+    assert.equal(productPage.items.length, 1);
+    assert.deepEqual(productPage.items[0].variants, [{ isAvailable: true }]);
+    assert(!("addons" in productPage.items[0]));
+    assert.equal(
+      (await request("/api/admin/products?page=1000000", ownerToken)).status,
+      400
+    );
+    const selection = {
+      productId: product.id,
+      variantId: detail.variants[0].id,
+      quantity: 2,
+      unitPrice: 1,
+    };
+    const quote = await quoteOrder(ids[0], [selection]);
+    assert.equal(quote.total, 60000);
+    assert.equal(quote.lines[0].unitPrice, 30000);
+    await assert.rejects(quoteOrder(ids[1], [selection]), { status: 409 });
+    await assert.rejects(
+      quoteOrder(ids[0], [{ ...selection, addonIds: ["unknown"] }]),
+      { status: 409 }
+    );
+    const write = async (path: string, method: string, body?: object) =>
+      fetch(base + path, {
+        method,
+        headers: {
+          Authorization: `Bearer ${ownerToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    const removeImage = () =>
+      write(productPath + "/image?imageRevision=0", "DELETE");
+    assert.equal((await write(productPath + "/image", "DELETE")).status, 400);
+    const removed = await removeImage();
+    assert.equal(removed.status, 200, await removed.clone().text());
+    assert.equal((await removed.json()).imageRevision, 1);
+    assert.equal((await removeImage()).status, 409);
+    const created = await write("/api/admin/products", "POST", {
+      categoryId: category.id,
+      name: "Второй",
+      variants: [{ price: 1000 }],
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const second = await created.json();
+    assert.equal(second.sortOrder, 1000);
+    const secondPath = "/api/admin/products/" + second.id;
+    const updated = await write(secondPath, "PATCH", {
+      variants: [
+        { id: second.variants[0].id, name: "Small", price: 1100 },
+        { name: "Large", price: 1500 },
+      ],
+    });
+    assert.equal(updated.status, 200, await updated.clone().text());
+    const changedVariants = (await updated.json()).variants;
+    assert.equal(changedVariants[0].id, second.variants[0].id);
+    assert.equal(changedVariants[1].price, 1500);
+    const renamed = await write(secondPath, "PATCH", {
+      name: "Новое название",
+    });
+    assert.equal(renamed.status, 200, await renamed.clone().text());
+    assert.deepEqual((await renamed.json()).variants, changedVariants);
+    const positionPath = productPath + "/position";
+    const move = { direction: "down", neighborId: second.id };
+    for (let i = 0; i < 2; i++) {
+      const response = await write(positionPath, "PATCH", move);
+      assert.equal(response.status, 200, await response.clone().text());
+    }
+    const reordered = await (
+      await request("/api/admin/products", ownerToken)
+    ).json();
+    assert.equal(reordered.items[0].id, second.id);
+    assert.equal(
+      (await write(positionPath, "PATCH", { ...move, neighborId: "stale" }))
+        .status,
+      409
+    );
     const productPatch = (path: string, token: string, isAvailable: boolean) =>
       fetch(`${base}${path}`, {
         method: "PATCH",
@@ -105,7 +188,15 @@ async function main(): Promise<void> {
         isAvailable
       );
       assert.equal(response.status, 200, await response.clone().text());
-      assert.equal((await response.json()).isAvailable, isAvailable);
+      const changed = await response.json();
+      assert.equal(changed.isAvailable, isAvailable);
+      assert.deepEqual(Object.keys(changed).sort(), [
+        "id",
+        "isAvailable",
+        "updatedAt",
+      ]);
+      if (!isAvailable)
+        await assert.rejects(quoteOrder(ids[0], [selection]), { status: 409 });
       assert.equal(await isOnStorefront(), isAvailable);
     }
     assert.equal(
@@ -174,16 +265,47 @@ async function main(): Promise<void> {
       (await request("/api/super-admin/me", employeeToken)).status,
       401
     );
-    await systemDb.user.update({
-      where: { id: employee.id },
-      data: { isActive: false },
+    const setStatus = (
+      token: string,
+      isActive: boolean,
+      userId = employee.id
+    ) =>
+      fetch(`${base}/api/admin/employees/${userId}/status`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isActive, restaurantId: ids[1], role: "OWNER" }),
+      });
+    const page = await request(
+      "/api/admin/employees?page=1&limit=1",
+      ownerToken
+    );
+    assert.equal(page.status, 200);
+    const { items, pagination } = await page.json();
+    assert.deepEqual(pagination, {
+      page: 1,
+      limit: 1,
+      total: 1,
+      totalPages: 1,
     });
-    assert.equal((await request("/api/admin/me", employeeToken)).status, 401);
-    await systemDb.user.update({
-      where: { id: employee.id },
-      data: { isActive: true },
-    });
-    assert.equal((await request("/api/admin/me", employeeToken)).status, 401);
+    assert.equal(items[0].id, employee.id);
+    assert.equal("password" in items[0], false);
+    const owner = await (await request("/api/admin/me", ownerToken)).json();
+    assert.equal((await setStatus(employeeToken, false)).status, 403);
+    assert.equal((await setStatus(otherToken, false)).status, 404);
+    assert.equal((await setStatus(ownerToken, false, owner.id)).status, 404);
+    assert.equal((await request("/api/admin/me", employeeToken)).status, 200);
+    for (const active of [false, true]) {
+      const result = await setStatus(ownerToken, active);
+      assert.equal(result.status, 200, await result.clone().text());
+      const changed = await result.json();
+      assert.equal(changed.isActive, active);
+      assert.equal(changed.role, "EMPLOYEE");
+      assert.equal(changed.restaurantId, ids[0]);
+      assert.equal((await request("/api/admin/me", employeeToken)).status, 401);
+    }
     const freshToken = await login("a", employee.email!);
     await systemDb.user.update({
       where: { id: employee.id },

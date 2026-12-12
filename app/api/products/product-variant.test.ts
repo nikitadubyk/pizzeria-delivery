@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ProductVariantService } from "./product-variant.service";
+import {
+  prepareNewVariants,
+  prepareVariantUpdates,
+  variantChanges,
+} from "./product-variant";
 
-describe("ProductVariantService", () => {
+describe("Product variants", () => {
   it("prepares simple and named variants in display order", () => {
-    const service = new ProductVariantService();
-
     assert.deepEqual(
-      service.prepareForCreate([
+      prepareNewVariants([
         { price: 15_000 },
         {
           name: "Большой",
@@ -37,10 +39,8 @@ describe("ProductVariantService", () => {
   });
 
   it("keeps existing ids while preparing a replacement", () => {
-    const service = new ProductVariantService();
-
     assert.equal(
-      service.prepareForUpdate([
+      prepareVariantUpdates([
         { id: "variant-id", name: "30 см", price: 57_900 },
       ])[0].id,
       "variant-id"
@@ -48,8 +48,7 @@ describe("ProductVariantService", () => {
   });
 
   it("uses the checked restaurant relation when adding to an existing product", () => {
-    const service = new ProductVariantService();
-    const [variant] = service.createForExistingProduct("restaurant-id", [
+    const [variant] = variantChanges("restaurant-id", [
       {
         name: "44 см",
         price: 79_900,
@@ -57,7 +56,7 @@ describe("ProductVariantService", () => {
         isAvailable: true,
         sortOrder: 1,
       },
-    ]);
+    ]).create;
 
     assert.deepEqual(variant.restaurant, {
       connect: { id: "restaurant-id" },
@@ -66,13 +65,13 @@ describe("ProductVariantService", () => {
   });
 
   it("lets the parent relation scope variants created with a new product", () => {
-    const service = new ProductVariantService();
-    const [variant] = service.createForNewProduct([
+    const [variant] = prepareNewVariants([
       {
         price: 57_900,
-        sortOrder: 0,
+        id: "ignored",
       },
     ]);
+    assert.equal("id" in variant, false);
 
     assert.equal("restaurantId" in variant, false);
     assert.equal("restaurant" in variant, false);

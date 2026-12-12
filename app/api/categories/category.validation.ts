@@ -1,3 +1,4 @@
+import { patchSchema, requiredIdSchema } from "@/app/api/common/validation";
 import {
   CATEGORY_LIST_DEFAULT_LIMIT,
   CATEGORY_LIST_MAX_LIMIT,
@@ -30,10 +31,7 @@ export const categoryListQuerySchema = createSearchPaginationSchema({
 });
 
 export const categoryPathParamsSchema = yup.object({
-  categoryId: yup
-    .string()
-    .trim()
-    .required("Идентификатор категории обязателен"),
+  categoryId: requiredIdSchema("Идентификатор категории обязателен"),
 });
 
 export const updateCategoryVisibilityRequestSchema = yup.object({
@@ -46,17 +44,6 @@ export const createCategoryRequestSchema = yup.object({
   isPublished: isPublishedSchema.optional(),
 });
 
-export const updateCategoryRequestSchema = yup
-  .object({
-    name: nameSchema.optional(),
-    sortOrder: sortOrderSchema.optional(),
-    isPublished: isPublishedSchema.optional(),
-  })
-  .test(
-    "at-least-one-field",
-    "Передайте хотя бы одно поле для обновления",
-    (value) =>
-      value.name !== undefined ||
-      value.sortOrder !== undefined ||
-      value.isPublished !== undefined
-  );
+export const updateCategoryRequestSchema = patchSchema(
+  createCategoryRequestSchema
+);

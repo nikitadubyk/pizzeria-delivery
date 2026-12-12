@@ -3,9 +3,9 @@
 import { Box } from "@mantine/core";
 import { IconPhoto } from "@tabler/icons-react";
 
-import type { ProductDto } from "@/api-contracts";
+import type { ProductListItemDto } from "@/api-contracts";
 
-export const ProductImage = ({ product }: { product: ProductDto }) => (
+export const ProductImage = ({ product }: { product: ProductListItemDto }) => (
   <div className="border-border bg-surface grid size-12 place-items-center overflow-hidden rounded-lg border">
     {product.imageUrl ? (
       <Box

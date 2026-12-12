@@ -132,3 +132,18 @@ For deployment, build with `npm run build`, then run
 - Persist important business data through Prisma models instead of local-only UI state.
 - Keep changes small, typed, and aligned with the existing Next.js App Router structure.
 - Run lint/build checks when touching application code or Prisma schema.
+
+## Catalog development
+
+Run `npm run db:migrate:deploy` and `npx prisma generate` before using the updated
+catalog. Migration `20261212130000_manage_product_images` removes the legacy
+Product.isPublished column. Back up that column first if you need its history.
+The current Product.isAvailable and Category.isPublished values are preserved.
+
+The editor sends changed fields only. See [Prisma notes](prisma/prisma.md)
+for product list projections, position changes and image revision checks.
+
+Prices in `lib/pricing` use integer kopecks. The storefront rounds the discount
+per variant before adding extras. The server helper `quoteOrder` takes the
+resolved restaurant id and cart selections, verifies the active catalog and
+recalculates prices and delivery. It does not create an order.

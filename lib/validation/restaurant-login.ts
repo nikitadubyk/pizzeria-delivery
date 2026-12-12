@@ -1,3 +1,4 @@
+import { passwordByteLengthTest } from "./password";
 import * as yup from "yup";
 import {
   MAX_PASSWORD_LENGTH,
@@ -32,5 +33,6 @@ export const restaurantLoginSchema: yup.ObjectSchema<RestaurantLoginInput> =
         MAX_PASSWORD_LENGTH,
         `Пароль не должен превышать ${MAX_PASSWORD_LENGTH} символов`
       )
+      .test(passwordByteLengthTest)
       .required("Введите пароль"),
   });

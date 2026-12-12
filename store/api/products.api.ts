@@ -1,7 +1,10 @@
+import { productTags as tags, categoryTags, addonTags } from "./entity-tags";
 import type {
   CreateProductRequest,
   MoveProductApiRequest,
   ProductDto,
+  ProductAvailabilityDto,
+  ProductImageDto,
   ProductListQuery,
   ProductListResponse,
   ProductPathParams,
@@ -12,8 +15,6 @@ import type {
 
 import { API_ROUTES, URL } from "./config";
 import { restaurantAuthApi } from "./restaurant-auth.api";
-
-export const PRODUCT_TAG = "Product" as const;
 
 type ProductListApiQuery = ResolvedSearchPaginationQuery &
   Pick<ProductListQuery, "categoryId" | "groupByCategory" | "isAvailable">;
@@ -26,14 +27,31 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
         method: "GET",
         params,
       }),
-      providesTags: [PRODUCT_TAG, "Category"],
+      providesTags: (result, _, query) => [
+        ...tags.page(result),
+        ...[...new Set((result?.items ?? []).map((p) => p.categoryId))].map(
+          categoryTags.relation
+        ),
+        ...(query.isAvailable !== undefined ? [tags.item("FILTERED")] : []),
+      ],
     }),
     getProduct: builder.query<ProductDto, ProductPathParams>({
       query: ({ productId }) => ({
         url: API_ROUTES.restaurantProduct(productId),
         method: "GET",
       }),
-      providesTags: [PRODUCT_TAG, "Category"],
+      providesTags: (result, _, { productId }) => [
+        tags.item(productId),
+        ...(result
+          ? [
+              tags.relation(result.categoryId),
+              categoryTags.relation(result.categoryId),
+              ...result.addons.map(({ addonId }) =>
+                addonTags.relation(addonId)
+              ),
+            ]
+          : []),
+      ],
     }),
     createProduct: builder.mutation<ProductDto, CreateProductRequest>({
       query: (data) => ({
@@ -41,7 +59,7 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: [PRODUCT_TAG],
+      invalidatesTags: (_, error) => (error ? [] : [tags.list]),
     }),
     updateProduct: builder.mutation<ProductDto, UpdateProductApiRequest>({
       query: ({ productId, data }) => ({
@@ -49,7 +67,8 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [PRODUCT_TAG],
+      invalidatesTags: (_, error, { productId: id }) =>
+        error ? [] : [tags.item(id), tags.list],
     }),
     moveProduct: builder.mutation<null, MoveProductApiRequest>({
       query: ({ productId, data }) => ({
@@ -57,10 +76,11 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [PRODUCT_TAG],
+      invalidatesTags: (_, error, { productId: id, categoryId }) =>
+        error ? [] : [tags.list, tags.item(id), tags.relation(categoryId)],
     }),
     updateProductAvailability: builder.mutation<
-      ProductDto,
+      ProductAvailabilityDto,
       UpdateProductAvailabilityApiRequest
     >({
       query: ({ productId, data }) => ({
@@ -72,55 +92,70 @@ export const productsApi = restaurantAuthApi.injectEndpoints({
         { productId, data },
         { dispatch, getState, queryFulfilled }
       ) => {
-        const listPatches = productsApi.util
-          .selectCachedArgsForQuery(getState(), "getProducts")
-          .filter((query) => query.isAvailable === undefined)
-          .map((query) =>
-            dispatch(
-              productsApi.util.updateQueryData(
-                "getProducts",
-                query,
-                (draft) => {
-                  const product = draft.items.find(
-                    (item) => item.id === productId
-                  );
-                  if (product) product.isAvailable = data.isAvailable;
-                }
+        const apply = (
+          fields: Pick<ProductAvailabilityDto, "isAvailable"> &
+            Partial<Pick<ProductAvailabilityDto, "updatedAt">>
+        ) => {
+          const listPatches = productsApi.util
+            .selectCachedArgsForQuery(getState(), "getProducts")
+            .filter((query) => query.isAvailable === undefined)
+            .map((query) =>
+              dispatch(
+                productsApi.util.updateQueryData(
+                  "getProducts",
+                  query,
+                  (draft) => {
+                    const product = draft.items.find(
+                      (item) => item.id === productId
+                    );
+                    if (product) Object.assign(product, fields);
+                  }
+                )
               )
+            );
+          const productPatch = dispatch(
+            productsApi.util.updateQueryData(
+              "getProduct",
+              { productId },
+              (draft) => {
+                Object.assign(draft, fields);
+              }
             )
           );
-        const productPatch = dispatch(
-          productsApi.util.updateQueryData(
-            "getProduct",
-            { productId },
-            (draft) => {
-              draft.isAvailable = data.isAvailable;
-            }
-          )
-        );
 
+          return [productPatch, ...listPatches];
+        };
+        const patches = apply(data);
         try {
-          await queryFulfilled;
+          const {
+            data: { isAvailable, updatedAt },
+          } = await queryFulfilled;
+          apply({ isAvailable, updatedAt });
         } catch {
-          productPatch.undo();
-          listPatches.forEach((patch) => patch.undo());
+          patches.forEach((patch) => patch.undo());
         }
       },
-      invalidatesTags: [PRODUCT_TAG],
+      invalidatesTags: (_, error) => (error ? [] : [tags.item("FILTERED")]),
     }),
     deleteProduct: builder.mutation<ProductDto, ProductPathParams>({
       query: ({ productId }) => ({
         url: API_ROUTES.restaurantProduct(productId),
         method: "DELETE",
       }),
-      invalidatesTags: [PRODUCT_TAG],
+      invalidatesTags: (_, error, { productId: id }) =>
+        error ? [] : [tags.list, tags.item(id)],
     }),
-    removeProductImage: builder.mutation<ProductDto, ProductPathParams>({
-      query: ({ productId }) => ({
+    removeProductImage: builder.mutation<
+      ProductImageDto,
+      ProductPathParams & { imageRevision: number }
+    >({
+      query: ({ productId, imageRevision }) => ({
         url: API_ROUTES.restaurantProductImage(productId),
+        params: { imageRevision },
         method: "DELETE",
       }),
-      invalidatesTags: [PRODUCT_TAG],
+      invalidatesTags: (_, error, { productId: id }) =>
+        error ? [] : [tags.item(id)],
     }),
   }),
 });

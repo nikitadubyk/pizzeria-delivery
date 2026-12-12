@@ -1,5 +1,6 @@
 "use client";
 
+import { getChangedFields } from "@/lib/changed-fields";
 import { IconEdit, IconUserPlus } from "@tabler/icons-react";
 import { Formik, type FormikHelpers } from "formik";
 import { useState } from "react";
@@ -81,10 +82,17 @@ export function EmployeeFormDialog({
 
     try {
       if (employee) {
-        await updateEmployee({
-          employeeId: employee.id,
-          data: profile,
-        }).unwrap();
+        const initial = formSession.employee ?? employee;
+        const patch = getChangedFields(profile, {
+          name: initial.name ?? "",
+          phone: initial.phone ?? "",
+          email: initial.email,
+        });
+        if (patch)
+          await updateEmployee({
+            employeeId: employee.id,
+            data: patch,
+          }).unwrap();
         showSuccessNotification({ message: "Данные сотрудника обновлены" });
       } else {
         await createEmployee({

@@ -1,3 +1,4 @@
+import { patchSchema, requiredIdSchema } from "@/app/api/common/validation";
 import {
   INGREDIENT_LIST_DEFAULT_LIMIT,
   INGREDIENT_LIST_MAX_LIMIT,
@@ -20,16 +21,9 @@ export const ingredientListQuerySchema = createSearchPaginationSchema({
   maxLimit: INGREDIENT_LIST_MAX_LIMIT,
 });
 export const ingredientPathParamsSchema = yup.object({
-  ingredientId: yup
-    .string()
-    .trim()
-    .required("Идентификатор ингредиента обязателен"),
+  ingredientId: requiredIdSchema("Идентификатор ингредиента обязателен"),
 });
 export const createIngredientRequestSchema = yup.object({ name: nameSchema });
-export const updateIngredientRequestSchema = yup
-  .object({ name: nameSchema.optional() })
-  .test(
-    "at-least-one-field",
-    "Передайте хотя бы одно поле для обновления",
-    (value) => value.name !== undefined
-  );
+export const updateIngredientRequestSchema = patchSchema(
+  createIngredientRequestSchema
+);

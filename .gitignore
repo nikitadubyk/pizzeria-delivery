@@ -25,6 +25,7 @@
 *.code-workspace
 
 # misc
+/.local-backups/
 .DS_Store
 *.pem
 

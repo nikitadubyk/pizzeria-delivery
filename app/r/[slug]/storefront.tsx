@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Prisma } from "@/app/generated/prisma/client";
 import { AppFooter } from "@/components/app-footer";
 import { RestaurantMenu } from "@/components/restaurant-menu";
 import { StorefrontLayout } from "@/components/storefront-layout";
 import { EmptyState } from "@/components/ui";
-import { findPublicRestaurantBySlug, getRestaurantDb } from "@/lib/prisma";
+import { findPublicRestaurantBySlug } from "@/lib/prisma";
 import { getStorefrontMenu, hasStorefrontProduct } from "@/lib/storefront-menu";
 import { isRestaurantSlug } from "@/lib/validation/restaurant-slug";
 
@@ -18,27 +17,6 @@ export const storefrontMetadata: Metadata = {
   robots: { index: false },
 };
 
-async function getStorefrontPrimaryColor(
-  restaurantId: string
-): Promise<string | null> {
-  try {
-    const settings = await getRestaurantDb(restaurantId).restaurant.findUnique({
-      where: { id: restaurantId },
-      select: { primaryColor: true },
-    });
-    return settings?.primaryColor ?? null;
-  } catch (error) {
-    // The color column is optional during the rollout of storefront branding.
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2022"
-    ) {
-      return null;
-    }
-    throw error;
-  }
-}
-
 export async function RestaurantStorefront({
   slug,
   productSlug,
@@ -49,10 +27,7 @@ export async function RestaurantStorefront({
   if (!restaurant) notFound();
 
   const isActive = restaurant.status === "ACTIVE";
-  const [primaryColor, categories] = await Promise.all([
-    getStorefrontPrimaryColor(restaurant.id),
-    isActive ? getStorefrontMenu(restaurant.id) : [],
-  ]);
+  const categories = isActive ? await getStorefrontMenu(restaurant.id) : [];
   if (productSlug && !hasStorefrontProduct(categories, productSlug)) notFound();
 
   const homeHref = `/r/${slug}`;
@@ -77,7 +52,7 @@ export async function RestaurantStorefront({
         pizzeriaName: restaurant.name,
         topLinks,
       }}
-      primaryColor={primaryColor}
+      primaryColor={restaurant.primaryColor}
     >
       {isActive ? (
         <RestaurantMenu

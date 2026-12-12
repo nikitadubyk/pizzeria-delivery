@@ -1,3 +1,4 @@
+import { patchSchema, requiredIdSchema } from "@/app/api/common/validation";
 import {
   ADDON_LIST_DEFAULT_LIMIT,
   ADDON_LIST_MAX_LIMIT,
@@ -30,11 +31,7 @@ export const addonListQuerySchema = createSearchPaginationSchema({
 });
 
 export const addonPathParamsSchema = yup.object({
-  addonId: yup.string().trim().required("Идентификатор добавки обязателен"),
-});
-
-export const removeAddonImageRequestSchema = yup.object({
-  imageRevision: yup.number().integer().min(0).max(2_147_483_647).required(),
+  addonId: requiredIdSchema("Идентификатор добавки обязателен"),
 });
 
 export const createAddonRequestSchema = yup.object({
@@ -43,17 +40,7 @@ export const createAddonRequestSchema = yup.object({
   isAvailable: yup.boolean().optional(),
 });
 
-export const updateAddonRequestSchema = yup
-  .object({
-    name: nameSchema.optional(),
-    price: priceSchema.optional(),
-    isAvailable: yup.boolean().optional(),
-  })
-  .test(
-    "at-least-one-field",
-    "Передайте хотя бы одно поле для обновления",
-    (value) => Object.values(value).some((field) => field !== undefined)
-  );
+export const updateAddonRequestSchema = patchSchema(createAddonRequestSchema);
 
 export const updateAddonAvailabilityRequestSchema = yup.object({
   isAvailable: yup.boolean().required("Укажите доступность добавки"),

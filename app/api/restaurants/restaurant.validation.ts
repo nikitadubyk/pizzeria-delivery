@@ -1,3 +1,4 @@
+import { patchSchema, requiredIdSchema } from "@/app/api/common/validation";
 import {
   RESTAURANT_LIST_DEFAULT_LIMIT,
   RESTAURANT_LIST_MAX_LIMIT,
@@ -27,10 +28,7 @@ export const restaurantListQuerySchema = createSearchPaginationSchema({
 });
 
 export const restaurantPathParamsSchema = yup.object({
-  restaurantId: yup
-    .string()
-    .trim()
-    .required("Идентификатор ресторана обязателен"),
+  restaurantId: requiredIdSchema("Идентификатор ресторана обязателен"),
 });
 
 export const createRestaurantRequestSchema = yup.object({
@@ -39,17 +37,6 @@ export const createRestaurantRequestSchema = yup.object({
   status: statusSchema.optional(),
 });
 
-export const updateRestaurantRequestSchema = yup
-  .object({
-    name: nameSchema.optional(),
-    slug: restaurantSlugSchema.optional(),
-    status: statusSchema.optional(),
-  })
-  .test(
-    "at-least-one-field",
-    "Передайте хотя бы одно поле для обновления",
-    (value) =>
-      value.name !== undefined ||
-      value.slug !== undefined ||
-      value.status !== undefined
-  );
+export const updateRestaurantRequestSchema = patchSchema(
+  createRestaurantRequestSchema
+);

@@ -21,12 +21,28 @@ export const validateRequestData = async <T>(
   }
 };
 
-export const validateRequestBody = async <T>(
+export async function validateRequestBody<T>(
   request: Request,
   schema: Schema<T>
-): Promise<T> => validateRequestData<T>(await request.json(), schema);
+): Promise<T> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new ApiError("Некорректное тело запроса", HttpStatus.BAD_REQUEST);
+    }
+    throw error;
+  }
+  return validateRequestData(body, schema);
+}
 
-export const validateRouteParams = <T>(
-  params: unknown,
+export function validateSearchParams<T>(
+  request: Request,
   schema: Schema<T>
-): Promise<T> => validateRequestData<T>(params, schema);
+): Promise<T> {
+  return validateRequestData(
+    Object.fromEntries(new URL(request.url).searchParams),
+    schema
+  );
+}

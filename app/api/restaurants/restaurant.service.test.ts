@@ -1,13 +1,13 @@
+import type { SuperAdminDb } from "@/lib/prisma";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { Restaurant } from "@/app/generated/prisma/client";
-import { HttpStatus } from "@/app/api/common/api-response";
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import dayjs from "dayjs";
 
 import {
   RestaurantService,
-  RestaurantServiceError,
   type RestaurantRepository,
 } from "./restaurant.service";
 import type { ManagedImageStorage } from "@/lib/images/types";
@@ -38,30 +38,32 @@ const createRepository = (
   ...overrides,
 });
 
+const adminDb = {} as SuperAdminDb;
+
 describe("RestaurantService", () => {
   it("returns a restaurant page through the super-admin repository", async () => {
     const restaurants = [createRestaurant()];
     const service = new RestaurantService(
       createRepository({
-        findPage: async (superAdminId, pagination) => {
-          assert.equal(superAdminId, "super-admin-id");
+        findPage: async (db, pagination) => {
+          assert.equal(db, adminDb);
           assert.deepEqual(pagination, { page: 2, limit: 10 });
           return { items: restaurants, total: 11 };
         },
       })
     );
 
-    assert.deepEqual(
-      await service.getPage("super-admin-id", { page: 2, limit: 10 }),
-      { items: restaurants, total: 11 }
-    );
+    assert.deepEqual(await service.getPage(adminDb, { page: 2, limit: 10 }), {
+      items: restaurants,
+      total: 11,
+    });
   });
 
   it("creates a restaurant with validated input", async () => {
     const service = new RestaurantService(
       createRepository({
-        create: async (superAdminId, data) => {
-          assert.equal(superAdminId, "super-admin-id");
+        create: async (db, data) => {
+          assert.equal(db, adminDb);
           assert.deepEqual(data, {
             name: "Pizza Place",
             slug: "pizza-place",
@@ -71,7 +73,7 @@ describe("RestaurantService", () => {
       })
     );
 
-    const restaurant = await service.create("super-admin-id", {
+    const restaurant = await service.create(adminDb, {
       name: "Pizza Place",
       slug: "pizza-place",
     });
@@ -83,18 +85,17 @@ describe("RestaurantService", () => {
     const service = new RestaurantService(createRepository());
 
     await assert.rejects(
-      service.getById("super-admin-id", "missing-id"),
+      service.getById(adminDb, "missing-id"),
       (error: unknown) =>
-        error instanceof RestaurantServiceError &&
-        error.status === HttpStatus.NOT_FOUND
+        error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
     );
   });
 
   it("updates only provided restaurant fields", async () => {
     const service = new RestaurantService(
       createRepository({
-        update: async (superAdminId, restaurantId, data) => {
-          assert.equal(superAdminId, "super-admin-id");
+        update: async (db, restaurantId, data) => {
+          assert.equal(db, adminDb);
           assert.equal(restaurantId, "restaurant-id");
           assert.deepEqual(data, { status: "SUSPENDED" });
           return createRestaurant(data);
@@ -102,7 +103,7 @@ describe("RestaurantService", () => {
       })
     );
 
-    const restaurant = await service.update("super-admin-id", "restaurant-id", {
+    const restaurant = await service.update(adminDb, "restaurant-id", {
       status: "SUSPENDED",
     });
 
@@ -113,8 +114,8 @@ describe("RestaurantService", () => {
     const deletedImageKeys: string[][] = [];
     const service = new RestaurantService(
       createRepository({
-        delete: async (superAdminId, restaurantId) => {
-          assert.equal(superAdminId, "super-admin-id");
+        delete: async (db, restaurantId) => {
+          assert.equal(db, adminDb);
           assert.equal(restaurantId, "restaurant-id");
           return {
             restaurant: createRestaurant(),
@@ -130,7 +131,7 @@ describe("RestaurantService", () => {
     );
 
     assert.equal(
-      (await service.delete("super-admin-id", "restaurant-id")).id,
+      (await service.delete(adminDb, "restaurant-id")).id,
       "restaurant-id"
     );
     assert.deepEqual(deletedImageKeys, [["image-one", "image-two"]]);
@@ -152,10 +153,7 @@ describe("RestaurantService", () => {
       }
     );
 
-    assert.equal(
-      await service.delete("super-admin-id", restaurant.id),
-      restaurant
-    );
+    assert.equal(await service.delete(adminDb, restaurant.id), restaurant);
     assert.deepEqual(attempts, [["addon-photo"], ["addon-photo"]]);
     assert.equal(log.mock.callCount(), 1);
   });

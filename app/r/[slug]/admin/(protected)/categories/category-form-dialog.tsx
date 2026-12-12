@@ -1,5 +1,6 @@
 "use client";
 
+import { getChangedFields } from "@/lib/changed-fields";
 import { IconCategoryPlus, IconEdit } from "@tabler/icons-react";
 import { Formik, type FormikHelpers } from "formik";
 
@@ -45,7 +46,12 @@ export function CategoryFormDialog({
       };
 
       if (category) {
-        await updateCategory({ categoryId: category.id, data }).unwrap();
+        const patch = getChangedFields(data, category);
+        if (patch)
+          await updateCategory({
+            categoryId: category.id,
+            data: patch,
+          }).unwrap();
         showSuccessNotification({ message: "Категория обновлена" });
       } else {
         await createCategory(data).unwrap();

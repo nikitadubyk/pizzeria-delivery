@@ -4,8 +4,26 @@ import { describe, it } from "node:test";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import { getProductMoveChanges } from "./product-order";
 
+function move(
+  positions: { id: string; sortOrder: number }[],
+  id: string,
+  input: Parameters<typeof getProductMoveChanges>[1]
+) {
+  const index = positions.findIndex((p) => p.id === id);
+  return getProductMoveChanges(
+    id,
+    input,
+    async (up, take) =>
+      (up
+        ? positions.slice(0, index).reverse()
+        : positions.slice(index + 1)
+      ).slice(0, take),
+    async () => [...positions]
+  );
+}
+
 describe("product positions", () => {
-  it("swaps only the adjacent products when positions are unique", () => {
+  it("moves only one product when there is space", async () => {
     const positions = [
       { id: "a", sortOrder: 0 },
       { id: "b", sortOrder: 4 },
@@ -13,18 +31,15 @@ describe("product positions", () => {
     ];
 
     assert.deepEqual(
-      getProductMoveChanges(positions, "b", {
+      await move(positions, "b", {
         direction: "down",
         neighborId: "c",
       }),
-      [
-        { id: "b", sortOrder: 8 },
-        { id: "c", sortOrder: 4 },
-      ]
+      [{ id: "b", sortOrder: 1008 }]
     );
   });
 
-  it("preserves the other products' relative order when positions are tied", () => {
+  it("preserves the other products' relative order when positions are tied", async () => {
     const positions = [
       { id: "a", sortOrder: 0 },
       { id: "b", sortOrder: 0 },
@@ -33,37 +48,66 @@ describe("product positions", () => {
     ];
 
     assert.deepEqual(
-      getProductMoveChanges(positions, "c", {
+      await move(positions, "c", {
         direction: "up",
         neighborId: "b",
       }),
       [
-        { id: "c", sortOrder: 1 },
-        { id: "b", sortOrder: 2 },
-        { id: "d", sortOrder: 3 },
+        { id: "a", sortOrder: 1000 },
+        { id: "c", sortOrder: 2000 },
+        { id: "b", sortOrder: 3000 },
+        { id: "d", sortOrder: 4000 },
       ]
     );
   });
 
-  it("treats a repeated request as complete and rejects a stale neighbor", () => {
+  it("does not load the category when a gap exists", async () => {
+    const changes = await getProductMoveChanges(
+      "p",
+      { direction: "up", neighborId: "n" },
+      async (up, take) => {
+        assert.equal(up, true);
+        assert.equal(take, 2);
+        return [
+          { id: "n", sortOrder: 20 },
+          { id: "other", sortOrder: 10 },
+        ];
+      },
+      async () => assert.fail("Unexpected category scan")
+    );
+    assert.deepEqual(changes, [{ id: "p", sortOrder: 15 }]);
+  });
+  it("uses the midpoint between two neighbors", async () => {
+    const positions = [0, 5, 10].map((sortOrder, id) => ({
+      sortOrder,
+      id: String(id),
+    }));
+    assert.deepEqual(
+      await move(positions, "2", {
+        direction: "up",
+        neighborId: "1",
+      }),
+      [{ id: "2", sortOrder: 2 }]
+    );
+  });
+  it("treats a repeated request as complete and rejects a stale neighbor", async () => {
     const positions = [
       { id: "a", sortOrder: 0 },
       { id: "b", sortOrder: 1 },
     ];
 
     assert.deepEqual(
-      getProductMoveChanges(positions, "a", {
+      await move(positions, "a", {
         direction: "up",
         neighborId: "b",
       }),
       []
     );
-    assert.throws(
-      () =>
-        getProductMoveChanges(positions, "a", {
-          direction: "down",
-          neighborId: "c",
-        }),
+    await assert.rejects(
+      move(positions, "a", {
+        direction: "down",
+        neighborId: "c",
+      }),
       (error) =>
         error instanceof ApiError && error.status === HttpStatus.CONFLICT
     );

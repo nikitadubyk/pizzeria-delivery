@@ -1,5 +1,6 @@
 "use client";
 
+import { getChangedFields } from "@/lib/changed-fields";
 import {
   IconArrowLeft,
   IconDeviceFloppy,
@@ -122,21 +123,22 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
     if (!hasData || !hasCategories) return;
 
     let savedProduct: ProductDto | null = null;
-    const data = getProductRequestData(
-      values,
-      isEditing ? formRef.current?.initialValues.isAvailable : undefined
-    );
-
+    const data = getProductRequestData(values);
     try {
-      savedProduct = product
-        ? await updateProduct({ productId: product.id, data }).unwrap()
-        : await createProduct(data).unwrap();
+      if (product) {
+        const initial = formRef.current!.initialValues;
+        const patch = getChangedFields(data, getProductRequestData(initial));
+        savedProduct = patch
+          ? await updateProduct({ productId: product.id, data: patch }).unwrap()
+          : product;
+      } else {
+        savedProduct = await createProduct(data).unwrap();
+      }
 
       await saveProductImage({
-        currentImageUrl: product?.imageUrl,
         image: values.image,
         productId: savedProduct.id,
-        removeImage: values.removeImage,
+        removeImageRevision: values.removeImageRevision,
       });
 
       showSuccessNotification({
@@ -157,6 +159,19 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
             : errorMessage,
       });
 
+      // After a successful PATCH, retry only the failed image operation.
+      if (product && savedProduct && savedProduct !== product) {
+        const baseline = getProductFormInitialValues(savedProduct);
+        helpers.resetForm({ values: baseline });
+        await helpers.setValues(
+          {
+            ...baseline,
+            image: values.image,
+            removeImageRevision: values.removeImageRevision,
+          },
+          false
+        );
+      }
       if (!product && savedProduct) {
         router.replace(routes.menuEditProduct(savedProduct.id));
       }
@@ -327,7 +342,9 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                     <div className="gap-sm grid content-start">
                       <ImageDropzone
                         currentImageUrl={
-                          values.removeImage ? null : product?.imageUrl
+                          values.removeImageRevision !== null
+                            ? null
+                            : product?.imageUrl
                         }
                         disabled={pending}
                         label={
@@ -338,13 +355,17 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                         loading={uploadStage !== null}
                         onChange={(file) => {
                           void setFieldValue("image", file);
-                          if (file) void setFieldValue("removeImage", false);
+                          if (file)
+                            void setFieldValue("removeImageRevision", null);
                         }}
                         onRemoveCurrentImage={
                           product?.imageUrl
                             ? () => {
                                 void setFieldValue("image", null);
-                                void setFieldValue("removeImage", true);
+                                void setFieldValue(
+                                  "removeImageRevision",
+                                  product.imageRevision
+                                );
                               }
                             : undefined
                         }

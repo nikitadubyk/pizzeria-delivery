@@ -7,7 +7,7 @@ import type { ProductDto, ProductVariantDto } from "@/api-contracts";
 import { dialogOverlayDefaults } from "@/components/theme-dialog";
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/images/config";
 import { formatKopecks } from "@/lib/money";
-import { getDiscountedPrice } from "@/lib/price";
+import { calculateProductPrice } from "@/lib/pricing";
 
 import {
   ProductAddonPicker,
@@ -79,9 +79,11 @@ function ProductOrderContent({
     product.variants.find(({ id }) => id === variantId) ?? product.variants[0];
   const addons = product.addons ?? [];
   const selectedAddons = addons.filter(({ id }) => selectedIds.includes(id));
-  const total =
-    getDiscountedPrice(variant?.price ?? 0, product.discountPercent) +
-    selectedAddons.reduce((sum, { price }) => sum + price, 0);
+  const total = calculateProductPrice(
+    variant?.price ?? 0,
+    product.discountPercent,
+    selectedAddons
+  );
   const variantLabel = [variant?.name, variant?.weight]
     .filter(Boolean)
     .join(" · ");
@@ -156,7 +158,7 @@ function ProductOrderContent({
       >
         {variant ? (
           <Button
-            className="text-label-lg tabular-nums disabled:bg-primary! disabled:text-(--app-color-product-order-button-text)!"
+            className="text-label-lg disabled:bg-primary! tabular-nums disabled:text-(--app-color-product-order-button-text)!"
             disabled
             fullWidth
             radius="xl"

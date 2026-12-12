@@ -1,5 +1,6 @@
 "use client";
 
+import { addonTags } from "@/store/api/entity-tags";
 import { IconEdit, IconPlus } from "@tabler/icons-react";
 import { Formik, type FormikHelpers } from "formik";
 import { useState } from "react";
@@ -20,11 +21,7 @@ import {
   type AddonSaveBaseline,
 } from "@/lib/addon-form";
 import { uploadCatalogImage } from "@/lib/images/image-upload";
-import {
-  ADDON_TAG,
-  addonsApi,
-  useRemoveAddonImageMutation,
-} from "@/store/api/addons.api";
+import { addonsApi, useRemoveAddonImageMutation } from "@/store/api/addons.api";
 import { getApiErrorMessage } from "@/store/api/error";
 import { useAppDispatch } from "@/store/hooks";
 import { addonFormValidationSchema, getAddonFormInitialValues } from "./config";
@@ -74,7 +71,7 @@ export function AddonFormDialog({
 
       if (values.image) {
         await uploadCatalogImage({ addonId: saved.id }, { file: values.image });
-        dispatch(addonsApi.util.invalidateTags([ADDON_TAG]));
+        dispatch(addonsApi.util.invalidateTags([addonTags.item(saved.id)]));
       } else if (values.removeImageRevision !== null) {
         await removeAddonImage({
           addonId: saved.id,

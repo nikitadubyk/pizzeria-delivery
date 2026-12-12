@@ -1,67 +1,42 @@
-import type {
-  CreateIngredientRequest,
-  IngredientDto,
-  IngredientListResponse,
-  ResolvedSearchPaginationQuery,
-} from "@/api-contracts";
-import { ApiResponse, HttpStatus } from "@/app/api/common/api-response";
-import { createPaginationMeta } from "@/app/api/common/list-query";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
+import { restaurantHandler } from "@/app/api/admin/require-permission";
+import { HttpStatus } from "@/app/api/common/api-response";
+import { mapPage } from "@/app/api/common/list-query";
 import {
+  validateSearchParams,
   validateRequestBody,
-  validateRequestData,
 } from "@/app/api/common/validate-request";
 import { toIngredientDto } from "@/app/api/ingredients/ingredient.mapper";
 import { ingredientService } from "@/app/api/ingredients/ingredient.service";
 import {
-  createIngredientRequestSchema,
   ingredientListQuerySchema,
+  createIngredientRequestSchema,
 } from "@/app/api/ingredients/ingredient.validation";
-import { RESTAURANT_PERMISSION } from "@/lib/auth/restaurant-permissions";
-import { requireRestaurantPermission } from "../require-permission";
 
-export const GET = async (request: Request) => {
-  try {
-    const [identity, pagination] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_READ),
-      validateRequestData<ResolvedSearchPaginationQuery>(
-        Object.fromEntries(new URL(request.url).searchParams),
-        ingredientListQuerySchema
-      ),
-    ]);
-    const { page, limit } = pagination;
-    const { items, total } = await ingredientService.getPage(
-      identity.restaurant.id,
-      pagination
+export const GET = restaurantHandler(
+  P.MENU_READ,
+  "Не удалось получить ингредиенты",
+  async (identity, request) => {
+    const query = await validateSearchParams(
+      request,
+      ingredientListQuerySchema
     );
-
-    return ApiResponse.success<IngredientListResponse>({
-      items: items.map(toIngredientDto),
-      pagination: createPaginationMeta({ page, limit, total }),
-    });
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось получить ингредиенты");
+    const page = await ingredientService.getPage(identity.restaurant.id, query);
+    return mapPage(page, query, toIngredientDto);
   }
-};
+);
 
-export const POST = async (request: Request) => {
-  try {
-    const [identity, input] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_MANAGE),
-      validateRequestBody<CreateIngredientRequest>(
-        request,
-        createIngredientRequestSchema
-      ),
-    ]);
-    const ingredient = await ingredientService.create(
-      identity.restaurant.id,
-      input
+export const POST = restaurantHandler(
+  P.MENU_MANAGE,
+  "Не удалось создать ингредиент",
+  async (identity, request) => {
+    const input = await validateRequestBody(
+      request,
+      createIngredientRequestSchema
     );
-
-    return ApiResponse.success<IngredientDto>(
-      toIngredientDto(ingredient),
-      HttpStatus.CREATED
+    return toIngredientDto(
+      await ingredientService.create(identity.restaurant.id, input)
     );
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось создать ингредиент");
-  }
-};
+  },
+  HttpStatus.CREATED
+);

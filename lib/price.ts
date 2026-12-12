@@ -1,3 +1,5 @@
+import { getDiscountedPrice } from "./pricing";
+export { getDiscountedPrice } from "./pricing";
 import { formatKopecks } from "./money";
 
 type StorefrontPrice = {
@@ -5,13 +7,6 @@ type StorefrontPrice = {
   originalPrice?: string;
   discountPercent?: number;
 };
-
-export function getDiscountedPrice(
-  basePrice: number,
-  discountPercent?: number | null
-): number {
-  return Math.round((basePrice * (100 - (discountPercent ?? 0))) / 100);
-}
 
 export function formatStorefrontPrice(
   basePrice: number,

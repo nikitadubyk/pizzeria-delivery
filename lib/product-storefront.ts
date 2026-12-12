@@ -1,7 +1,7 @@
-import type { ProductDto } from "@/api-contracts/products";
+import type { ProductListItemDto } from "@/api-contracts/products";
 
 export function getProductStorefrontBlocker(
-  product: Pick<ProductDto, "category" | "variants">
+  product: Pick<ProductListItemDto, "category" | "variants">
 ): string | null {
   if (!product.category.isPublished) return "Категория скрыта";
   if (product.variants.length === 0) return "Нет вариантов с ценой";

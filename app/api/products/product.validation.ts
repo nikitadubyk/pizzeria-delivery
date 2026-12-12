@@ -1,3 +1,4 @@
+import { patchSchema, requiredIdSchema } from "@/app/api/common/validation";
 import {
   PRODUCT_BASE_COMPOSITION_MAX_LENGTH,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
@@ -24,9 +25,6 @@ import {
   productDiscountPercentSchema,
 } from "@/lib/validation/catalog";
 import * as yup from "yup";
-
-const requiredIdSchema = (message: string) =>
-  yup.string().trim().required(message);
 
 const nullableTextSchema = (maxLength: number, message: string) =>
   yup
@@ -179,31 +177,11 @@ export const updateProductAvailabilityRequestSchema = yup.object({
 
 export const createProductRequestSchema = yup.object({
   ...productFields,
-  description: productFields.description.optional(),
-  baseComposition: productFields.baseComposition.optional(),
-  sortOrder: productFields.sortOrder.optional(),
-  isAvailable: productFields.isAvailable.optional(),
   variants: productVariantsSchema.required(PRODUCT_VARIANTS_REQUIRED_MESSAGE),
   removableIngredientIds: productIngredientIdsSchema.optional(),
   addonIds: productAddonIdsSchema.optional(),
 });
 
-export const updateProductRequestSchema = yup
-  .object({
-    categoryId: productFields.categoryId.optional(),
-    name: productFields.name.optional(),
-    description: productFields.description.optional(),
-    baseComposition: productFields.baseComposition.optional(),
-    badge: productFields.badge.optional(),
-    discountPercent: productFields.discountPercent.optional(),
-    sortOrder: productFields.sortOrder.optional(),
-    isAvailable: productFields.isAvailable.optional(),
-    variants: productVariantsSchema.optional(),
-    removableIngredientIds: productIngredientIdsSchema.optional(),
-    addonIds: productAddonIdsSchema.optional(),
-  })
-  .test(
-    "at-least-one-field",
-    "Передайте хотя бы одно поле для обновления",
-    (value) => Object.values(value).some((field) => field !== undefined)
-  );
+export const updateProductRequestSchema = patchSchema(
+  createProductRequestSchema
+);

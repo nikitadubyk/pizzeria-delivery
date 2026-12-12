@@ -18,7 +18,7 @@ export type ProductFormValues = {
   addonIds: string[];
   isAvailable: boolean;
   image: File | null;
-  removeImage: boolean;
+  removeImageRevision: number | null;
   variants: ProductVariantFormValues[];
 };
 

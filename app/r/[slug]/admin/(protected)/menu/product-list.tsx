@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import type { ProductDto, ProductMoveRequest } from "@/api-contracts";
+import type { ProductListItemDto, ProductMoveRequest } from "@/api-contracts";
 import {
   RestaurantPermissionGate,
   RestaurantPermissionPage,
@@ -59,9 +59,8 @@ export function ProductList() {
   const [page, setPage] = useSearchPagination(
     JSON.stringify([search, categoryId])
   );
-  const [productToDelete, setProductToDelete] = useState<ProductDto | null>(
-    null
-  );
+  const [productToDelete, setProductToDelete] =
+    useState<ProductListItemDto | null>(null);
   const [deleteDialogOpened, setDeleteDialogOpened] = useState(false);
   const [moveStatus, setMoveStatus] = useState("");
   const [searchReset, setSearchReset] = useState(0);
@@ -105,7 +104,7 @@ export function ProductList() {
     }
   };
 
-  const openDeleteDialog = (product: ProductDto) => {
+  const openDeleteDialog = (product: ProductListItemDto) => {
     setProductToDelete(product);
     setDeleteDialogOpened(true);
   };
@@ -129,7 +128,7 @@ export function ProductList() {
   };
 
   const handleAvailabilityChange = async (
-    product: ProductDto,
+    product: ProductListItemDto,
     isAvailable: boolean
   ) => {
     try {
@@ -150,13 +149,17 @@ export function ProductList() {
   };
 
   const handleMove = async (
-    product: ProductDto,
+    product: ProductListItemDto,
     data: ProductMoveRequest,
     directionLabel: string
   ): Promise<void> => {
     setMoveStatus("");
     try {
-      await moveProduct({ productId: product.id, data }).unwrap();
+      await moveProduct({
+        productId: product.id,
+        categoryId: product.categoryId,
+        data,
+      }).unwrap();
       setMoveStatus(`Продукт «${product.name}» перемещён ${directionLabel}.`);
     } catch {
       showErrorNotification({
@@ -165,7 +168,7 @@ export function ProductList() {
     }
   };
 
-  const columns: readonly TableColumn<ProductDto>[] = [
+  const columns: readonly TableColumn<ProductListItemDto>[] = [
     {
       key: "image",
       header: "Фото",
@@ -246,7 +249,7 @@ export function ProductList() {
             header: "Действия",
             align: "right" as const,
             mobileLayout: "full" as const,
-            render: (product: ProductDto, rowIndex: number) => (
+            render: (product: ProductListItemDto, rowIndex: number) => (
               <div className="gap-xs grid grid-cols-2 md:flex md:items-center md:justify-end">
                 {canMove && (
                   <div className="md:gap-xs contents md:flex">

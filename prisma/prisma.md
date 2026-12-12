@@ -12,8 +12,9 @@
 - `models/catalog.prisma` contains restaurant-owned menu categories, products,
   and product variants. Products reference a category from the same restaurant
   and store copy, image metadata, sort order, and storefront visibility in
-  `Product.isAvailable`. New products start hidden. The visibility migration
-  keeps the historical `isPublished` column outside Prisma Client. A product
+  `Product.isAvailable`. New products start hidden. Migration
+  `20261212130000_manage_product_images` drops the obsolete product publication
+  flag and its index. Category publication remains independent. A product
   can also have a storefront badge and an integer discount from 1 to 100
   percent applied to all its variants.
   The database assigns a product slug from its name at creation. Slugs are
@@ -84,9 +85,11 @@ Application handlers for restaurant users must call
 constraint into root reads and writes, prevents tenant reassignment, and rejects
 the `SUPER_ADMIN` role.
 
-Cross-tenant admin handlers must call `getSuperAdminDb(userId)`. It returns the
-global client only after verifying that the user is active, has the
-`SUPER_ADMIN` role, and has no restaurant.
+Cross-tenant admin routes use `superAdminHandler`. It verifies the access
+token and calls `getSuperAdminDb(userId)` once per request. The client is
+returned only for an active SUPER_ADMIN with no restaurant. Pass that verified
+client to the service and repository within the request. Authentication lookups
+for login, refresh and the current profile live in `lib/prisma.ts`.
 
 `systemDb` is intentionally unscoped. It is reserved for trusted infrastructure
 such as initial super-admin provisioning, migrations, and controlled background
@@ -160,7 +163,7 @@ change settings or manage staff. These permissions describe access; most busines
 operations are not implemented yet. Add future permissions explicitly to this
 module when implementing their domain.
 
-Every restaurant business API must call
+Every restaurant business API uses `restaurantHandler` or calls
 `requireRestaurantPermission(request, RESTAURANT_PERMISSION.<ACTION>)` from
 `app/api/admin/require-permission.ts` before loading data or mutating it. This
 verifies the Bearer token, current database state and authVersion, then checks
@@ -168,6 +171,9 @@ the current database role. Invalid sessions return 401; missing permissions
 return 403. `/api/admin/me` already uses ADMIN_ACCESS.
 
 Use `getRestaurantDb(identity.restaurant.id)` with the returned identity.
+For additional action checks within a request use `assertRestaurantPermission`
+with that identity. Staff writes filter by role and tenant in the mutation itself.
+Map missing rows and foreign-key errors with `withRepositoryErrors`.
 Never use a restaurant id, role or permissions supplied in a request body.
 Permission checks do not replace tenant scoping or resource-level rules:
 employee-management operations must additionally restrict their target to
@@ -186,7 +192,7 @@ Category APIs live under `/api/admin/categories`. OWNER accounts can create,
 update, and delete categories through `MENU_MANAGE`; OWNER and EMPLOYEE accounts
 can read them through `MENU_READ`. The restaurant id always comes from the
 verified restaurant session. Category lists are ordered by `sortOrder` and use
-page/limit pagination.
+page/limit pagination. The shared validation schema limits the offset to 100,000 rows.
 
 Category visibility changes use
 `PATCH /api/admin/categories/[categoryId]/visibility` with `STOP_LIST_MANAGE`.
@@ -200,6 +206,11 @@ client-supplied image URL or storage key. The client first creates a product and
 then uploads its image through the shared `/api/admin/uploads` UploadThing
 FileRouter using the `productImage` endpoint and `{ productId }` input.
 
+The product list selects only fields needed by the table and availability
+for each variant. Fetch a product by id for its complete editor state.
+An availability response contains id, isAvailable and updatedAt. Removing
+an image returns id, imageRevision, imageUrl and updatedAt.
+
 Product stop-list changes use
 `PATCH /api/admin/products/[productId]/availability` with `STOP_LIST_MANAGE`.
 The endpoint accepts only `isAvailable`, so OWNER and EMPLOYEE can pause or
@@ -212,7 +223,9 @@ Product positions are managed through
 route checks that the supplied neighbor is still adjacent in the same category
 and saves the new order in one transaction. The admin list follows the same
 category and product order as the storefront. The product form appends newly
-created products and products moved to a different category.
+created products and products moved to a different category. New positions are
+spaced by 1,000. Moves read two neighbors and normally update one row. When
+there is no gap, the transaction redistributes positions within that category.
 
 Add-on APIs live under `/api/admin/addons`. OWNER can create, update, and delete
 add-ons through `MENU_MANAGE`; OWNER and EMPLOYEE can read them through
@@ -224,7 +237,9 @@ Add-on images use the shared UploadThing route `addonImage` with `{ addonId }`.
 image shown in the editor. A stale revision yields HTTP 409. Both operations
 require `MENU_MANAGE`. Create and update JSON
 requests do not accept image URLs or storage keys.
-The middleware reserves a new `imageRevision` for each add-on upload.
+Products follow the same protocol via
+`DELETE /api/admin/products/[productId]/image?imageRevision=<revision>`.
+The middleware reserves a new `imageRevision` for each product or add-on upload.
 A callback can publish its file only while that revision is current. Publishing
 or removing an image advances the revision. Repeated callbacks for the active
 file return the existing image. A failed write is checked against the database

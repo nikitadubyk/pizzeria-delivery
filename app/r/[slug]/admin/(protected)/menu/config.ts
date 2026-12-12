@@ -1,6 +1,6 @@
 import { IconArrowDown, IconArrowUp } from "@tabler/icons-react";
 
-import type { ProductDto } from "@/api-contracts";
+import type { ProductListItemDto } from "@/api-contracts";
 
 export const PRODUCTS_PER_PAGE = 20;
 export const CATEGORY_QUERY_PARAM = "categoryId";
@@ -11,8 +11,8 @@ export const MOVE_ACTIONS = [
 ] as const;
 
 export function getCategoryNeighbor(
-  product: ProductDto,
-  neighbor?: ProductDto,
+  product: ProductListItemDto,
+  neighbor?: ProductListItemDto,
   pageNeighborId?: string | null
 ): string | null | undefined {
   if (!neighbor) return pageNeighborId;

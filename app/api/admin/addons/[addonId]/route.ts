@@ -1,80 +1,67 @@
-import type {
-  AddonDto,
-  AddonPathParams,
-  UpdateAddonRequest,
-} from "@/api-contracts";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
 import { toAddonDto } from "@/app/api/addons/addon.mapper";
 import { addonService } from "@/app/api/addons/addon.service";
 import {
   addonPathParamsSchema,
   updateAddonRequestSchema,
 } from "@/app/api/addons/addon.validation";
-import { ApiResponse } from "@/app/api/common/api-response";
+import { restaurantHandler } from "@/app/api/admin/require-permission";
 import {
+  validateRequestData,
   validateRequestBody,
-  validateRouteParams,
 } from "@/app/api/common/validate-request";
-import { RESTAURANT_PERMISSION } from "@/lib/auth/restaurant-permissions";
-import { requireRestaurantPermission } from "../../require-permission";
 
-type AddonRouteContext = { params: Promise<AddonPathParams> };
-
-export const GET = async (request: Request, { params }: AddonRouteContext) => {
-  try {
-    const [identity, { addonId }] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_READ),
-      params.then((value) =>
-        validateRouteParams<AddonPathParams>(value, addonPathParamsSchema)
-      ),
-    ]);
-    return ApiResponse.success<AddonDto>(
-      toAddonDto(await addonService.getById(identity.restaurant.id, addonId))
+export const GET = restaurantHandler(
+  P.MENU_READ,
+  "Не удалось получить добавку",
+  async (
+    identity,
+    _request,
+    { params }: RouteContext<"/api/admin/addons/[addonId]">
+  ) => {
+    const { addonId } = await validateRequestData(
+      await params,
+      addonPathParamsSchema
     );
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось получить добавку");
-  }
-};
-
-export const PATCH = async (
-  request: Request,
-  { params }: AddonRouteContext
-) => {
-  try {
-    const [identity, { addonId }, input] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_MANAGE),
-      params.then((value) =>
-        validateRouteParams<AddonPathParams>(value, addonPathParamsSchema)
-      ),
-      validateRequestBody<UpdateAddonRequest>(
-        request,
-        updateAddonRequestSchema
-      ),
-    ]);
-    return ApiResponse.success<AddonDto>(
-      toAddonDto(
-        await addonService.update(identity.restaurant.id, addonId, input)
-      )
+    return toAddonDto(
+      await addonService.getById(identity.restaurant.id, addonId)
     );
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось обновить добавку");
   }
-};
+);
 
-export const DELETE = async (
-  request: Request,
-  { params }: AddonRouteContext
-) => {
-  try {
-    const [identity, { addonId }] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_MANAGE),
-      params.then((value) =>
-        validateRouteParams<AddonPathParams>(value, addonPathParamsSchema)
-      ),
-    ]);
-    return ApiResponse.success<AddonDto>(
-      toAddonDto(await addonService.delete(identity.restaurant.id, addonId))
+export const PATCH = restaurantHandler(
+  P.MENU_MANAGE,
+  "Не удалось обновить добавку",
+  async (
+    identity,
+    request,
+    { params }: RouteContext<"/api/admin/addons/[addonId]">
+  ) => {
+    const { addonId } = await validateRequestData(
+      await params,
+      addonPathParamsSchema
     );
-  } catch (error) {
-    return ApiResponse.fromError(error, "Не удалось удалить добавку");
+    const input = await validateRequestBody(request, updateAddonRequestSchema);
+    return toAddonDto(
+      await addonService.update(identity.restaurant.id, addonId, input)
+    );
   }
-};
+);
+
+export const DELETE = restaurantHandler(
+  P.MENU_MANAGE,
+  "Не удалось удалить добавку",
+  async (
+    identity,
+    _request,
+    { params }: RouteContext<"/api/admin/addons/[addonId]">
+  ) => {
+    const { addonId } = await validateRequestData(
+      await params,
+      addonPathParamsSchema
+    );
+    return toAddonDto(
+      await addonService.delete(identity.restaurant.id, addonId)
+    );
+  }
+);

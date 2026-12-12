@@ -1,9 +1,9 @@
+import { removeImageRequestSchema } from "@/app/api/common/validation";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   addonListQuerySchema,
   createAddonRequestSchema,
-  removeAddonImageRequestSchema,
   updateAddonAvailabilityRequestSchema,
   updateAddonRequestSchema,
 } from "./addon.validation";
@@ -66,12 +66,12 @@ describe("addon request validation", () => {
 
   it("requires the revision of the image being removed", async () => {
     assert.deepEqual(
-      await removeAddonImageRequestSchema.validate({ imageRevision: "7" }),
+      await removeImageRequestSchema.validate({ imageRevision: "7" }),
       { imageRevision: 7 }
     );
     for (const imageRevision of [undefined, "", "-1", "1.5"]) {
       await assert.rejects(
-        removeAddonImageRequestSchema.validate({ imageRevision })
+        removeImageRequestSchema.validate({ imageRevision })
       );
     }
   });

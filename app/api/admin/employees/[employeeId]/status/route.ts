@@ -1,58 +1,43 @@
-import type {
-  EmployeeDto,
-  EmployeePathParams,
-  UpdateEmployeeStatusRequest,
-} from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
+import { assertRestaurantPermission } from "@/app/api/admin/auth.service";
+import { restaurantHandler } from "@/app/api/admin/require-permission";
 import {
+  validateRequestData,
   validateRequestBody,
-  validateRouteParams,
 } from "@/app/api/common/validate-request";
-import { toRestaurantUserDto } from "@/app/api/users/user.mapper";
+import { toEmployeeDto } from "@/app/api/users/user.mapper";
 import { userService } from "@/app/api/users/user.service";
 import {
   employeePathParamsSchema,
   updateEmployeeStatusRequestSchema,
 } from "@/app/api/users/user.validation";
-import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
-import { requireRestaurantPermission } from "../../../require-permission";
-import type { EmployeeStatusRouteContext } from "./types";
 
-export const PATCH = async (
-  request: Request,
-  { params }: EmployeeStatusRouteContext
-) => {
-  try {
-    const identity = await requireRestaurantPermission(
-      request,
-      P.EMPLOYEES_READ
+export const PATCH = restaurantHandler(
+  P.EMPLOYEES_READ,
+  "Не удалось изменить доступ сотрудника",
+  async (
+    identity,
+    request,
+    { params }: RouteContext<"/api/admin/employees/[employeeId]/status">
+  ) => {
+    const { employeeId } = await validateRequestData(
+      await params,
+      employeePathParamsSchema
     );
-    const [{ employeeId }, input] = await Promise.all([
-      params.then((value) =>
-        validateRouteParams<EmployeePathParams>(value, employeePathParamsSchema)
-      ),
-      validateRequestBody<UpdateEmployeeStatusRequest>(
-        request,
-        updateEmployeeStatusRequestSchema
-      ),
-    ]);
-    await requireRestaurantPermission(
+    const input = await validateRequestBody(
       request,
+      updateEmployeeStatusRequestSchema
+    );
+    assertRestaurantPermission(
+      identity,
       input.isActive ? P.EMPLOYEES_RECOVER : P.EMPLOYEES_DISABLE
     );
-    const employee = await userService.updateEmployeeStatus(
-      identity.restaurant.id,
-      employeeId,
-      input.isActive
-    );
-
-    return ApiResponse.success<EmployeeDto>(
-      toRestaurantUserDto(employee) as EmployeeDto
-    );
-  } catch (error) {
-    return ApiResponse.fromError(
-      error,
-      "Не удалось изменить доступ сотрудника"
+    return toEmployeeDto(
+      await userService.updateEmployeeStatus(
+        identity.restaurant.id,
+        employeeId,
+        input.isActive
+      )
     );
   }
-};
+);

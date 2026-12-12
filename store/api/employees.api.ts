@@ -1,3 +1,4 @@
+import { employeeTags as tags } from "./entity-tags";
 import type {
   CreateEmployeeRequest,
   EmployeeDto,
@@ -11,8 +12,6 @@ import type {
 import { API_ROUTES, URL } from "./config";
 import { restaurantAuthApi } from "./restaurant-auth.api";
 
-const EMPLOYEE_TAG = "Employee" as const;
-
 export const employeesApi = restaurantAuthApi.injectEndpoints({
   endpoints: (builder) => ({
     getEmployees: builder.query<
@@ -24,14 +23,14 @@ export const employeesApi = restaurantAuthApi.injectEndpoints({
         method: "GET",
         params,
       }),
-      providesTags: [EMPLOYEE_TAG],
+      providesTags: tags.page,
     }),
     getEmployee: builder.query<EmployeeDto, EmployeePathParams>({
       query: ({ employeeId }) => ({
         url: API_ROUTES.restaurantEmployee(employeeId),
         method: "GET",
       }),
-      providesTags: [EMPLOYEE_TAG],
+      providesTags: (_, __, { employeeId }) => [tags.item(employeeId)],
     }),
     createEmployee: builder.mutation<EmployeeDto, CreateEmployeeRequest>({
       query: (data) => ({
@@ -39,7 +38,7 @@ export const employeesApi = restaurantAuthApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: [EMPLOYEE_TAG],
+      invalidatesTags: (_, error) => (error ? [] : [tags.list]),
     }),
     updateEmployee: builder.mutation<EmployeeDto, UpdateEmployeeApiRequest>({
       query: ({ employeeId, data }) => ({
@@ -47,7 +46,8 @@ export const employeesApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [EMPLOYEE_TAG],
+      invalidatesTags: (_, error, { employeeId: id }) =>
+        error ? [] : [tags.list, tags.item(id)],
     }),
     updateEmployeeStatus: builder.mutation<
       EmployeeDto,
@@ -58,7 +58,8 @@ export const employeesApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [EMPLOYEE_TAG],
+      invalidatesTags: (_, error, { employeeId: id }) =>
+        error ? [] : [tags.item(id)],
     }),
   }),
 });

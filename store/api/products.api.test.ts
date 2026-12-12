@@ -35,6 +35,8 @@ const product = {
   sortOrder: 0,
   isAvailable: true,
   variants: [],
+  addons: [],
+  imageRevision: 0,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -126,6 +128,60 @@ describe("product RTK Query API", () => {
     }
   });
 
+  it("reconciles availability without reloading detail or unfiltered lists", async () => {
+    const store = makeStore();
+    store.dispatch(setRestaurantToken("restaurant-token"));
+    const query = { page: 1, limit: 20 },
+      filtered = { ...query, isAvailable: true };
+    const detail = { productId: product.id };
+    const calls: string[] = [];
+    restaurantClient.defaults.adapter = async (config) => {
+      calls.push(config.method ?? "");
+      if (config.method === "patch")
+        return response(config, {
+          id: product.id,
+          isAvailable: false,
+          updatedAt: "new",
+        });
+      return response(
+        config,
+        config.params?.page ? { items: [product] } : product
+      );
+    };
+    try {
+      await store
+        .dispatch(productsApi.endpoints.getProduct.initiate(detail))
+        .unwrap();
+      for (const args of [query, filtered])
+        await store
+          .dispatch(productsApi.endpoints.getProducts.initiate(args))
+          .unwrap();
+      await store
+        .dispatch(
+          productsApi.endpoints.updateProductAvailability.initiate({
+            ...detail,
+            data: { isAvailable: false },
+          })
+        )
+        .unwrap();
+      await store.dispatch(
+        productsApi.util.getRunningQueryThunk("getProducts", filtered)
+      );
+      assert.deepEqual(calls, ["get", "get", "get", "patch", "get"]);
+      assert.equal(
+        productsApi.endpoints.getProducts.select(query)(store.getState()).data
+          ?.items[0].updatedAt,
+        "new"
+      );
+      assert.equal(
+        productsApi.endpoints.getProduct.select(detail)(store.getState()).data
+          ?.isAvailable,
+        false
+      );
+    } finally {
+      store.dispatch(restaurantAuthApi.util.resetApiState());
+    }
+  });
   it("creates, reads, updates, and deletes a product", async () => {
     const store = makeStore();
     const calls: InternalAxiosRequestConfig[] = [];
@@ -169,6 +225,7 @@ describe("product RTK Query API", () => {
       await store
         .dispatch(
           productsApi.endpoints.removeProductImage.initiate({
+            imageRevision: 7,
             productId: "product-id",
           })
         )
@@ -181,6 +238,9 @@ describe("product RTK Query API", () => {
         )
         .unwrap();
 
+      assert.deepEqual(calls.find((c) => c.url?.endsWith("/image"))?.params, {
+        imageRevision: 7,
+      });
       assert.deepEqual(
         calls.map(({ method, url }) => [method, url]),
         [

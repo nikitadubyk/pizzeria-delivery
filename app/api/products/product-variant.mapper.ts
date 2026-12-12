@@ -1,8 +1,7 @@
 import type { ProductVariantDto } from "@/api-contracts";
-import type { ProductVariant } from "@/app/generated/prisma/client";
 
 export const toProductVariantDto = (
-  variant: ProductVariant
+  variant: ProductVariantDto
 ): ProductVariantDto => ({
   id: variant.id,
   name: variant.name,

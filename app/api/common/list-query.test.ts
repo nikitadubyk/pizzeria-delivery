@@ -5,6 +5,7 @@ import {
   createPaginationMeta,
   createSearchPaginationSchema,
   getOffsetPagination,
+  mapPage,
 } from "./list-query";
 
 describe("list query helpers", () => {
@@ -37,6 +38,20 @@ describe("list query helpers", () => {
     assert.deepEqual(
       getOffsetPagination(await schema.validate({ page: "3", limit: "10" })),
       { skip: 20, take: 10 }
+    );
+  });
+
+  it("maps only DTO fields and counts the entire filtered list", () => {
+    assert.deepEqual(
+      mapPage(
+        { items: [{ id: "a", internal: true }], total: 21 },
+        { page: 3, limit: 10 },
+        (row) => ({ id: row.id })
+      ),
+      {
+        items: [{ id: "a" }],
+        pagination: { page: 3, limit: 10, total: 21, totalPages: 3 },
+      }
     );
   });
 

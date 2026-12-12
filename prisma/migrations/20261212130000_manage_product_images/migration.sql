@@ -1,0 +1,4 @@
+ALTER TABLE "Product"
+  ADD COLUMN "imageRevision" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN "retiredImageKeys" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  DROP COLUMN "isPublished";

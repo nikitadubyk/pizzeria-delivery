@@ -23,7 +23,10 @@ export class ApiError extends Error {
 
 export class ApiResponse {
   static success<T>(data: T, status = HttpStatus.OK): Response {
-    return Response.json(data, { status });
+    return Response.json(data, {
+      status,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   static error(message: string, status: HttpStatus): Response {
@@ -33,13 +36,6 @@ export class ApiResponse {
   static fromError(error: unknown, fallbackMessage: string): Response {
     if (error instanceof ApiError) {
       return ApiResponse.error(error.message, error.status);
-    }
-
-    if (error instanceof SyntaxError) {
-      return ApiResponse.error(
-        "Некорректное тело запроса",
-        HttpStatus.BAD_REQUEST
-      );
     }
 
     console.error(error);

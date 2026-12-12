@@ -1,3 +1,5 @@
+import type { SuperAdminDb } from "@/lib/prisma";
+import type { Page } from "@/app/api/common/list-query";
 import type {
   CreateEmployeeRequest,
   CreateRestaurantUserRequest,
@@ -7,43 +9,36 @@ import type {
 } from "@/api-contracts";
 import type { Restaurant, User } from "@/app/generated/prisma/client";
 
-export type RestaurantUser = User & {
+export type RestaurantUser = Omit<User, "password" | "authVersion"> & {
   restaurant: Pick<Restaurant, "id" | "name"> | null;
 };
 
-export type RestaurantUserPage = {
-  items: RestaurantUser[];
-  total: number;
-};
+export type RestaurantUserPage = Page<RestaurantUser>;
 
 export interface UserRepository {
   findSuperAdminByEmail(email: string): Promise<User | null>;
-  findSuperAdminById(id: string): Promise<User | null>;
+  findSuperAdminById(id: string): Promise<Omit<User, "password"> | null>;
   findRestaurantUserPage(
-    superAdminId: string,
+    db: SuperAdminDb,
     pagination: ResolvedSearchPaginationQuery
   ): Promise<RestaurantUserPage>;
   findRestaurantUserById(
-    superAdminId: string,
+    db: SuperAdminDb,
     userId: string
   ): Promise<RestaurantUser | null>;
-  restaurantExists(
-    superAdminId: string,
-    restaurantId: string
-  ): Promise<boolean>;
   createRestaurantUser(
-    superAdminId: string,
+    db: SuperAdminDb,
     data: CreateRestaurantUserRequest & { password: string }
   ): Promise<RestaurantUser>;
   updateRestaurantUser(
-    superAdminId: string,
+    db: SuperAdminDb,
     userId: string,
     data: Omit<UpdateRestaurantUserRequest, "password"> & {
       password?: string;
     }
   ): Promise<RestaurantUser>;
   deleteRestaurantUser(
-    superAdminId: string,
+    db: SuperAdminDb,
     userId: string
   ): Promise<RestaurantUser>;
   findEmployeePage(
@@ -71,12 +66,8 @@ export interface UserRepository {
 }
 
 export interface TokenService {
-  createAccessToken(user: User): Promise<string>;
-  createRefreshToken(user: User): Promise<string>;
+  createAccessToken(user: Pick<User, "id" | "role">): Promise<string>;
+  createRefreshToken(user: Pick<User, "id" | "role">): Promise<string>;
   verifyAccessToken(token: string): Promise<string>;
   verifyRefreshToken(token: string): Promise<string>;
 }
-
-export type AuthorizationHeader = {
-  authorization: string;
-};

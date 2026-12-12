@@ -1,12 +1,14 @@
+import { hashPassword, verifyPassword } from "@/lib/auth/crypto";
+import type { SuperAdminDb } from "@/lib/prisma";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { Prisma, type User } from "@/app/generated/prisma/client";
-import { HttpStatus } from "@/app/api/common/api-response";
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import bcrypt from "bcryptjs";
 import dayjs from "dayjs";
 
-import { UserService, UserServiceError } from "./user.service";
+import { UserService, userService } from "./user.service";
 import type { RestaurantUser, TokenService, UserRepository } from "./types";
 
 const createSuperAdmin = (overrides: Partial<User> = {}): User => ({
@@ -50,7 +52,6 @@ const emptyRepository: UserRepository = {
   findSuperAdminById: async () => null,
   findRestaurantUserPage: async () => ({ items: [], total: 0 }),
   findRestaurantUserById: async () => null,
-  restaurantExists: async () => false,
   createRestaurantUser: async () => {
     throw new Error("Not implemented in this test");
   },
@@ -88,26 +89,25 @@ const userInput = {
   role: "OWNER" as const,
 };
 
+const adminDb = {} as SuperAdminDb;
+
 describe("UserService", () => {
   it("hashes and verifies a password", async () => {
-    const service = new UserService(emptyRepository, tokenService);
-    const hash = await service.hashPassword("strong-password");
+    const hash = await hashPassword("strong-password");
 
     assert.notEqual(hash, "strong-password");
-    assert.equal(await service.verifyPassword("strong-password", hash), true);
-    assert.equal(await service.verifyPassword("wrong-password", hash), false);
+    assert.equal(await verifyPassword("strong-password", hash), true);
+    assert.equal(await verifyPassword("wrong-password", hash), false);
   });
 
   it("rejects an oversized UTF-8 password before hashing", async () => {
-    const service = new UserService(emptyRepository, tokenService);
-    await assert.rejects(service.hashPassword("я".repeat(37)), {
+    await assert.rejects(hashPassword("я".repeat(37)), {
       status: HttpStatus.BAD_REQUEST,
     });
   });
 
   it("logs in a super admin and returns a token pair", async () => {
-    const passwordService = new UserService(emptyRepository, tokenService);
-    const password = await passwordService.hashPassword("strong-password");
+    const password = await hashPassword("strong-password");
     const repository: UserRepository = {
       ...emptyRepository,
       findSuperAdminByEmail: async (email) => {
@@ -130,8 +130,7 @@ describe("UserService", () => {
   });
 
   it("returns a Russian error for an invalid password", async () => {
-    const passwordService = new UserService(emptyRepository, tokenService);
-    const password = await passwordService.hashPassword("strong-password");
+    const password = await hashPassword("strong-password");
     const service = new UserService(
       {
         ...emptyRepository,
@@ -147,7 +146,7 @@ describe("UserService", () => {
         password: "wrong-password",
       }),
       (error: unknown) =>
-        error instanceof UserServiceError &&
+        error instanceof ApiError &&
         error.message === "Неверный email или пароль"
     );
   });
@@ -195,8 +194,8 @@ describe("UserService", () => {
     const service = new UserService(
       {
         ...emptyRepository,
-        findRestaurantUserPage: async (superAdminId, pagination) => {
-          assert.equal(superAdminId, "super-admin-id");
+        findRestaurantUserPage: async (db, pagination) => {
+          assert.equal(db, adminDb);
           assert.deepEqual(pagination, { page: 2, limit: 10 });
           return { items, total: 11 };
         },
@@ -205,7 +204,7 @@ describe("UserService", () => {
     );
 
     assert.deepEqual(
-      await service.getRestaurantUserPage("super-admin-id", {
+      await service.getRestaurantUserPage(adminDb, {
         page: 2,
         limit: 10,
       }),
@@ -217,10 +216,8 @@ describe("UserService", () => {
     const service = new UserService(
       {
         ...emptyRepository,
-        restaurantExists: async (_superAdminId, restaurantId) =>
-          restaurantId === "restaurant-id",
-        createRestaurantUser: async (superAdminId, data) => {
-          assert.equal(superAdminId, "super-admin-id");
+        createRestaurantUser: async (db, data) => {
+          assert.equal(db, adminDb);
           assert.notEqual(data.password, "strong-password");
           assert.equal(
             await bcrypt.compare("strong-password", data.password),
@@ -232,7 +229,7 @@ describe("UserService", () => {
       tokenService
     );
 
-    const user = await service.createRestaurantUser("super-admin-id", {
+    const user = await service.createRestaurantUser(adminDb, {
       restaurantId: "restaurant-id",
       name: "Анна Иванова",
       phone: "+79991234567",
@@ -244,30 +241,13 @@ describe("UserService", () => {
     assert.equal(user.role, "OWNER");
   });
 
-  it("rejects a restaurant user for a missing restaurant", async () => {
-    const service = new UserService(emptyRepository, tokenService);
-
-    await assert.rejects(
-      service.createRestaurantUser("super-admin-id", {
-        restaurantId: "missing-id",
-        name: "Анна Иванова",
-        phone: "+79991234567",
-        password: "strong-password",
-        role: "EMPLOYEE",
-      }),
-      (error: unknown) =>
-        error instanceof UserServiceError &&
-        error.status === HttpStatus.NOT_FOUND
-    );
-  });
-
   it("updates a restaurant user and hashes a new password", async () => {
     const service = new UserService(
       {
         ...emptyRepository,
         findRestaurantUserById: async () => createRestaurantUser(),
-        updateRestaurantUser: async (superAdminId, userId, data) => {
-          assert.equal(superAdminId, "super-admin-id");
+        updateRestaurantUser: async (db, userId, data) => {
+          assert.equal(db, adminDb);
           assert.equal(userId, "user-id");
           assert.ok(data.password);
           assert.notEqual(data.password, "new-strong-password");
@@ -281,11 +261,10 @@ describe("UserService", () => {
       tokenService
     );
 
-    const user = await service.updateRestaurantUser(
-      "super-admin-id",
-      "user-id",
-      { name: "Новое имя", password: "new-strong-password" }
-    );
+    const user = await service.updateRestaurantUser(adminDb, "user-id", {
+      name: "Новое имя",
+      password: "new-strong-password",
+    });
 
     assert.equal(user.name, "Новое имя");
   });
@@ -296,8 +275,8 @@ describe("UserService", () => {
       {
         ...emptyRepository,
         findRestaurantUserById: async () => createRestaurantUser(),
-        deleteRestaurantUser: async (superAdminId, userId) => {
-          assert.equal(superAdminId, "super-admin-id");
+        deleteRestaurantUser: async (db, userId) => {
+          assert.equal(db, adminDb);
           assert.equal(userId, "user-id");
           deleted = true;
           return createRestaurantUser();
@@ -306,52 +285,38 @@ describe("UserService", () => {
       tokenService
     );
 
-    await service.deleteRestaurantUser("super-admin-id", "user-id");
+    await service.deleteRestaurantUser(adminDb, "user-id");
     assert.equal(deleted, true);
   });
 
-  it("does not update or delete a SUPER_ADMIN account", async () => {
-    let wroteUser = false;
-    const service = new UserService(
-      {
-        ...emptyRepository,
-        // The repository scope deliberately excludes SUPER_ADMIN rows.
-        findRestaurantUserById: async () => null,
-        updateRestaurantUser: async () => {
-          wroteUser = true;
-          return createRestaurantUser();
-        },
-        deleteRestaurantUser: async () => {
-          wroteUser = true;
-          return createRestaurantUser();
-        },
-      },
-      tokenService
+  it("scopes updates and deletes to restaurant staff in the write itself", async () => {
+    const writes: unknown[] = [];
+    const write = async ({ where }: { where: unknown }) => {
+      writes.push(where);
+      throw prismaError("P2025");
+    };
+    const db = {
+      user: { update: write, delete: write },
+    } as unknown as SuperAdminDb;
+    await assert.rejects(
+      userService.updateRestaurantUser(db, "target", { name: "Changed" }),
+      { status: 404 }
     );
-
-    for (const operation of [
-      () =>
-        service.updateRestaurantUser("super-admin-id", "super-admin-id", {
-          name: "Changed",
-        }),
-      () => service.deleteRestaurantUser("super-admin-id", "super-admin-id"),
-    ]) {
-      await assert.rejects(
-        operation(),
-        (error: unknown) =>
-          error instanceof UserServiceError &&
-          error.status === HttpStatus.NOT_FOUND
-      );
-    }
-
-    assert.equal(wroteUser, false);
+    await assert.rejects(userService.deleteRestaurantUser(db, "target"), {
+      status: 404,
+    });
+    const scope = {
+      id: "target",
+      restaurantId: { not: null },
+      role: { in: ["OWNER", "EMPLOYEE"] },
+    };
+    assert.deepEqual(writes, [scope, scope]);
   });
 
   it("maps P2002 to a conflict", async () => {
     const service = new UserService(
       {
         ...emptyRepository,
-        restaurantExists: async () => true,
         createRestaurantUser: async () => {
           throw prismaError("P2002");
         },
@@ -360,10 +325,9 @@ describe("UserService", () => {
     );
 
     await assert.rejects(
-      service.createRestaurantUser("super-admin-id", userInput),
+      service.createRestaurantUser(adminDb, userInput),
       (error: unknown) =>
-        error instanceof UserServiceError &&
-        error.status === HttpStatus.CONFLICT
+        error instanceof ApiError && error.status === HttpStatus.CONFLICT
     );
   });
 
@@ -371,7 +335,6 @@ describe("UserService", () => {
     const service = new UserService(
       {
         ...emptyRepository,
-        restaurantExists: async () => true,
         createRestaurantUser: async () => {
           throw prismaError("P2003");
         },
@@ -380,10 +343,9 @@ describe("UserService", () => {
     );
 
     await assert.rejects(
-      service.createRestaurantUser("super-admin-id", userInput),
+      service.createRestaurantUser(adminDb, userInput),
       (error: unknown) =>
-        error instanceof UserServiceError &&
-        error.status === HttpStatus.NOT_FOUND
+        error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
     );
   });
 
@@ -404,16 +366,15 @@ describe("UserService", () => {
 
     for (const operation of [
       () =>
-        service.updateRestaurantUser("super-admin-id", "user-id", {
+        service.updateRestaurantUser(adminDb, "user-id", {
           name: "Changed",
         }),
-      () => service.deleteRestaurantUser("super-admin-id", "user-id"),
+      () => service.deleteRestaurantUser(adminDb, "user-id"),
     ]) {
       await assert.rejects(
         operation(),
         (error: unknown) =>
-          error instanceof UserServiceError &&
-          error.status === HttpStatus.NOT_FOUND
+          error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
       );
     }
   });
@@ -445,36 +406,28 @@ describe("UserService", () => {
     assert.equal(employee.restaurantId, "restaurant-id");
   });
 
-  it("does not update another restaurant's employee or an owner", async () => {
-    let wroteEmployee = false;
+  it("maps guarded employee writes to 404 without a preliminary read", async () => {
+    const write = async (restaurantId: string, employeeId: string) => {
+      assert.equal(restaurantId, "restaurant-id");
+      assert.equal(employeeId, "target");
+      throw prismaError("P2025");
+    };
     const service = new UserService(
       {
         ...emptyRepository,
-        findEmployeeById: async () => null,
-        updateEmployee: async () => {
-          wroteEmployee = true;
-          return createRestaurantUser();
-        },
-        updateEmployeeStatus: async () => {
-          wroteEmployee = true;
-          return createRestaurantUser();
-        },
+        findEmployeeById: async () => assert.fail("unexpected employee read"),
+        updateEmployee: write,
+        updateEmployeeStatus: write,
       },
       tokenService
     );
-
-    for (const operation of [
-      () =>
-        service.updateEmployee("restaurant-id", "foreign-user", {
-          name: "Changed",
-        }),
-      () => service.updateEmployeeStatus("restaurant-id", "owner-user", false),
-    ]) {
-      await assert.rejects(operation(), {
-        status: HttpStatus.NOT_FOUND,
-      });
-    }
-
-    assert.equal(wroteEmployee, false);
+    await assert.rejects(
+      service.updateEmployee("restaurant-id", "target", { name: "Changed" }),
+      { status: HttpStatus.NOT_FOUND, message: "Сотрудник не найден" }
+    );
+    await assert.rejects(
+      service.updateEmployeeStatus("restaurant-id", "target", false),
+      { status: HttpStatus.NOT_FOUND, message: "Сотрудник не найден" }
+    );
   });
 });

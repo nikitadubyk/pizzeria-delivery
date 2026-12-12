@@ -1,51 +1,33 @@
-import type {
-  AddonDto,
-  AddonPathParams,
-  RemoveAddonImageRequest,
-} from "@/api-contracts";
+import { removeImageRequestSchema } from "@/app/api/common/validation";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
 import { toAddonDto } from "@/app/api/addons/addon.mapper";
 import { addonService } from "@/app/api/addons/addon.service";
-import {
-  addonPathParamsSchema,
-  removeAddonImageRequestSchema,
-} from "@/app/api/addons/addon.validation";
-import { ApiResponse } from "@/app/api/common/api-response";
+import { addonPathParamsSchema } from "@/app/api/addons/addon.validation";
+import { restaurantHandler } from "@/app/api/admin/require-permission";
 import {
   validateRequestData,
-  validateRouteParams,
+  validateSearchParams,
 } from "@/app/api/common/validate-request";
-import { RESTAURANT_PERMISSION } from "@/lib/auth/restaurant-permissions";
 
-import { requireRestaurantPermission } from "../../../require-permission";
-
-export const DELETE = async (
-  request: Request,
-  { params }: { params: Promise<AddonPathParams> }
-) => {
-  try {
-    const [identity, { addonId }, { imageRevision }] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_MANAGE),
-      params.then((value) =>
-        validateRouteParams<AddonPathParams>(value, addonPathParamsSchema)
-      ),
-      validateRequestData<RemoveAddonImageRequest>(
-        Object.fromEntries(new URL(request.url).searchParams),
-        removeAddonImageRequestSchema
-      ),
-    ]);
-    return ApiResponse.success<AddonDto>(
-      toAddonDto(
-        await addonService.removeImage(
-          identity.restaurant.id,
-          addonId,
-          imageRevision
-        )
+export const DELETE = restaurantHandler(
+  P.MENU_MANAGE,
+  "Не удалось удалить изображение добавки",
+  async (
+    identity,
+    request,
+    { params }: RouteContext<"/api/admin/addons/[addonId]/image">
+  ) => {
+    const { addonId } = await validateRequestData(
+      await params,
+      addonPathParamsSchema
+    );
+    const input = await validateSearchParams(request, removeImageRequestSchema);
+    return toAddonDto(
+      await addonService.images.removeImage(
+        identity.restaurant.id,
+        addonId,
+        input.imageRevision
       )
     );
-  } catch (error) {
-    return ApiResponse.fromError(
-      error,
-      "Не удалось удалить изображение добавки"
-    );
   }
-};
+);

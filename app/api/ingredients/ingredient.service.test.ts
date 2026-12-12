@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { HttpStatus } from "@/app/api/common/api-response";
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import { Prisma, type Ingredient } from "@/app/generated/prisma/client";
 
 import {
   IngredientService,
-  IngredientServiceError,
   type IngredientRepository,
 } from "./ingredient.service";
 
@@ -67,8 +66,7 @@ describe("IngredientService", () => {
     await assert.rejects(
       service.getById("restaurant-id", "other-restaurant-ingredient"),
       (error: unknown) =>
-        error instanceof IngredientServiceError &&
-        error.status === HttpStatus.NOT_FOUND
+        error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
     );
   });
 
@@ -123,14 +121,12 @@ describe("IngredientService", () => {
     await assert.rejects(
       missingService.update("restaurant-id", "missing-id", { name: "Сыр" }),
       (error: unknown) =>
-        error instanceof IngredientServiceError &&
-        error.status === HttpStatus.NOT_FOUND
+        error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
     );
     await assert.rejects(
       referencedService.delete("restaurant-id", "ingredient-id"),
       (error: unknown) =>
-        error instanceof IngredientServiceError &&
-        error.status === HttpStatus.CONFLICT
+        error instanceof ApiError && error.status === HttpStatus.CONFLICT
     );
   });
 });

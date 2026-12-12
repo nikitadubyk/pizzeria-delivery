@@ -1,3 +1,4 @@
+import type { Page } from "@/app/api/common/list-query";
 import type {
   AddonOptionDto,
   CreateAddonRequest,
@@ -5,11 +6,11 @@ import type {
   UpdateAddonRequest,
 } from "@/api-contracts";
 import type { Addon } from "@/app/generated/prisma/client";
-import type { StoredImage } from "@/lib/images/types";
+import type { ImageRepository } from "@/lib/images/types";
 
-export type AddonPage = { items: Addon[]; total: number };
+export type AddonPage = Page<Addon>;
 
-export interface AddonRepository {
+export interface AddonRepository extends ImageRepository<Addon> {
   findPage(
     restaurantId: string,
     query: ResolvedSearchPaginationQuery
@@ -22,19 +23,6 @@ export interface AddonRepository {
     addonId: string,
     data: UpdateAddonRequest
   ): Promise<Addon>;
-  reserveImageUpload(restaurantId: string, addonId: string): Promise<number>;
-  updateImage(
-    restaurantId: string,
-    addonId: string,
-    expectedRevision: number,
-    image: StoredImage | null,
-    previousKey: string | null
-  ): Promise<Addon | null>;
-  clearRetiredImages(
-    restaurantId: string,
-    addonId: string,
-    deletedKeys: string[]
-  ): Promise<void>;
   updateAvailability(
     restaurantId: string,
     addonId: string,

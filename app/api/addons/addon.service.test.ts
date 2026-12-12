@@ -152,12 +152,12 @@ describe("AddonService", () => {
     const previous = { ...addon, imageKey: "old", imageUrl: "/old.webp" };
     const { service, deleted } = imageFixture(previous);
     const image = { key: "new", url: "/new.webp" };
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
 
-    const saved = await service.attachUploadedImage(
+    const saved = await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       revision,
@@ -165,7 +165,7 @@ describe("AddonService", () => {
     );
     assert.equal(saved.imageUrl, image.url);
     assert.deepEqual(deleted, ["old"]);
-    await service.attachUploadedImage(
+    await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       revision,
@@ -174,7 +174,7 @@ describe("AddonService", () => {
     assert.deepEqual(deleted, ["old"]);
     assert.equal(
       (
-        await service.removeImage(
+        await service.images.removeImage(
           addon.restaurantId,
           addon.id,
           saved.imageRevision
@@ -191,7 +191,7 @@ describe("AddonService", () => {
       imageKey: "current",
       imageUrl: "/current.webp",
     });
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
@@ -201,10 +201,15 @@ describe("AddonService", () => {
       return updateImage(...args);
     };
     await assert.rejects(
-      service.attachUploadedImage(addon.restaurantId, addon.id, revision, {
-        key: "new",
-        url: "/new.webp",
-      }),
+      service.images.attachUploadedImage(
+        addon.restaurantId,
+        addon.id,
+        revision,
+        {
+          key: "new",
+          url: "/new.webp",
+        }
+      ),
       { status: 409 }
     );
     assert.deepEqual(deleted, ["new"]);
@@ -215,21 +220,21 @@ describe("AddonService", () => {
     const { service, deleted, read } = imageFixture();
     const first = { key: "first", url: "/first.webp" };
     const second = { key: "second", url: "/second.webp" };
-    const firstRevision = await service.reserveImageUpload(
+    const firstRevision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
-    await service.attachUploadedImage(
+    await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       firstRevision,
       first
     );
-    const secondRevision = await service.reserveImageUpload(
+    const secondRevision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
-    await service.attachUploadedImage(
+    await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       secondRevision,
@@ -237,7 +242,7 @@ describe("AddonService", () => {
     );
 
     await assert.rejects(
-      service.attachUploadedImage(
+      service.images.attachUploadedImage(
         addon.restaurantId,
         addon.id,
         firstRevision,
@@ -257,18 +262,18 @@ describe("AddonService", () => {
       imageUrl: "/old.webp",
     });
     const image = { key: "new", url: "/new.webp" };
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
     const [first, second] = await Promise.all([
-      service.attachUploadedImage(
+      service.images.attachUploadedImage(
         addon.restaurantId,
         addon.id,
         revision,
         image
       ),
-      service.attachUploadedImage(
+      service.images.attachUploadedImage(
         addon.restaurantId,
         addon.id,
         revision,
@@ -285,18 +290,18 @@ describe("AddonService", () => {
   it("keeps the active file when a callback repeats during a pending replacement", async () => {
     const { service, read, deleted } = imageFixture();
     const first = { key: "first", url: "/first.webp" };
-    const firstRevision = await service.reserveImageUpload(
+    const firstRevision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
-    await service.attachUploadedImage(
+    await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       firstRevision,
       first
     );
-    await service.reserveImageUpload(addon.restaurantId, addon.id);
-    await service.attachUploadedImage(
+    await service.images.reserveImageUpload(addon.restaurantId, addon.id);
+    await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       firstRevision,
@@ -309,17 +314,22 @@ describe("AddonService", () => {
 
   it("invalidates the pending upload when the image is removed", async () => {
     const { service, deleted, read } = imageFixture();
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
-    await service.removeImage(addon.restaurantId, addon.id, revision);
+    await service.images.removeImage(addon.restaurantId, addon.id, revision);
 
     await assert.rejects(
-      service.attachUploadedImage(addon.restaurantId, addon.id, revision, {
-        key: "pending",
-        url: "/pending.webp",
-      }),
+      service.images.attachUploadedImage(
+        addon.restaurantId,
+        addon.id,
+        revision,
+        {
+          key: "pending",
+          url: "/pending.webp",
+        }
+      ),
       { status: 409 }
     );
     assert.equal(read().imageKey, null);
@@ -332,7 +342,7 @@ describe("AddonService", () => {
       imageKey: "old",
       imageUrl: "/old.webp",
     });
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
@@ -342,7 +352,7 @@ describe("AddonService", () => {
       throw new Error("Database response lost");
     };
 
-    const saved = await service.attachUploadedImage(
+    const saved = await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       revision,
@@ -357,7 +367,7 @@ describe("AddonService", () => {
 
   it("preserves the uploaded file when the write and its verification both fail", async () => {
     const { service, repo, deleted } = imageFixture();
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
@@ -370,10 +380,15 @@ describe("AddonService", () => {
     };
 
     await assert.rejects(
-      service.attachUploadedImage(addon.restaurantId, addon.id, revision, {
-        key: "retry",
-        url: "/retry.webp",
-      }),
+      service.images.attachUploadedImage(
+        addon.restaurantId,
+        addon.id,
+        revision,
+        {
+          key: "retry",
+          url: "/retry.webp",
+        }
+      ),
       writeError
     );
     assert.deepEqual(deleted, []);
@@ -382,17 +397,26 @@ describe("AddonService", () => {
   it("rejects deletion from an editor showing an older image", async () => {
     const old = { ...addon, imageKey: "old", imageUrl: "/old.webp" };
     const { service, deleted, read } = imageFixture(old);
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
-    await service.attachUploadedImage(addon.restaurantId, addon.id, revision, {
-      key: "latest",
-      url: "/latest.webp",
-    });
+    await service.images.attachUploadedImage(
+      addon.restaurantId,
+      addon.id,
+      revision,
+      {
+        key: "latest",
+        url: "/latest.webp",
+      }
+    );
 
     await assert.rejects(
-      service.removeImage(addon.restaurantId, addon.id, old.imageRevision),
+      service.images.removeImage(
+        addon.restaurantId,
+        addon.id,
+        old.imageRevision
+      ),
       { status: 409 }
     );
     assert.equal(read().imageKey, "latest");
@@ -405,7 +429,7 @@ describe("AddonService", () => {
       imageKey: "old",
       imageUrl: "/old.webp",
     });
-    const revision = await service.reserveImageUpload(
+    const revision = await service.images.reserveImageUpload(
       addon.restaurantId,
       addon.id
     );
@@ -421,7 +445,7 @@ describe("AddonService", () => {
     };
 
     await assert.rejects(
-      service.attachUploadedImage(
+      service.images.attachUploadedImage(
         addon.restaurantId,
         addon.id,
         revision,
@@ -433,7 +457,7 @@ describe("AddonService", () => {
     assert.deepEqual(deleted, []);
 
     repo.findById = findById;
-    await service.attachUploadedImage(
+    await service.images.attachUploadedImage(
       addon.restaurantId,
       addon.id,
       revision,

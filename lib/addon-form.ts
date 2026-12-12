@@ -1,3 +1,4 @@
+import { getChangedFields } from "@/lib/changed-fields";
 import type {
   AddonDto,
   CreateAddonRequest,
@@ -25,12 +26,6 @@ export function getAddonSaveRequest(
 ): AddonSaveRequest | null {
   if (!baseline) return { data: fields };
 
-  const data = {
-    ...(fields.name !== baseline.name && { name: fields.name }),
-    ...(fields.price !== baseline.price && { price: fields.price }),
-    ...(fields.isAvailable !== baseline.isAvailable && {
-      isAvailable: fields.isAvailable,
-    }),
-  };
-  return Object.keys(data).length ? { addonId: baseline.id, data } : null;
+  const data = getChangedFields(fields, baseline);
+  return data ? { addonId: baseline.id, data } : null;
 }

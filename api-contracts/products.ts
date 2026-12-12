@@ -38,6 +38,7 @@ export type ProductDto = {
   description: string | null;
   baseComposition: string | null;
   imageUrl: string | null;
+  imageRevision: number;
   badge: ProductBadge | null;
   discountPercent: number | null;
   sortOrder: number;
@@ -98,7 +99,26 @@ export type ProductPageNeighbors = {
   afterProductId: string | null;
 };
 
-export type ProductListResponse = PaginatedResponse<ProductDto> & {
+export type ProductListItemDto = Pick<
+  ProductDto,
+  | "id"
+  | "categoryId"
+  | "category"
+  | "name"
+  | "baseComposition"
+  | "imageUrl"
+  | "isAvailable"
+  | "updatedAt"
+> & { variants: Pick<ProductVariantDto, "isAvailable">[] };
+export type ProductAvailabilityDto = Pick<
+  ProductDto,
+  "id" | "isAvailable" | "updatedAt"
+>;
+export type ProductImageDto = Pick<
+  ProductDto,
+  "id" | "imageUrl" | "imageRevision" | "updatedAt"
+>;
+export type ProductListResponse = PaginatedResponse<ProductListItemDto> & {
   pageNeighbors?: ProductPageNeighbors;
 };
 
@@ -109,6 +129,7 @@ export type ProductMoveRequest = {
 };
 
 export type MoveProductApiRequest = ProductPathParams & {
+  categoryId: string;
   data: ProductMoveRequest;
 };
 

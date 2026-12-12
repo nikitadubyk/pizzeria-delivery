@@ -1,53 +1,38 @@
-import type {
-  ProductDto,
-  ProductPathParams,
-  UpdateProductAvailabilityRequest,
-} from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
+import { restaurantHandler } from "@/app/api/admin/require-permission";
 import {
+  validateRequestData,
   validateRequestBody,
-  validateRouteParams,
 } from "@/app/api/common/validate-request";
-import { toProductDto } from "@/app/api/products/product.mapper";
+import { toProductAvailabilityDto } from "@/app/api/products/product.mapper";
 import { productService } from "@/app/api/products/product.service";
 import {
   productPathParamsSchema,
   updateProductAvailabilityRequestSchema,
 } from "@/app/api/products/product.validation";
-import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
 
-import { requireRestaurantPermission } from "../../../require-permission";
-
-type ProductAvailabilityRouteContext = {
-  params: Promise<ProductPathParams>;
-};
-
-export const PATCH = async (
-  request: Request,
-  { params }: ProductAvailabilityRouteContext
-) => {
-  try {
-    const [identity, { productId }, input] = await Promise.all([
-      requireRestaurantPermission(request, P.STOP_LIST_MANAGE),
-      params.then((value) =>
-        validateRouteParams<ProductPathParams>(value, productPathParamsSchema)
-      ),
-      validateRequestBody<UpdateProductAvailabilityRequest>(
-        request,
-        updateProductAvailabilityRequestSchema
-      ),
-    ]);
-    const product = await productService.updateAvailability(
-      identity.restaurant.id,
-      productId,
-      input.isAvailable
+export const PATCH = restaurantHandler(
+  P.STOP_LIST_MANAGE,
+  "Не удалось изменить видимость продукта",
+  async (
+    identity,
+    request,
+    { params }: RouteContext<"/api/admin/products/[productId]/availability">
+  ) => {
+    const { productId } = await validateRequestData(
+      await params,
+      productPathParamsSchema
     );
-
-    return ApiResponse.success<ProductDto>(toProductDto(product));
-  } catch (error) {
-    return ApiResponse.fromError(
-      error,
-      "Не удалось изменить видимость продукта"
+    const input = await validateRequestBody(
+      request,
+      updateProductAvailabilityRequestSchema
+    );
+    return toProductAvailabilityDto(
+      await productService.updateAvailability(
+        identity.restaurant.id,
+        productId,
+        input.isAvailable
+      )
     );
   }
-};
+);

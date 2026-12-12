@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { HttpStatus } from "@/app/api/common/api-response";
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import { Prisma, type Category } from "@/app/generated/prisma/client";
 import dayjs from "dayjs";
 
-import {
-  CategoryService,
-  CategoryServiceError,
-  type CategoryRepository,
-} from "./category.service";
+import { CategoryService, type CategoryRepository } from "./category.service";
 
 const createCategory = (overrides: Partial<Category> = {}): Category => ({
   id: "category-id",
@@ -106,8 +102,7 @@ describe("CategoryService", () => {
     await assert.rejects(
       service.getById("restaurant-id", "other-restaurant-category"),
       (error: unknown) =>
-        error instanceof CategoryServiceError &&
-        error.status === HttpStatus.NOT_FOUND
+        error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
     );
   });
 
@@ -183,8 +178,7 @@ describe("CategoryService", () => {
       await assert.rejects(
         operation(),
         (error: unknown) =>
-          error instanceof CategoryServiceError &&
-          error.status === HttpStatus.NOT_FOUND
+          error instanceof ApiError && error.status === HttpStatus.NOT_FOUND
       );
     }
   });
@@ -201,8 +195,7 @@ describe("CategoryService", () => {
     await assert.rejects(
       service.delete("restaurant-id", "category-id"),
       (error: unknown) =>
-        error instanceof CategoryServiceError &&
-        error.status === HttpStatus.CONFLICT
+        error instanceof ApiError && error.status === HttpStatus.CONFLICT
     );
   });
 });

@@ -1,38 +1,33 @@
-import type { ProductDto, ProductPathParams } from "@/api-contracts";
-import { ApiResponse } from "@/app/api/common/api-response";
-import { validateRouteParams } from "@/app/api/common/validate-request";
-import { toProductDto } from "@/app/api/products/product.mapper";
+import { removeImageRequestSchema } from "@/app/api/common/validation";
+import { RESTAURANT_PERMISSION as P } from "@/lib/auth/restaurant-permissions";
+import { toProductImageDto } from "@/app/api/products/product.mapper";
 import { productService } from "@/app/api/products/product.service";
 import { productPathParamsSchema } from "@/app/api/products/product.validation";
-import { RESTAURANT_PERMISSION } from "@/lib/auth/restaurant-permissions";
+import { restaurantHandler } from "@/app/api/admin/require-permission";
+import {
+  validateRequestData,
+  validateSearchParams,
+} from "@/app/api/common/validate-request";
 
-import { requireRestaurantPermission } from "../../../require-permission";
-
-type ProductImageRouteContext = {
-  params: Promise<ProductPathParams>;
-};
-
-export const DELETE = async (
-  request: Request,
-  { params }: ProductImageRouteContext
-) => {
-  try {
-    const [identity, { productId }] = await Promise.all([
-      requireRestaurantPermission(request, RESTAURANT_PERMISSION.MENU_MANAGE),
-      params.then((value) =>
-        validateRouteParams<ProductPathParams>(value, productPathParamsSchema)
-      ),
-    ]);
-    const product = await productService.removeImage(
-      identity.restaurant.id,
-      productId
+export const DELETE = restaurantHandler(
+  P.MENU_MANAGE,
+  "Не удалось удалить изображение продукта",
+  async (
+    identity,
+    request,
+    { params }: RouteContext<"/api/admin/products/[productId]/image">
+  ) => {
+    const { productId } = await validateRequestData(
+      await params,
+      productPathParamsSchema
     );
-
-    return ApiResponse.success<ProductDto>(toProductDto(product));
-  } catch (error) {
-    return ApiResponse.fromError(
-      error,
-      "Не удалось удалить изображение продукта"
+    const input = await validateSearchParams(request, removeImageRequestSchema);
+    return toProductImageDto(
+      await productService.images.removeImage(
+        identity.restaurant.id,
+        productId,
+        input.imageRevision
+      )
     );
   }
-};
+);

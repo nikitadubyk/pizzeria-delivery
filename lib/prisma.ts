@@ -1,3 +1,4 @@
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Restaurant } from "@/app/generated/prisma/client";
 
@@ -286,10 +287,13 @@ export const restaurantIdentitySelect = {
 /** Resolves the tenant for the public storefront by its unique slug. */
 export function findPublicRestaurantBySlug(
   slug: string
-): Promise<Pick<Restaurant, "id" | "name" | "slug" | "status"> | null> {
+): Promise<Pick<
+  Restaurant,
+  "id" | "name" | "slug" | "status" | "primaryColor"
+> | null> {
   return systemDb.restaurant.findUnique({
     where: { slug, status: { not: "ARCHIVED" } },
-    select: restaurantIdentitySelect,
+    select: { ...restaurantIdentitySelect, primaryColor: true },
   });
 }
 
@@ -305,6 +309,28 @@ export async function findRestaurantUsersForLogin(login: string) {
   });
 }
 
+const activeSuperAdmin = {
+  role: "SUPER_ADMIN",
+  restaurantId: null,
+  isActive: true,
+} as const;
+
+export function findSuperAdminByEmail(email: string) {
+  return systemDb.user.findFirst({
+    where: {
+      ...activeSuperAdmin,
+      email: { equals: email, mode: "insensitive" },
+    },
+  });
+}
+
+export function findSuperAdminById(id: string) {
+  return systemDb.user.findFirst({
+    where: { ...activeSuperAdmin, id },
+    omit: { password: true },
+  });
+}
+
 /**
  * Verifies a global administrator before allowing cross-tenant access.
  * Authentication must already have established the trusted user id.
@@ -315,17 +341,15 @@ export async function getSuperAdminDb(userId: string) {
   }
 
   const superAdmin = await systemDb.user.findFirst({
-    where: {
-      id: userId,
-      role: "SUPER_ADMIN",
-      restaurantId: null,
-      isActive: true,
-    },
+    where: { ...activeSuperAdmin, id: userId },
     select: { id: true },
   });
 
   if (!superAdmin) {
-    throw new Error("Active super administrator access is required");
+    throw new ApiError(
+      "Super admin не найден или заблокирован",
+      HttpStatus.UNAUTHORIZED
+    );
   }
 
   return systemDb;

@@ -2,7 +2,7 @@
 
 import { IconTrash } from "@tabler/icons-react";
 
-import type { ProductDto } from "@/api-contracts";
+import type { ProductListItemDto } from "@/api-contracts";
 import { Button, Dialog } from "@/components/ui";
 
 type ProductDeleteDialogProps = {
@@ -12,7 +12,7 @@ type ProductDeleteDialogProps = {
   onConfirm: () => void;
   onExited?: () => void;
   opened: boolean;
-  product: ProductDto | null;
+  product: ProductListItemDto | null;
 };
 
 export const ProductDeleteDialog = ({

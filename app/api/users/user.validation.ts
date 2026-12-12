@@ -1,3 +1,4 @@
+import { patchSchema, requiredIdSchema } from "@/app/api/common/validation";
 import {
   MIN_PASSWORD_LENGTH,
   RESTAURANT_USER_ROLES,
@@ -36,13 +37,7 @@ export const superAdminLoginRequestSchema = yup.object({
     .lowercase()
     .email("Введите корректный email")
     .required("Введите email"),
-  password: yup
-    .string()
-    .min(
-      MIN_PASSWORD_LENGTH,
-      `Пароль должен содержать не менее ${MIN_PASSWORD_LENGTH} символов`
-    )
-    .required("Введите пароль"),
+  password: passwordSchema.required("Введите пароль"),
 });
 
 export const superAdminRefreshRequestSchema = yup.object({
@@ -63,10 +58,10 @@ export const restaurantUserListQuerySchema = createSearchPaginationSchema({
 });
 
 export const restaurantUserPathParamsSchema = yup.object({
-  userId: yup.string().trim().required("Идентификатор пользователя обязателен"),
+  userId: requiredIdSchema("Идентификатор пользователя обязателен"),
 });
 
-const restaurantIdSchema = yup.string().trim().required("Выберите ресторан");
+const restaurantIdSchema = requiredIdSchema("Выберите ресторан");
 
 const phoneSchema = yup
   .string()
@@ -102,60 +97,43 @@ export const createRestaurantUserRequestSchema = yup.object({
   isActive: yup.boolean().optional(),
 });
 
-export const updateRestaurantUserRequestSchema = yup
-  .object({
-    restaurantId: restaurantIdSchema.optional(),
-    name: nameSchema.optional(),
-    phone: phoneSchema.optional(),
-    email: optionalEmailSchema,
-    password: passwordSchema.optional(),
-    role: restaurantUserRoleSchema.optional(),
-    isActive: yup.boolean().optional(),
-  })
-  .test(
-    "at-least-one-field",
-    "Передайте хотя бы одно поле для обновления",
-    (value) =>
-      value.restaurantId !== undefined ||
-      value.name !== undefined ||
-      value.phone !== undefined ||
-      value.email !== undefined ||
-      value.password !== undefined ||
-      value.role !== undefined ||
-      value.isActive !== undefined
-  );
+export const updateRestaurantUserRequestSchema = patchSchema(
+  createRestaurantUserRequestSchema
+);
 
 export const employeeListQuerySchema = restaurantUserListQuerySchema;
 
 export const employeePathParamsSchema = yup.object({
-  employeeId: yup
-    .string()
-    .trim()
-    .required("Идентификатор сотрудника обязателен"),
+  employeeId: requiredIdSchema("Идентификатор сотрудника обязателен"),
 });
 
-export const createEmployeeRequestSchema = yup.object({
-  name: nameSchema,
-  phone: phoneSchema,
-  email: optionalEmailSchema,
-  password: passwordSchema,
-});
+export const createEmployeeRequestSchema =
+  createRestaurantUserRequestSchema.pick([
+    "name",
+    "phone",
+    "email",
+    "password",
+  ]);
 
-export const updateEmployeeRequestSchema = yup
-  .object({
-    name: nameSchema.optional(),
-    phone: phoneSchema.optional(),
-    email: optionalEmailSchema,
-  })
-  .test(
-    "at-least-one-field",
-    "Передайте хотя бы одно поле для обновления",
-    (value) =>
-      value.name !== undefined ||
-      value.phone !== undefined ||
-      value.email !== undefined
-  );
+export const updateEmployeeRequestSchema = patchSchema(
+  createEmployeeRequestSchema.omit(["password"])
+);
 
 export const updateEmployeeStatusRequestSchema = yup.object({
   isActive: yup.boolean().required("Статус сотрудника обязателен"),
 });
+
+const tokenSubject = requiredIdSchema("Идентификатор пользователя обязателен");
+export const superAdminAccessSchema = yup
+  .object({
+    sub: tokenSubject,
+    type: yup.string().oneOf(["access"]).required(),
+    role: yup.string().oneOf(["SUPER_ADMIN"]).required(),
+  })
+  .strict();
+export const superAdminRefreshSchema = yup
+  .object({
+    sub: tokenSubject,
+    type: yup.string().oneOf(["refresh"]).required(),
+  })
+  .strict();

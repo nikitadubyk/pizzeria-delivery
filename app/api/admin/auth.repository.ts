@@ -10,6 +10,14 @@ export const restaurantAuthRepository: RestaurantAuthRepository = {
   findUser: (restaurantId, id) =>
     getRestaurantDb(restaurantId).user.findUnique({
       where: { id },
-      include: { restaurant: { select: restaurantIdentitySelect } },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        restaurantId: true,
+        isActive: true,
+        authVersion: true,
+        restaurant: { select: restaurantIdentitySelect },
+      },
     }),
 };

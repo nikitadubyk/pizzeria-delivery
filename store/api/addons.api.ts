@@ -1,3 +1,4 @@
+import { addonTags as tags } from "./entity-tags";
 import type {
   AddonDto,
   AddonListResponse,
@@ -12,8 +13,6 @@ import type {
 import { API_ROUTES, URL } from "./config";
 import { restaurantAuthApi } from "./restaurant-auth.api";
 
-export const ADDON_TAG = "Addon" as const;
-
 export const addonsApi = restaurantAuthApi.injectEndpoints({
   endpoints: (builder) => ({
     getAddons: builder.query<AddonListResponse, ResolvedSearchPaginationQuery>({
@@ -22,25 +21,25 @@ export const addonsApi = restaurantAuthApi.injectEndpoints({
         method: "GET",
         params,
       }),
-      providesTags: [ADDON_TAG],
+      providesTags: tags.page,
     }),
     getAddonOptions: builder.query<AddonOptionDto[], void>({
       query: () => ({
         url: URL.RESTAURANT_ADDON_OPTIONS,
         method: "GET",
       }),
-      providesTags: [ADDON_TAG],
+      providesTags: [tags.options],
     }),
     getAddon: builder.query<AddonDto, AddonPathParams>({
       query: ({ addonId }) => ({
         url: API_ROUTES.restaurantAddon(addonId),
         method: "GET",
       }),
-      providesTags: [ADDON_TAG],
+      providesTags: (_, __, { addonId }) => [tags.item(addonId)],
     }),
     createAddon: builder.mutation<AddonDto, CreateAddonRequest>({
       query: (data) => ({ url: URL.RESTAURANT_ADDONS, method: "POST", data }),
-      invalidatesTags: [ADDON_TAG],
+      invalidatesTags: (_, error) => (error ? [] : [tags.list, tags.options]),
     }),
     updateAddon: builder.mutation<AddonDto, UpdateAddonApiRequest>({
       query: ({ addonId, data }) => ({
@@ -48,7 +47,15 @@ export const addonsApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [ADDON_TAG],
+      invalidatesTags: (_, error, { addonId: id, data }) =>
+        error
+          ? []
+          : [
+              tags.item(id),
+              tags.options,
+              tags.relation(id),
+              ...(data.name !== undefined ? [tags.list] : []),
+            ],
     }),
     updateAddonAvailability: builder.mutation<
       AddonDto,
@@ -59,7 +66,8 @@ export const addonsApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [ADDON_TAG],
+      invalidatesTags: (_, error, { addonId: id }) =>
+        error ? [] : [tags.item(id), tags.options, tags.relation(id)],
     }),
     removeAddonImage: builder.mutation<AddonDto, RemoveAddonImageApiRequest>({
       query: ({ addonId, imageRevision }) => ({
@@ -67,14 +75,18 @@ export const addonsApi = restaurantAuthApi.injectEndpoints({
         method: "DELETE",
         params: { imageRevision },
       }),
-      invalidatesTags: [ADDON_TAG],
+      invalidatesTags: (_, error, { addonId: id }) =>
+        error ? [] : [tags.item(id)],
     }),
     deleteAddon: builder.mutation<AddonDto, AddonPathParams>({
       query: ({ addonId }) => ({
         url: API_ROUTES.restaurantAddon(addonId),
         method: "DELETE",
       }),
-      invalidatesTags: [ADDON_TAG],
+      invalidatesTags: (_, error, { addonId: id }) =>
+        error
+          ? []
+          : [tags.list, tags.item(id), tags.options, tags.relation(id)],
     }),
   }),
 });

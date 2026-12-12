@@ -8,7 +8,7 @@ import type { RestaurantUser } from "./types";
 
 describe("restaurant user mapper", () => {
   it("never exposes the password in a restaurant-user DTO", () => {
-    const user: RestaurantUser = {
+    const user: RestaurantUser & { password: string; authVersion: number } = {
       id: "user-id",
       restaurantId: "restaurant-id",
       restaurant: { id: "restaurant-id", name: "Pizza Place" },

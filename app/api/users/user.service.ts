@@ -1,3 +1,14 @@
+import { ValidationError } from "yup";
+import { errors } from "jose";
+import {
+  superAdminAccessSchema,
+  superAdminRefreshSchema,
+} from "./user.validation";
+import type { SuperAdminDb } from "@/lib/prisma";
+import {
+  requireRecord,
+  withRepositoryErrors,
+} from "@/app/api/common/repository-errors";
 import type {
   CreateEmployeeRequest,
   CreateRestaurantUserRequest,
@@ -17,47 +28,12 @@ import type {
   TokenService,
   UserRepository,
 } from "@/app/api/users/types";
-import { Prisma, type User } from "@/app/generated/prisma/client";
+import type { User } from "@/app/generated/prisma/client";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
-import { getOffsetPagination } from "@/app/api/common/list-query";
-import { getRestaurantDb, getSuperAdminDb, systemDb } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/auth/crypto";
 import { JwtService } from "@/lib/auth/jwt.service";
-
+import { userRepository } from "./user.repository";
 export type { TokenService, UserRepository } from "@/app/api/users/types";
-
-export class UserServiceError extends ApiError {
-  constructor(message: string, status: HttpStatus) {
-    super(message, status);
-    this.name = "UserServiceError";
-  }
-}
-
-const mapRepositoryError = (error: unknown): never => {
-  if (error instanceof UserServiceError) throw error;
-
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === "P2002") {
-      throw new UserServiceError(
-        "Пользователь с таким email или телефоном уже существует",
-        HttpStatus.CONFLICT
-      );
-    }
-
-    if (error.code === "P2025") {
-      throw new UserServiceError(
-        "Пользователь не найден",
-        HttpStatus.NOT_FOUND
-      );
-    }
-
-    if (error.code === "P2003") {
-      throw new UserServiceError("Ресторан не найден", HttpStatus.NOT_FOUND);
-    }
-  }
-
-  throw error;
-};
 
 class JwtTokenService implements TokenService {
   private readonly access = new JwtService({
@@ -67,50 +43,44 @@ class JwtTokenService implements TokenService {
     secret: TokenSecret.REFRESH_TOKEN,
   });
 
-  createAccessToken(user: User) {
+  createAccessToken(user: Pick<User, "id" | "role">) {
     return this.access.sign(user.id, { role: user.role, type: "access" }, "1h");
   }
 
-  createRefreshToken(user: User) {
+  createRefreshToken(user: Pick<User, "id" | "role">) {
     return this.refresh.sign(user.id, { type: "refresh" }, "30d");
   }
 
-  async verifyAccessToken(token: string) {
+  private async verify(
+    token: string,
+    kind: "access" | "refresh"
+  ): Promise<string> {
+    const schema =
+      kind === "access" ? superAdminAccessSchema : superAdminRefreshSchema;
     try {
-      const payload = await this.access.verify(token);
-
+      const payload = await this[kind].verify(token);
+      return (await schema.validate(payload)).sub;
+    } catch (error) {
       if (
-        payload.type !== "access" ||
-        payload.role !== "SUPER_ADMIN" ||
-        !payload.sub
+        !(error instanceof errors.JOSEError) &&
+        !(error instanceof ValidationError)
       ) {
-        throw new Error("Некорректный access token");
+        throw error;
       }
-
-      return payload.sub;
-    } catch {
-      throw new UserServiceError(
-        "Access token недействителен или истёк",
-        HttpStatus.UNAUTHORIZED
-      );
     }
+    const label = kind === "access" ? "Access" : "Refresh";
+    throw new ApiError(
+      `${label} token недействителен или истёк`,
+      HttpStatus.UNAUTHORIZED
+    );
   }
 
-  async verifyRefreshToken(token: string) {
-    try {
-      const payload = await this.refresh.verify(token);
+  verifyAccessToken(token: string) {
+    return this.verify(token, "access");
+  }
 
-      if (payload.type !== "refresh" || !payload.sub) {
-        throw new Error("Некорректный refresh token");
-      }
-
-      return payload.sub;
-    } catch {
-      throw new UserServiceError(
-        "Refresh token недействителен или истёк",
-        HttpStatus.UNAUTHORIZED
-      );
-    }
+  verifyRefreshToken(token: string) {
+    return this.verify(token, "refresh");
   }
 }
 
@@ -120,34 +90,39 @@ export class UserService {
     private readonly tokenService: TokenService
   ) {}
 
-  async hashPassword(password: string): Promise<string> {
-    return hashPassword(password);
-  }
-
-  verifyPassword(password: string, passwordHash: string): Promise<boolean> {
-    return verifyPassword(password, passwordHash);
+  private async issueTokens(
+    user: Pick<User, "id" | "role">
+  ): Promise<SuperAdminRefreshResponse> {
+    const [accessToken, refreshToken] = await Promise.all([
+      this.tokenService.createAccessToken(user),
+      this.tokenService.createRefreshToken(user),
+    ]);
+    return { accessToken, refreshToken };
   }
 
   async login(input: SuperAdminLoginRequest): Promise<SuperAdminLoginResponse> {
     const user = await this.repository.findSuperAdminByEmail(input.email);
 
-    if (!user || !(await this.verifyPassword(input.password, user.password))) {
-      throw new UserServiceError(
-        "Неверный email или пароль",
-        HttpStatus.UNAUTHORIZED
-      );
+    if (!user || !(await verifyPassword(input.password, user.password))) {
+      throw new ApiError("Неверный email или пароль", HttpStatus.UNAUTHORIZED);
     }
 
-    const [accessToken, refreshToken] = await Promise.all([
-      this.tokenService.createAccessToken(user),
-      this.tokenService.createRefreshToken(user),
-    ]);
+    const tokens = await this.issueTokens(user);
 
     return {
       user: toSuperAdminUserDto(user),
-      accessToken,
-      refreshToken,
+      ...tokens,
     };
+  }
+
+  private async activeSuperAdmin(id: string) {
+    const user = await this.repository.findSuperAdminById(id);
+    if (!user)
+      throw new ApiError(
+        "Super admin не найден или заблокирован",
+        HttpStatus.UNAUTHORIZED
+      );
+    return user;
   }
 
   async refresh(
@@ -156,133 +131,75 @@ export class UserService {
     const userId = await this.tokenService.verifyRefreshToken(
       input.refreshToken
     );
-    const user = await this.repository.findSuperAdminById(userId);
+    const user = await this.activeSuperAdmin(userId);
 
-    if (!user) {
-      throw new UserServiceError(
-        "Super admin не найден или заблокирован",
-        HttpStatus.UNAUTHORIZED
-      );
-    }
+    return this.issueTokens(user);
+  }
 
-    const [accessToken, refreshToken] = await Promise.all([
-      this.tokenService.createAccessToken(user),
-      this.tokenService.createRefreshToken(user),
-    ]);
-
-    return { accessToken, refreshToken };
+  verifySuperAdminToken(token: string): Promise<string> {
+    return this.tokenService.verifyAccessToken(token);
   }
 
   async getCurrentSuperAdmin(accessToken: string): Promise<SuperAdminUserDto> {
     const userId = await this.tokenService.verifyAccessToken(accessToken);
-    const user = await this.repository.findSuperAdminById(userId);
-
-    if (!user) {
-      throw new UserServiceError(
-        "Super admin не найден или заблокирован",
-        HttpStatus.UNAUTHORIZED
-      );
-    }
+    const user = await this.activeSuperAdmin(userId);
 
     return toSuperAdminUserDto(user);
   }
 
   getRestaurantUserPage(
-    superAdminId: string,
+    db: SuperAdminDb,
     pagination: ResolvedSearchPaginationQuery
   ) {
-    return this.repository.findRestaurantUserPage(superAdminId, pagination);
+    return this.repository.findRestaurantUserPage(db, pagination);
   }
 
   async getRestaurantUserById(
-    superAdminId: string,
+    db: SuperAdminDb,
     userId: string
   ): Promise<RestaurantUser> {
-    const user = await this.repository.findRestaurantUserById(
-      superAdminId,
-      userId
+    return requireRecord(
+      "user",
+      await this.repository.findRestaurantUserById(db, userId)
     );
-
-    if (!user) {
-      throw new UserServiceError(
-        "Пользователь не найден",
-        HttpStatus.NOT_FOUND
-      );
-    }
-
-    return user;
   }
 
   async createRestaurantUser(
-    superAdminId: string,
+    db: SuperAdminDb,
     input: CreateRestaurantUserRequest
   ): Promise<RestaurantUser> {
-    if (
-      !(await this.repository.restaurantExists(
-        superAdminId,
-        input.restaurantId
-      ))
-    ) {
-      throw new UserServiceError("Ресторан не найден", HttpStatus.NOT_FOUND);
-    }
-
-    try {
-      return await this.repository.createRestaurantUser(superAdminId, {
+    return withRepositoryErrors("user", async () =>
+      this.repository.createRestaurantUser(db, {
         ...input,
-        password: await this.hashPassword(input.password),
-      });
-    } catch (error) {
-      return mapRepositoryError(error);
-    }
+        password: await hashPassword(input.password),
+      })
+    );
   }
 
   async updateRestaurantUser(
-    superAdminId: string,
+    db: SuperAdminDb,
     userId: string,
     input: UpdateRestaurantUserRequest
   ): Promise<RestaurantUser> {
-    const user = await this.getRestaurantUserById(superAdminId, userId);
-
-    if (
-      input.restaurantId &&
-      input.restaurantId !== user.restaurantId &&
-      !(await this.repository.restaurantExists(
-        superAdminId,
-        input.restaurantId
-      ))
-    ) {
-      throw new UserServiceError("Ресторан не найден", HttpStatus.NOT_FOUND);
-    }
-
     const data = {
       ...input,
       ...(input.password
-        ? { password: await this.hashPassword(input.password) }
+        ? { password: await hashPassword(input.password) }
         : {}),
     };
 
-    try {
-      return await this.repository.updateRestaurantUser(
-        superAdminId,
-        userId,
-        data
-      );
-    } catch (error) {
-      return mapRepositoryError(error);
-    }
+    return withRepositoryErrors("user", () =>
+      this.repository.updateRestaurantUser(db, userId, data)
+    );
   }
 
   async deleteRestaurantUser(
-    superAdminId: string,
+    db: SuperAdminDb,
     userId: string
   ): Promise<RestaurantUser> {
-    await this.getRestaurantUserById(superAdminId, userId);
-
-    try {
-      return await this.repository.deleteRestaurantUser(superAdminId, userId);
-    } catch (error) {
-      return mapRepositoryError(error);
-    }
+    return withRepositoryErrors("user", () =>
+      this.repository.deleteRestaurantUser(db, userId)
+    );
   }
 
   getEmployeePage(
@@ -296,30 +213,22 @@ export class UserService {
     restaurantId: string,
     employeeId: string
   ): Promise<RestaurantUser> {
-    const employee = await this.repository.findEmployeeById(
-      restaurantId,
-      employeeId
+    return requireRecord(
+      "employee",
+      await this.repository.findEmployeeById(restaurantId, employeeId)
     );
-
-    if (!employee) {
-      throw new UserServiceError("Сотрудник не найден", HttpStatus.NOT_FOUND);
-    }
-
-    return employee;
   }
 
   async createEmployee(
     restaurantId: string,
     input: CreateEmployeeRequest
   ): Promise<RestaurantUser> {
-    try {
-      return await this.repository.createEmployee(restaurantId, {
+    return withRepositoryErrors("employee", async () =>
+      this.repository.createEmployee(restaurantId, {
         ...input,
-        password: await this.hashPassword(input.password),
-      });
-    } catch (error) {
-      return mapRepositoryError(error);
-    }
+        password: await hashPassword(input.password),
+      })
+    );
   }
 
   async updateEmployee(
@@ -327,17 +236,9 @@ export class UserService {
     employeeId: string,
     input: UpdateEmployeeRequest
   ): Promise<RestaurantUser> {
-    await this.getEmployeeById(restaurantId, employeeId);
-
-    try {
-      return await this.repository.updateEmployee(
-        restaurantId,
-        employeeId,
-        input
-      );
-    } catch (error) {
-      return mapRepositoryError(error);
-    }
+    return withRepositoryErrors("employee", () =>
+      this.repository.updateEmployee(restaurantId, employeeId, input)
+    );
   }
 
   async updateEmployeeStatus(
@@ -345,174 +246,11 @@ export class UserService {
     employeeId: string,
     isActive: boolean
   ): Promise<RestaurantUser> {
-    await this.getEmployeeById(restaurantId, employeeId);
-
-    try {
-      return await this.repository.updateEmployeeStatus(
-        restaurantId,
-        employeeId,
-        isActive
-      );
-    } catch (error) {
-      return mapRepositoryError(error);
-    }
+    return withRepositoryErrors("employee", () =>
+      this.repository.updateEmployeeStatus(restaurantId, employeeId, isActive)
+    );
   }
 }
-
-const userRepository: UserRepository = {
-  findSuperAdminByEmail: (email) =>
-    systemDb.user.findFirst({
-      where: {
-        email: { equals: email, mode: "insensitive" },
-        role: "SUPER_ADMIN",
-        restaurantId: null,
-        isActive: true,
-      },
-    }),
-  findSuperAdminById: (id) =>
-    systemDb.user.findFirst({
-      where: {
-        id,
-        role: "SUPER_ADMIN",
-        restaurantId: null,
-        isActive: true,
-      },
-    }),
-  findRestaurantUserPage: async (superAdminId, { page, limit, search }) => {
-    const db = await getSuperAdminDb(superAdminId);
-    const where: Prisma.UserWhereInput = {
-      restaurantId: { not: null },
-      role: { in: ["OWNER", "EMPLOYEE"] },
-      ...(search
-        ? {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { email: { contains: search, mode: "insensitive" } },
-              { phone: { contains: search } },
-              {
-                restaurant: {
-                  name: { contains: search, mode: "insensitive" },
-                },
-              },
-            ],
-          }
-        : {}),
-    };
-    const [items, total] = await db.$transaction([
-      db.user.findMany({
-        where,
-        include: { restaurant: { select: { id: true, name: true } } },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        ...getOffsetPagination({ page, limit }),
-      }),
-      db.user.count({ where }),
-    ]);
-
-    return { items, total };
-  },
-  findRestaurantUserById: async (superAdminId, userId) => {
-    const db = await getSuperAdminDb(superAdminId);
-    return db.user.findFirst({
-      where: {
-        id: userId,
-        restaurantId: { not: null },
-        role: { in: ["OWNER", "EMPLOYEE"] },
-      },
-      include: { restaurant: { select: { id: true, name: true } } },
-    });
-  },
-  restaurantExists: async (superAdminId, restaurantId) => {
-    const db = await getSuperAdminDb(superAdminId);
-    return Boolean(
-      await db.restaurant.findUnique({
-        where: { id: restaurantId },
-        select: { id: true },
-      })
-    );
-  },
-  createRestaurantUser: async (superAdminId, data) => {
-    const db = await getSuperAdminDb(superAdminId);
-    return db.user.create({
-      data,
-      include: { restaurant: { select: { id: true, name: true } } },
-    });
-  },
-  updateRestaurantUser: async (superAdminId, userId, data) => {
-    const db = await getSuperAdminDb(superAdminId);
-    return db.user.update({
-      where: {
-        id: userId,
-        restaurantId: { not: null },
-        role: { in: ["OWNER", "EMPLOYEE"] },
-      },
-      data,
-      include: { restaurant: { select: { id: true, name: true } } },
-    });
-  },
-  deleteRestaurantUser: async (superAdminId, userId) => {
-    const db = await getSuperAdminDb(superAdminId);
-    return db.user.delete({
-      where: {
-        id: userId,
-        restaurantId: { not: null },
-        role: { in: ["OWNER", "EMPLOYEE"] },
-      },
-      include: { restaurant: { select: { id: true, name: true } } },
-    });
-  },
-  findEmployeePage: async (restaurantId, { page, limit, search }) => {
-    const db = getRestaurantDb(restaurantId);
-    const where: Prisma.UserWhereInput = {
-      role: "EMPLOYEE",
-      ...(search
-        ? {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { email: { contains: search, mode: "insensitive" } },
-              { phone: { contains: search } },
-            ],
-          }
-        : {}),
-    };
-    const [items, total] = await Promise.all([
-      db.user.findMany({
-        where,
-        include: { restaurant: { select: { id: true, name: true } } },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        ...getOffsetPagination({ page, limit }),
-      }),
-      db.user.count({ where }),
-    ]);
-
-    return { items, total };
-  },
-  findEmployeeById: (restaurantId, employeeId) =>
-    getRestaurantDb(restaurantId).user.findFirst({
-      where: { id: employeeId, role: "EMPLOYEE" },
-      include: { restaurant: { select: { id: true, name: true } } },
-    }),
-  createEmployee: (restaurantId, data) =>
-    getRestaurantDb(restaurantId).user.create({
-      data: {
-        ...data,
-        role: "EMPLOYEE",
-        isActive: true,
-      },
-      include: { restaurant: { select: { id: true, name: true } } },
-    }),
-  updateEmployee: (restaurantId, employeeId, data) =>
-    getRestaurantDb(restaurantId).user.update({
-      where: { id: employeeId, role: "EMPLOYEE" },
-      data,
-      include: { restaurant: { select: { id: true, name: true } } },
-    }),
-  updateEmployeeStatus: (restaurantId, employeeId, isActive) =>
-    getRestaurantDb(restaurantId).user.update({
-      where: { id: employeeId, role: "EMPLOYEE" },
-      data: { isActive },
-      include: { restaurant: { select: { id: true, name: true } } },
-    }),
-};
 
 export const userService = new UserService(
   userRepository,

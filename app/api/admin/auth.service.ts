@@ -1,39 +1,39 @@
-import { ApiError, HttpStatus } from '@/app/api/common/api-response';
-import { errors, type JWTPayload } from 'jose';
-import type { RestaurantIdentity, RestaurantLoginInput } from '@/api-contracts';
-import { TokenSecret } from '@/app/api/users/config';
-import { verifyPassword } from '@/lib/auth/crypto';
-import { validateRequestData } from '@/app/api/common/validate-request';
-import { JwtService } from '@/lib/auth/jwt.service';
-import { RESTAURANT_SESSION } from './auth.config';
+import { ApiError, HttpStatus } from "@/app/api/common/api-response";
+import { errors, type JWTPayload } from "jose";
+import type { RestaurantIdentity, RestaurantLoginInput } from "@/api-contracts";
+import { TokenSecret } from "@/app/api/users/config";
+import { verifyPassword } from "@/lib/auth/crypto";
+import { validateRequestData } from "@/app/api/common/validate-request";
+import { JwtService } from "@/lib/auth/jwt.service";
+import { RESTAURANT_SESSION } from "./auth.config";
 import {
   hasRestaurantPermission,
   type RestaurantPermission,
-} from '@/lib/auth/restaurant-permissions';
-import { restaurantAuthRepository } from './auth.repository';
-import { restaurantSessionSchema } from './auth.validation';
+} from "@/lib/auth/restaurant-permissions";
+import { restaurantAuthRepository } from "./auth.repository";
+import { restaurantSessionSchema } from "./auth.validation";
 import type {
   RestaurantAuthRepository,
-  RestaurantAuthUser,
+  RestaurantSessionUser,
   AccessibleRestaurantUser,
-} from './auth.types';
+} from "./auth.types";
 
 const sessionError = (): ApiError =>
   new ApiError(
-    'Сессия недействительна. Войдите снова.',
+    "Сессия недействительна. Войдите снова.",
     HttpStatus.UNAUTHORIZED
   );
 
 function assertRestaurantAccess(
-  user: RestaurantAuthUser | null,
+  user: RestaurantSessionUser | null,
   restaurantId: string
 ): asserts user is AccessibleRestaurantUser {
   if (
     !user?.isActive ||
     !user.restaurant ||
     user.restaurantId !== restaurantId ||
-    user.restaurant.status !== 'ACTIVE' ||
-    (user.role !== 'OWNER' && user.role !== 'EMPLOYEE')
+    user.restaurant.status !== "ACTIVE" ||
+    (user.role !== "OWNER" && user.role !== "EMPLOYEE")
   ) {
     throw sessionError();
   }
@@ -48,6 +48,18 @@ function toRestaurantIdentity(
     role: user.role,
     restaurant: { id: user.restaurant.id, name: user.restaurant.name },
   };
+}
+
+export function assertRestaurantPermission(
+  user: RestaurantIdentity,
+  permission: RestaurantPermission
+): void {
+  if (!hasRestaurantPermission(user.role, permission)) {
+    throw new ApiError(
+      "Недостаточно прав для этого действия",
+      HttpStatus.FORBIDDEN
+    );
+  }
 }
 
 export class RestaurantAuthService {
@@ -69,7 +81,7 @@ export class RestaurantAuthService {
       user.restaurant?.slug !== slug
     ) {
       throw new ApiError(
-        'Неверный email, телефон или пароль',
+        "Неверный email, телефон или пароль",
         HttpStatus.UNAUTHORIZED
       );
     }
@@ -114,12 +126,7 @@ export class RestaurantAuthService {
     permission: RestaurantPermission
   ): Promise<RestaurantIdentity> {
     const user = await this.authenticate(token);
-    if (!hasRestaurantPermission(user.role, permission)) {
-      throw new ApiError(
-        'Недостаточно прав для этого действия',
-        HttpStatus.FORBIDDEN
-      );
-    }
+    assertRestaurantPermission(user, permission);
     return user;
   }
 }
