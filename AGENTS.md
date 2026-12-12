@@ -49,6 +49,34 @@ Pizzeria Delivery is a Next.js application for a pizzeria and food delivery work
 - Add customer accounts as a separate tenant-owned domain instead of expanding the back-office `UserRole` enum.
 - Read `prisma/prisma.md` before adding a Prisma model or database access path.
 
+## Architecture & Code Quality
+
+1. **Reuse first.** Before implementing a feature, find the closest existing implementation and use it as a reference. Reuse suitable components, hooks, services, types, and utilities.
+2. **Follow existing patterns.** Prefer the project's architecture, file structure, and naming conventions over introducing new patterns.
+3. **Keep it simple.** Avoid unnecessary abstractions, dependencies, wrappers, and speculative features.
+4. **Use one source of truth.** Share business rules, API contracts, constants, and validation. Derive values from existing data instead of storing duplicate state.
+5. **Minimize requests.** Avoid duplicate API calls and database queries, overfetching, and unnecessary cache invalidation.
+6. **Keep React simple.** Use `useState` for independent state, `useEffect` for external synchronization, and `useMemo` or `useCallback` only when they serve a specific purpose.
+7. **Stay focused.** Keep changes small and domain-focused. Preserve unrelated code and behavior.
+8. **Review your changes.** Check the diff for duplication, unnecessary logic, and performance regressions. Run formatting, lint, and relevant tests before finishing.
+
+## Backend Architecture
+
+- Before adding an endpoint or helper, trace a similar flow from route to repository. Check `app/api/common/`, `lib/`, and `api-contracts/` for existing behavior. Use `app/api/admin/products/route.ts` and `app/api/products/` as examples.
+- Keep route handlers thin. Use `restaurantHandler` or `superAdminHandler` for protected routes and `apiHandler` for other JSON endpoints. Authenticate once per request and pass the verified identity or scoped client downstream. Keep resource-level permissions and tenant filters in place.
+- Validate params, query strings, and bodies with Yup and the helpers in `app/api/common/validate-request.ts`. Reuse field schemas and derive partial updates with `patchSchema` when the writable fields match.
+- Keep business rules in services, Prisma operations in repositories, and DTO conversion in mappers. Use pure functions for stateless logic. Share a rule when callers have the same behavior and reasons to change. Avoid generic CRUD layers and wrappers that only forward arguments.
+- Reuse `ApiError`, `requireRecord`, and `withRepositoryErrors`. Centralize Prisma error mappings in `app/api/common/repository-errors.ts`. Catch locally only for recovery, cleanup, or a more specific domain error.
+
+## Prisma Query Efficiency
+
+- Select only fields the caller consumes. Reuse typed projections for lists, details, and mutations with different response shapes. See `app/api/products/product.projection.ts`.
+- Avoid queries per item, including inside `Promise.all`. Batch lookups by ID, use relation selects or aggregates, and filter and sort in PostgreSQL. Reuse `app/api/common/list-query.ts` for paginated lists. Keep ordering deterministic with a unique tie-breaker.
+- Prefer a scoped mutation with a returning `select` over an existence check, write, and reload. Read current state when needed for a business decision or concurrency check. Protect dependent writes with an atomic condition or a short transaction. Keep external calls outside transactions.
+- Send only changed fields using `getChangedFields` and skip empty PATCH requests. Validate references and replace relations only when supplied. Preserve explicit `false`, `0`, `null`, and `[]` where allowed.
+- Before finishing, trace database calls and client refetches for the changed flow. Check for duplicate reads and verify that list query counts stay bounded as the page grows. For performance-sensitive changes, compare actual SQL calls or query plans on representative local data and report what was measured.
+- Add focused regression tests for changed behavior, including tenant isolation and omitted PATCH fields where relevant. Run `npm test` alongside the existing lint and build checks for backend changes.
+
 ## Product Requirements
 
 - Keep the domain language focused on pizzeria, menu, cart, checkout, delivery, customers, couriers, and order management.
@@ -62,7 +90,6 @@ Pizzeria Delivery is a Next.js application for a pizzeria and food delivery work
 ## Engineering Requirements
 
 - Before changing Next.js APIs or routing conventions, read the relevant guide in `node_modules/next/dist/docs/`.
-- Follow existing project structure and keep changes small and domain-focused.
 - Prefer Mantine UI components for interactive UI controls and reusable building blocks.
 - Create new shared/custom UI components under `components/`, composing Mantine primitives where possible.
 - For named React component exports that return a single expression, use an arrow function with an implicit return, e.g. `export const Component = (props: Props) => (<View {...props} />);`. Use a block body with an explicit `return` when hooks, local variables, or control flow require separate statements. Preserve required Next.js default exports.
