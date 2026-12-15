@@ -295,4 +295,24 @@ query parameters. Category search covers the name; product search covers name,
 description, and base composition; restaurant search covers name and slug;
 restaurant-user search covers name, email, phone, and restaurant name.
 
-Requests authenticate with Authorization: Bearer; cookies are not used. Server-rendered admin HTML contains no restaurant data. Each protected API verifies the token and current database state. The token key is separate from super admin, and storage events synchronize logout across tabs.
+Admin API requests authenticate with an Authorization bearer token. Server-rendered admin HTML contains no restaurant data. Each protected API verifies the token and current database state. The token key is separate from super admin, and storage events synchronize logout across tabs.
+
+## Storefront carts
+
+The public cart API resolves an active restaurant from the required
+`X-Restaurant-Slug` request header. Until customer
+authentication is integrated, the storefront keeps the last result in memory
+and sends only line IDs, product and variant IDs, add-on IDs and quantities.
+Reloading the page starts an empty cart.
+
+The product dialog previews the price locally using the menu and shared pricing
+functions. Adding a configured product sends one request with the selection.
+The server validates it and uses `quoteOrder` for cart changes and repricing
+when the drawer opens. Only available lines count
+toward the total. Delivery is zero for an empty cart. Strict quotes reject
+unavailable selections.
+
+To exercise the HTTP integration tests, run the local development server and
+`node --env-file=.env --import tsx --test app/api/cart/cart.integration.ts`.
+Set `CART_TEST_PORT` for a port other than 3000. The suite provisions and
+removes its own test restaurants in the configured local database.

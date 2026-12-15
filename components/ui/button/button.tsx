@@ -9,7 +9,7 @@ import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
 import { forwardRef, type ReactNode } from "react";
 
 export type AppButtonVariant =
-  "primary" | "secondary" | "ghost" | "dark" | "danger";
+  "primary" | "secondary" | "ghost" | "dark" | "danger" | "muted";
 
 export type AppButtonProps = Omit<ButtonProps, "color" | "variant"> & {
   variant?: AppButtonVariant;
@@ -17,6 +17,11 @@ export type AppButtonProps = Omit<ButtonProps, "color" | "variant"> & {
 };
 
 const variants = {
+  muted: {
+    variant: "filled",
+    className:
+      "bg-surface-muted text-text enabled:hover:bg-primary-soft enabled:hover:text-primary-ink enabled:active:bg-primary enabled:active:text-primary-contrast",
+  },
   primary: {
     variant: "filled",
     className:

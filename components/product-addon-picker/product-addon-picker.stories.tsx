@@ -3,7 +3,7 @@ import { expect, fn, waitFor, within } from "storybook/test";
 import { useArgs } from "storybook/preview-api";
 
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/images/config";
-import { ProductAddonPicker } from "./product-addon-picker";
+import { ProductAddonPicker } from "./";
 
 const addons = [
   { id: "mozzarella", name: "Моцарелла", price: 7_950, imageUrl: null },

@@ -36,6 +36,14 @@ export async function RestaurantStorefront({
 
   return (
     <StorefrontLayout
+      cart={
+        isActive
+          ? {
+              slug,
+              products: categories.flatMap((category) => category.products),
+            }
+          : undefined
+      }
       categories={categories.map(({ id, name }) => ({ id, label: name }))}
       footer={
         <AppFooter

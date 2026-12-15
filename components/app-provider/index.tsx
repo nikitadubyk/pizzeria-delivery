@@ -4,13 +4,13 @@ import { MantineProvider } from "@mantine/core";
 import { StoreProvider } from "@/store/store-provider";
 import { useMemo, type ReactNode } from "react";
 import { AppLoader } from "./app-loader";
-import { NotificationProvider } from "./ui/notification";
+import { NotificationProvider } from "../ui/notification";
 import {
   createPizzeriaTheme,
   pizzeriaCssVariablesResolver,
   pizzeriaTheme,
   type PizzeriaBrandColor,
-} from "./theme";
+} from "../theme";
 
 type AppProviderProps = {
   children: ReactNode;

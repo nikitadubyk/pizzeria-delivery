@@ -8,6 +8,20 @@ type StorefrontPrice = {
   discountPercent?: number;
 };
 
+export function getProductPrice(product: {
+  variants: readonly { price: number }[];
+  discountPercent?: number | null;
+}): StorefrontPrice | undefined {
+  const prices = product.variants.map(({ price }) => price);
+  if (prices.length === 0) return undefined;
+
+  return formatStorefrontPrice(
+    Math.min(...prices),
+    product.discountPercent,
+    Math.max(...prices)
+  );
+}
+
 export function formatStorefrontPrice(
   basePrice: number,
   discountPercent?: number | null,

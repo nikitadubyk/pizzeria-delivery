@@ -5,7 +5,7 @@ import {
   type CheckboxGroupProps as MantineCheckboxGroupProps,
   type CheckboxProps,
 } from "@mantine/core";
-import { choiceCardPaddingClassNames } from "@/components/theme-choice-controls";
+import { choiceCardPaddingClassNames } from "@/components/theme/choice-controls";
 import { cn, interactiveTransitionClassName } from "@/lib/class-names";
 import type { ReactNode } from "react";
 

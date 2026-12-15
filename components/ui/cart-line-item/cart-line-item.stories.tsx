@@ -6,6 +6,7 @@ import { CartLineItem, type CartLineItemOption } from ".";
 
 function StatefulCartLineItem({
   defaultQuantity = 1,
+  imageSrc,
   maxQuantity = 9,
   minQuantity = 1,
   options,
@@ -13,6 +14,7 @@ function StatefulCartLineItem({
   title,
 }: {
   defaultQuantity?: number;
+  imageSrc?: string;
   maxQuantity?: number;
   minQuantity?: number;
   options?: CartLineItemOption[];
@@ -27,6 +29,7 @@ function StatefulCartLineItem({
 
   return (
     <CartLineItem
+      imageSrc={imageSrc}
       price={price}
       title={title}
       options={options}
@@ -49,6 +52,8 @@ const meta = {
   title: "UI/CartLineItem",
   component: CartLineItem,
   args: {
+    imageSrc: "/menu/margherita.webp",
+    onEdit: () => undefined,
     onQuantityChange: () => undefined,
     options: pizzaOptions,
     price: "579 ₽",
@@ -77,6 +82,7 @@ export const Interactive: Story = {
   render: () => (
     <StatefulCartLineItem
       defaultQuantity={2}
+      imageSrc="/menu/margherita.webp"
       options={pizzaOptions}
       pricePerItem={579}
       title="Пицца Маргарита"
@@ -86,6 +92,8 @@ export const Interactive: Story = {
 
 export const WithoutOptions: Story = {
   args: {
+    imageSrc: undefined,
+    onEdit: undefined,
     onRemove: () => undefined,
     options: undefined,
     price: "240 ₽",
@@ -132,12 +140,14 @@ export const CartList: Story = {
     <div className="grid max-w-3xl gap-3">
       <StatefulCartLineItem
         defaultQuantity={1}
+        imageSrc="/menu/margherita.webp"
         options={pizzaOptions}
         pricePerItem={579}
         title="Пицца Маргарита"
       />
       <StatefulCartLineItem
         defaultQuantity={2}
+        imageSrc="/menu/pepperoni.webp"
         options={[
           { label: "Размер:", value: "35 см" },
           { label: "Тесто:", value: "классическое" },

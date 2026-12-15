@@ -10,7 +10,6 @@ const Home = () => (
     categories={categories}
     footer={<AppFooter />}
     header={{
-      cartItemsCount: 2,
       pizzeriaName: "Вкусно Дома",
       topLinks: [
         { href: "/", label: "Главная" },

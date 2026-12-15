@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 
-import { exampleLogo } from "../.storybook/fixtures";
-import { ImageDropzone, type ImageDropzoneProps } from "./image-dropzone";
+import { exampleLogo } from "../../.storybook/fixtures";
+import { ImageDropzone, type ImageDropzoneProps } from "./";
 
 function ControlledImageDropzone(args: ImageDropzoneProps) {
   const [file, setFile] = useState<File | null>(null);

@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 
+import { cartApi } from "./api/cart.api";
 import { superAdminApi } from "./api/super-admin.api";
 import { restaurantAuthApi } from "./api/restaurant-auth.api";
 import { restaurantAuthReducer } from "./slices/restaurant-auth.slice";
@@ -10,6 +11,7 @@ export const makeStore = () =>
   configureStore({
     reducer: {
       auth: authReducer,
+      [cartApi.reducerPath]: cartApi.reducer,
       restaurantAuth: restaurantAuthReducer,
       [restaurantAuthApi.reducerPath]: restaurantAuthApi.reducer,
       loader: loaderReducer,
@@ -17,6 +19,7 @@ export const makeStore = () =>
     },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().concat(
+        cartApi.middleware,
         superAdminApi.middleware,
         restaurantAuthApi.middleware
       ),

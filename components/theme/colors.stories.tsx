@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { cn } from "@/lib/class-names";
-import { StorefrontTheme } from "./storefront-layout/storefront-theme";
-import { pizzeriaPalette } from "./theme";
-import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
+import { StorefrontTheme } from "../storefront-layout/storefront-theme";
+import { pizzeriaPalette } from "./";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 
 const surfaces = [
   "bg-background text-text",

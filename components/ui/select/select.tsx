@@ -5,7 +5,7 @@ import {
   type SelectProps as MantineSelectProps,
 } from "@mantine/core";
 
-import { comboboxDefaults } from "@/components/theme-combobox";
+import { comboboxDefaults } from "@/components/theme/combobox";
 
 export type AppSelectProps = MantineSelectProps;
 
