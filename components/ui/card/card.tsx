@@ -196,14 +196,11 @@ export function Card({
                   ? actionLabel
                   : undefined
               }
-              className={cn(
-                "shadow-none not-disabled:not-data-disabled:not-data-loading:hover:shadow-none not-disabled:not-data-disabled:not-data-loading:active:shadow-none",
-                "enabled:hover:bg-primary-soft enabled:hover:text-text enabled:active:bg-primary/22 enabled:active:text-text"
-              )}
+              className="shadow-none not-disabled:not-data-disabled:not-data-loading:hover:shadow-none not-disabled:not-data-disabled:not-data-loading:active:shadow-none"
               disabled={actionDisabled}
               onClick={onAction}
               size="sm"
-              variant="dark"
+              variant="muted"
             >
               {price ?? actionLabel}
             </Button>

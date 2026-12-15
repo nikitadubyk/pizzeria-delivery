@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PageContainer } from "@/components/page-container";
+import { formatKopecks } from "@/lib/money";
 import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
 
 export type HeaderTopLink = {
@@ -23,6 +24,8 @@ export type HeaderTopLink = {
 export type AppHeaderProps = {
   cartHref?: string | null;
   cartItemsCount?: number;
+  cartTotal?: number;
+  onCartClick?: () => void;
   children?: ReactNode;
   homeHref?: string;
   logoImageAlt?: string;
@@ -113,7 +116,8 @@ function HeaderControl({
       <button
         aria-label={ariaLabel}
         className={controlClassName}
-        disabled
+        disabled={!onClick}
+        onClick={onClick}
         type="button"
       >
         {children}
@@ -138,7 +142,9 @@ export function AppHeader({
   logoImageAlt,
   logoImageSrc,
   cartItemsCount = 0,
+  cartTotal,
   cartHref = null,
+  onCartClick,
   children,
   homeHref = "/",
   profileHref = null,
@@ -152,8 +158,8 @@ export function AppHeader({
   const getIsActive = (href: string | null) =>
     href !== null && (pathname === href || pathname.startsWith(`${href}/`));
 
-  const cartLabel =
-    cartItemsCount > 0 ? `Корзина · ${cartItemsCount}` : "Корзина";
+  const cartPrice =
+    cartItemsCount > 0 && cartTotal != null ? formatKopecks(cartTotal) : null;
   const phoneHref = phoneLabel && `tel:${phoneLabel.replace(/[^\d+]/g, "")}`;
   const resolvedLogoImageAlt = logoImageAlt ?? `Логотип ${pizzeriaName}`;
 
@@ -215,7 +221,7 @@ export function AppHeader({
             active={getIsActive(profileHref)}
             className="bg-surface-muted text-text disabled:text-muted text-label-lg flex min-h-12 items-center gap-2 rounded-2xl px-4"
             href={profileHref}
-            onClick={menuHandlers.close}
+            onClick={profileHref ? menuHandlers.close : undefined}
           >
             <IconLogin2 aria-hidden="true" size={iconSize} />
             Войти
@@ -278,26 +284,32 @@ export function AppHeader({
           />
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            <HeaderControl
-              active={getIsActive(cartHref)}
-              ariaLabel={cartLabel}
-              className={cn(
-                "bg-primary text-primary-contrast relative inline-flex size-10 items-center justify-center gap-2 rounded-full disabled:opacity-80 lg:h-12 lg:w-auto lg:px-5",
-                cartHref && "hover:bg-primary-hover hover:text-primary-contrast"
-              )}
-              href={cartHref}
-            >
-              <IconShoppingCart aria-hidden="true" size={20} />
-              <span className="hidden lg:inline">{cartLabel}</span>
-              {cartItemsCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="bg-secondary-active text-secondary-contrast ring-primary-soft text-caption-strong absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 ring-2 lg:hidden"
-                >
-                  {cartItemsCount}
+            {(cartHref || onCartClick || cartItemsCount > 0) && (
+              <HeaderControl
+                active={getIsActive(cartHref)}
+                ariaLabel={cartPrice ? `Корзина, ${cartPrice}` : "Корзина"}
+                className={cn(
+                  "bg-primary text-primary-contrast relative inline-flex size-10 items-center justify-center gap-2 rounded-full disabled:opacity-80 lg:h-12 lg:w-auto lg:px-5",
+                  (cartHref || onCartClick) &&
+                    "hover:bg-primary-hover hover:text-primary-contrast cursor-pointer"
+                )}
+                href={cartHref}
+                onClick={onCartClick}
+              >
+                <IconShoppingCart aria-hidden="true" size={20} />
+                <span className="hidden tabular-nums lg:inline">
+                  {cartPrice ?? "Корзина"}
                 </span>
-              )}
-            </HeaderControl>
+                {cartItemsCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="bg-secondary-active text-secondary-contrast ring-primary-soft text-caption-strong absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 ring-2 lg:hidden"
+                  >
+                    {cartItemsCount}
+                  </span>
+                )}
+              </HeaderControl>
+            )}
             <HeaderControl
               active={getIsActive(profileHref)}
               className={cn(

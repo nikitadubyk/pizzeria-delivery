@@ -3,7 +3,7 @@
 import { MultiSelect, type MultiSelectProps } from "@mantine/core";
 import { useField } from "formik";
 
-import { comboboxDefaults } from "@/components/theme-combobox";
+import { comboboxDefaults } from "@/components/theme/combobox";
 
 import { controlError } from "./control-error";
 

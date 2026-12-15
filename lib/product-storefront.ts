@@ -1,4 +1,13 @@
-import type { ProductListItemDto } from "@/api-contracts/products";
+import type {
+  ProductListItemDto,
+  ProductVariantDto,
+} from "@/api-contracts/products";
+
+export function formatVariantLabel(
+  variant: Pick<ProductVariantDto, "name" | "weight">
+): string {
+  return [variant.name, variant.weight].filter(Boolean).join(" · ");
+}
 
 export function getProductStorefrontBlocker(
   product: Pick<ProductListItemDto, "category" | "variants">

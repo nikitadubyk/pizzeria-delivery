@@ -289,11 +289,15 @@ export function findPublicRestaurantBySlug(
   slug: string
 ): Promise<Pick<
   Restaurant,
-  "id" | "name" | "slug" | "status" | "primaryColor"
+  "id" | "name" | "slug" | "status" | "primaryColor" | "deliveryPrice"
 > | null> {
   return systemDb.restaurant.findUnique({
     where: { slug, status: { not: "ARCHIVED" } },
-    select: { ...restaurantIdentitySelect, primaryColor: true },
+    select: {
+      ...restaurantIdentitySelect,
+      primaryColor: true,
+      deliveryPrice: true,
+    },
   });
 }
 

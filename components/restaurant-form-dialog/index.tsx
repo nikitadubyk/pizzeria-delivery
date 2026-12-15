@@ -14,11 +14,8 @@ import {
   getRestaurantFormInitialValues,
   restaurantFormValidationSchema,
   restaurantStatusOptions,
-} from "./restaurant-form-dialog.config";
-import type {
-  RestaurantFormDialogProps,
-  RestaurantFormValues,
-} from "./restaurant-form-dialog.types";
+} from "./config";
+import type { RestaurantFormDialogProps, RestaurantFormValues } from "./types";
 
 export const RestaurantFormDialog = ({
   onClose,

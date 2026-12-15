@@ -16,12 +16,14 @@ export type ProductAddonOption = Pick<
 
 type ProductAddonPickerProps = {
   addons: readonly ProductAddonOption[];
+  disabled?: boolean;
   selectedIds: readonly string[];
   onChange: (selectedIds: string[]) => void;
 };
 
 export function ProductAddonPicker({
   addons,
+  disabled,
   onChange,
   selectedIds,
 }: ProductAddonPickerProps) {
@@ -43,8 +45,9 @@ export function ProductAddonPicker({
           return (
             <UnstyledButton
               aria-pressed={selected}
+              disabled={disabled}
               className={cn(
-                "bg-background text-text focus-visible:outline-primary-active hover:border-primary grid w-full min-w-0 cursor-pointer grid-rows-[auto_1fr_auto] items-center justify-items-center gap-1.5 rounded-xl border px-2 py-2 text-center shadow-sm focus-visible:outline-2 focus-visible:-outline-offset-2",
+                "bg-background text-text focus-visible:outline-primary-active enabled:hover:border-primary grid w-full min-w-0 cursor-pointer grid-rows-[auto_1fr_auto] items-center justify-items-center gap-1.5 rounded-xl border px-2 py-2 text-center shadow-sm focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-wait",
                 selected ? "border-primary-active" : "border-border",
                 interactiveTransitionClassName
               )}

@@ -22,23 +22,33 @@ export function getDiscountedPrice(
   return Math.round(scaled / 100);
 }
 
-export function calculateProductPrice(
+export function calculateProductLine(
   variantPrice: number,
   discountPercent: number | null | undefined,
-  addons: readonly { price: number }[]
-): number {
-  return addons.reduce(
+  addons: readonly { price: number }[],
+  quantity: number
+) {
+  const discountedPrice = getDiscountedPrice(variantPrice, discountPercent);
+  const unitPrice = addons.reduce(
     (sum, { price }) => kopecks(sum + kopecks(price)),
-    getDiscountedPrice(variantPrice, discountPercent)
+    discountedPrice
   );
+  const lineTotal = calculateLineTotal({ unitPrice, quantity });
+  const discount = kopecks((variantPrice - discountedPrice) * quantity);
+  return { unitPrice, lineTotal, discount };
+}
+
+export function calculateLineTotal({ unitPrice, quantity }: CartLine): number {
+  if (!Number.isSafeInteger(quantity) || quantity < 1)
+    throw new RangeError("Некорректное количество");
+  return kopecks(kopecks(unitPrice) * quantity);
 }
 
 export function calculateCartTotal(lines: readonly CartLine[]): number {
-  return lines.reduce((sum, { unitPrice, quantity }) => {
-    if (!Number.isSafeInteger(quantity) || quantity < 1)
-      throw new RangeError("Некорректное количество");
-    return kopecks(sum + kopecks(unitPrice) * quantity);
-  }, 0);
+  return lines.reduce(
+    (sum, line) => kopecks(sum + calculateLineTotal(line)),
+    0
+  );
 }
 
 export function calculateOrderTotal(

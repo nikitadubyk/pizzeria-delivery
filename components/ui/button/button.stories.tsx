@@ -19,7 +19,7 @@ const meta = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["primary", "secondary", "ghost", "dark", "danger"],
+      options: ["primary", "secondary", "ghost", "dark", "danger", "muted"],
     },
   },
 } satisfies Meta<typeof Button>;
@@ -45,6 +45,7 @@ export const Variants: Story = {
         Самовывоз
       </Button>
       <Button variant="ghost">Назад</Button>
+      <Button variant="muted">от 250 ₽</Button>
       <Button leftSection={<IconTrash size={iconSize} />} variant="danger">
         Удалить
       </Button>
