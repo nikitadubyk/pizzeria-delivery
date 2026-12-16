@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/notification";
 import { useRestaurantAdmin } from "./restaurant-auth-guard";
 import { useProductImageSave } from "@/hooks/use-product-image-save";
+import { joinStrings } from "@/lib/join-strings";
 import { formatKopecks } from "@/lib/money";
 import { useGetAddonOptionsQuery } from "@/store/api/addons.api";
 import { useGetCategoryOptionsQuery } from "@/store/api/categories.api";
@@ -103,9 +104,14 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
     value: category.id,
   }));
   const addonOptions = addons.map((addon) => ({
-    label: `${addon.name} · ${formatKopecks(addon.price)}${
-      addon.isAvailable ? "" : " · в стоп-листе"
-    }`,
+    label: joinStrings(
+      [
+        addon.name,
+        formatKopecks(addon.price),
+        !addon.isAvailable && "в стоп-листе",
+      ],
+      " · "
+    ),
     value: addon.id,
   }));
   const isFetching =

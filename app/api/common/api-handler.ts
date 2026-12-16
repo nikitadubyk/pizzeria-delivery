@@ -7,7 +7,10 @@ export function apiHandler<Context extends unknown[]>(
 ): (request: Request, ...context: Context) => Promise<Response> {
   return async (request, ...context) => {
     try {
-      return ApiResponse.success(await handle(request, ...context), status);
+      const result = await handle(request, ...context);
+      return result instanceof Response
+        ? result
+        : ApiResponse.success(result, status);
     } catch (error) {
       return ApiResponse.fromError(error, fallback);
     }

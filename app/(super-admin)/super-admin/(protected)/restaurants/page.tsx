@@ -1,27 +1,22 @@
 "use client";
 
-import {
-  IconBuildingStore,
-  IconEdit,
-  IconPlus,
-  IconTrash,
-} from "@tabler/icons-react";
+import { IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
+import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Details } from "@/components/details";
 
-import type { RestaurantDto, RestaurantStatus } from "@/api-contracts";
+import type { RestaurantDto } from "@/api-contracts";
+import { Details } from "@/components/details";
 import {
   Badge,
   Button,
   Dialog,
   SearchInput,
   Table,
-  Typography,
-  type AppBadgeTone,
   type TableColumn,
 } from "@/components/ui";
 import { showSuccessNotification } from "@/components/ui/notification";
 import { RestaurantFormDialog } from "@/components/restaurant-form-dialog";
+import { ROUTES } from "@/config/routes";
 import { useSearchPagination } from "@/hooks/use-search-pagination";
 import { useSearchQueryValue } from "@/hooks/use-search-query-value";
 import { formatDateTime } from "@/lib/date";
@@ -31,17 +26,9 @@ import {
 } from "@/store/api/super-admin.api";
 
 import { AdminPageWrapper } from "../admin-page-wrapper";
+import { statusPresentation } from "./config";
 
 const RESTAURANTS_PER_PAGE = 10;
-
-const statusPresentation: Record<
-  RestaurantStatus,
-  { label: string; tone: AppBadgeTone }
-> = {
-  ACTIVE: { label: "Активен", tone: "success" },
-  SUSPENDED: { label: "Приостановлен", tone: "warning" },
-  ARCHIVED: { label: "В архиве", tone: "neutral" },
-};
 
 const restaurantColumns: readonly TableColumn<RestaurantDto>[] = [
   {
@@ -90,6 +77,7 @@ const restaurantColumns: readonly TableColumn<RestaurantDto>[] = [
 ];
 
 const SuperAdminRestaurantsPageContent = () => {
+  const router = useRouter();
   const search = useSearchQueryValue();
   const [page, setPage] = useSearchPagination(search);
   const [formOpened, setFormOpened] = useState(false);
@@ -98,9 +86,6 @@ const SuperAdminRestaurantsPageContent = () => {
   const [restaurantToDelete, setRestaurantToDelete] =
     useState<RestaurantDto | null>(null);
   const [deleteDialogOpened, setDeleteDialogOpened] = useState(false);
-  const [restaurantDetails, setRestaurantDetails] =
-    useState<RestaurantDto | null>(null);
-  const [detailsOpened, setDetailsOpened] = useState(false);
   const [deleteRestaurant, { isLoading: isDeleting }] =
     useDeleteRestaurantMutation();
   const query = useGetRestaurantsQuery({
@@ -113,11 +98,6 @@ const SuperAdminRestaurantsPageContent = () => {
   const total = data?.pagination.total ?? 0;
   const totalPages = Math.max(1, data?.pagination.totalPages ?? 1);
 
-  const openDetailsDialog = (restaurant: RestaurantDto) => {
-    setRestaurantDetails(restaurant);
-    setDetailsOpened(true);
-  };
-  const closeDetailsDialog = () => setDetailsOpened(false);
   const openCreateDialog = () => {
     setEditingRestaurant(null);
     setFormOpened(true);
@@ -192,10 +172,10 @@ const SuperAdminRestaurantsPageContent = () => {
       <AdminPageWrapper className="grid-rows-[auto_auto] md:grid-rows-[auto_minmax(0,1fr)]">
         <div className="gap-md flex flex-wrap items-end justify-between">
           <div>
-            <Typography muted variant="eyebrow">
+            <span className="text-caption-strong text-muted uppercase">
               Управление платформой
-            </Typography>
-            <Typography variant="h1">Рестораны</Typography>
+            </span>
+            <h1 className="text-h1 text-text m-0">Рестораны</h1>
           </div>
           <Button
             className="w-full md:w-auto"
@@ -209,13 +189,13 @@ const SuperAdminRestaurantsPageContent = () => {
         <div className="gap-xs flex min-h-0 min-w-0 flex-col">
           <div className="gap-xs flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <SearchInput
-              className="sm:max-w-sm"
+              className="sm:max-w-96"
               placeholder="Найти ресторан..."
             />
             <div className="flex justify-end">
-              <Typography muted variant="caption">
+              <span className="text-caption text-muted">
                 {search ? "Найдено" : "Всего"}: {total}
-              </Typography>
+              </span>
             </div>
           </div>
 
@@ -246,7 +226,9 @@ const SuperAdminRestaurantsPageContent = () => {
                   value: page,
                   withEdges: true,
                 }}
-                onRowClick={openDetailsDialog}
+                onRowClick={({ id }) =>
+                  router.push(ROUTES.SUPER_ADMIN.restaurant(id))
+                }
                 rows={restaurants}
               />
             </div>
@@ -259,76 +241,6 @@ const SuperAdminRestaurantsPageContent = () => {
         opened={formOpened}
         restaurant={editingRestaurant}
       />
-
-      <Dialog
-        actions={
-          <Button onClick={closeDetailsDialog} variant="secondary">
-            Закрыть
-          </Button>
-        }
-        description="Полная информация о ресторане."
-        icon={<IconBuildingStore size={22} />}
-        onClose={closeDetailsDialog}
-        onExitTransitionEnd={() => setRestaurantDetails(null)}
-        opened={detailsOpened}
-        size="lg"
-        title={restaurantDetails?.name ?? "Информация о ресторане"}
-      >
-        {restaurantDetails ? (
-          <div>
-            <dl className="gap-x-lg gap-y-md m-0 grid grid-cols-1 sm:grid-cols-2">
-              <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-caption-strong">Название</dt>
-                <dd className="text-h6 m-0 break-words">
-                  {restaurantDetails.name}
-                </dd>
-              </div>
-              <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-caption-strong">Slug</dt>
-                <dd className="m-0">
-                  <code className="bg-surface-muted text-secondary text-caption rounded px-2 py-1 break-all">
-                    {restaurantDetails.slug}
-                  </code>
-                </dd>
-              </div>
-              <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-caption-strong">Статус</dt>
-                <dd className="m-0">
-                  <Badge
-                    tone={statusPresentation[restaurantDetails.status].tone}
-                  >
-                    {statusPresentation[restaurantDetails.status].label}
-                  </Badge>
-                </dd>
-              </div>
-              <div className="grid min-w-0 gap-1 sm:col-span-2">
-                <dt className="text-muted text-caption-strong">ID ресторана</dt>
-                <dd className="m-0">
-                  <code className="text-secondary text-caption break-all">
-                    {restaurantDetails.id}
-                  </code>
-                </dd>
-              </div>
-              <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-caption-strong">Создан</dt>
-                <dd className="text-label-lg m-0">
-                  <time dateTime={restaurantDetails.createdAt}>
-                    {formatDateTime(restaurantDetails.createdAt)}
-                  </time>
-                </dd>
-              </div>
-              <div className="grid min-w-0 gap-1">
-                <dt className="text-muted text-caption-strong">Обновлён</dt>
-                <dd className="text-label-lg m-0">
-                  <time dateTime={restaurantDetails.updatedAt}>
-                    {formatDateTime(restaurantDetails.updatedAt)}
-                  </time>
-                </dd>
-              </div>
-            </dl>
-          </div>
-        ) : null}
-      </Dialog>
 
       <Dialog
         actions={

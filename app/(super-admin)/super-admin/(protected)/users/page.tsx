@@ -19,6 +19,7 @@ import { showSuccessNotification } from "@/components/ui/notification";
 import { useSearchPagination } from "@/hooks/use-search-pagination";
 import { useSearchQueryValue } from "@/hooks/use-search-query-value";
 import { formatDateTime } from "@/lib/date";
+import { joinStrings } from "@/lib/join-strings";
 import {
   useDeleteRestaurantUserMutation,
   useGetRestaurantsQuery,
@@ -432,7 +433,10 @@ const SuperAdminUsersPageContent = () => {
           <div className="gap-xs bg-danger-soft p-md text-body-sm grid rounded-lg">
             <strong>{userToDelete.name ?? "Без имени"}</strong>
             <span className="text-danger-active">
-              {userToDelete.restaurant.name} · {userToDelete.phone}
+              {joinStrings(
+                [userToDelete.restaurant.name, userToDelete.phone],
+                " · "
+              )}
             </span>
           </div>
         ) : null}

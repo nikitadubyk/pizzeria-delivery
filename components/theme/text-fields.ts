@@ -1,4 +1,5 @@
 import { ColorInput, PasswordInput, Textarea, TextInput } from "@mantine/core";
+import { MonthPickerInput } from "@mantine/dates";
 
 import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
 
@@ -33,7 +34,36 @@ const textInputClassNames = {
 
 const singleLineDefaults = { radius: "xl", size: "md" } as const;
 
+const calendarControl = cn(
+  "text-text focus-visible:outline-primary-active disabled:text-muted",
+  "enabled:not-data-selected:hover:bg-primary-soft enabled:not-data-selected:hover:text-primary-ink",
+  "data-selected:bg-primary data-selected:text-primary-contrast",
+  interactiveMotionTransitionClassName
+);
+const pickerControl = cn(calendarControl, "text-body-sm");
+
 export const pizzeriaTextFieldTheme = {
+  MonthPickerInput: MonthPickerInput.extend({
+    defaultProps: {
+      ...singleLineDefaults,
+      popoverProps: {
+        withinPortal: false,
+        classNames: { dropdown: "bg-background border-border shadow-text/10" },
+      },
+    },
+    classNames: (_theme, { unstyled }) =>
+      unstyled
+        ? {}
+        : {
+            ...singleLineClassNames,
+            input: cn(singleLineClassNames.input, "text-body text-text"),
+            placeholder: "text-body text-muted",
+            monthsListControl: pickerControl,
+            yearsListControl: pickerControl,
+            calendarHeaderControl: calendarControl,
+            calendarHeaderLevel: cn(calendarControl, "text-label-lg"),
+          },
+  }),
   ColorInput: ColorInput.extend({
     defaultProps: singleLineDefaults,
     classNames: (_theme, { unstyled }) =>

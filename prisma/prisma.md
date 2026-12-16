@@ -346,6 +346,29 @@ Failures retry within an hour. Verification records and billing history stay int
 
 Run `npm run test:customer-auth` against a migrated local PostgreSQL database.
 
+## Verification costs and invoices
+
+Super admins use `/api/super-admin/verification-report/monthly` to group
+verification attempts by restaurant and UTC calendar month. The optional
+`restaurantId` and `month` (`YYYY-MM`) filters apply to both the page and
+the totals. The sibling `/export` endpoint returns the same selection as CSV
+without pagination. Counts include all attempts, including unresolved sends.
+Costs and amounts to invoice come from the provider cost and billable amount
+respectively, in integer kopecks.
+
+At `/api/super-admin/verification-report/invoices`, GET lists invoices for
+one restaurant and month. POST locks that restaurant and checks the previously
+invoiced amount and the new amount against the confirmed operations in a
+single transaction. A stale confirmation returns 409. Each positive, confirmed
+attempt can reference only one invoice, with a composite tenant foreign key.
+Late confirmations can be invoiced separately. Each invoice preserves its
+number, restaurant name, month, amount and date of issue. Delivery of the
+downloaded invoice to the restaurant is manual.
+
+Run `node --env-file=.env --import tsx --test app/api/super-admin/verification-report/cost.integration.ts`
+against the migrated local database to test pagination, concurrent issuance
+and tenant isolation.
+
 ## Storefront carts
 
 The public cart API resolves an active restaurant from the required

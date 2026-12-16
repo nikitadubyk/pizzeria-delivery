@@ -1,4 +1,13 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
+import { withCsvBom } from "@/lib/verification-csv";
+import type {
+  CostFilters,
+  CostQuery,
+  CostReport,
+  IssueInvoice,
+  VerificationInvoiceDto,
+  VerificationPeriod,
+} from "@/api-contracts/verification-costs";
 
 import type {
   CreateRestaurantUserRequest,
@@ -21,12 +30,63 @@ import { API_ROUTES, URL } from "./config";
 
 const RESTAURANT_TAG = "Restaurant" as const;
 const RESTAURANT_USER_TAG = "RestaurantUser" as const;
+const VERIFICATION_COSTS_TAG = "VerificationCosts" as const;
+const INVOICES_TAG = "Invoices" as const;
 
 export const superAdminApi = createApi({
   reducerPath: "superAdminApi",
   baseQuery: axiosBaseQuery(),
-  tagTypes: [RESTAURANT_TAG, RESTAURANT_USER_TAG],
+  tagTypes: [
+    RESTAURANT_TAG,
+    RESTAURANT_USER_TAG,
+    VERIFICATION_COSTS_TAG,
+    INVOICES_TAG,
+  ],
   endpoints: (builder) => ({
+    exportVerificationCosts: builder.query<string, CostFilters>({
+      query: (params) => ({
+        url: `${URL.VERIFICATION_REPORT}/export`,
+        method: "GET",
+        params,
+      }),
+      // Browsers can remove the UTF-8 BOM while decoding the response.
+      transformResponse: withCsvBom,
+      keepUnusedDataFor: 0,
+    }),
+    getVerificationCosts: builder.query<CostReport, CostQuery>({
+      query: (params) => ({
+        url: `${URL.VERIFICATION_REPORT}/monthly`,
+        method: "GET",
+        params,
+      }),
+      providesTags: [VERIFICATION_COSTS_TAG],
+      keepUnusedDataFor: 0,
+    }),
+    getVerificationInvoices: builder.query<
+      VerificationInvoiceDto[],
+      VerificationPeriod
+    >({
+      query: (params) => ({
+        url: `${URL.VERIFICATION_REPORT}/invoices`,
+        method: "GET",
+        params,
+      }),
+      providesTags: [INVOICES_TAG],
+    }),
+    issueVerificationInvoice: builder.mutation<
+      VerificationInvoiceDto,
+      IssueInvoice
+    >({
+      query: (data) => ({
+        url: `${URL.VERIFICATION_REPORT}/invoices`,
+        method: "POST",
+        data,
+      }),
+      invalidatesTags: (result, error) =>
+        result || error?.status === 409
+          ? [VERIFICATION_COSTS_TAG, INVOICES_TAG]
+          : [],
+    }),
     getSuperAdminMe: builder.query<SuperAdminUserDto, void>({
       query: () => ({
         url: URL.SUPER_ADMIN_ME,
@@ -144,6 +204,10 @@ export const superAdminApi = createApi({
 });
 
 export const {
+  useLazyExportVerificationCostsQuery,
+  useGetVerificationCostsQuery,
+  useGetVerificationInvoicesQuery,
+  useIssueVerificationInvoiceMutation,
   useCreateRestaurantMutation,
   useCreateRestaurantUserMutation,
   useDeleteRestaurantMutation,

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { IconBuildingStore, IconUsers } from "@tabler/icons-react";
+import { IconBuildingStore, IconUsers, IconReceipt } from "@tabler/icons-react";
 import {
   AdminShell as SharedAdminShell,
   type AdminMenuItem,
@@ -21,6 +21,11 @@ const menuItems: AdminMenuItem[] = [
     label: "Рестораны",
   },
   { href: ROUTES.SUPER_ADMIN.USERS, icon: IconUsers, label: "Пользователи" },
+  {
+    href: ROUTES.SUPER_ADMIN.VERIFICATION_COSTS,
+    icon: IconReceipt,
+    label: "Расходы на вход",
+  },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {

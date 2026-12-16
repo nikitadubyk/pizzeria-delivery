@@ -26,4 +26,5 @@ model Restaurant {
   customerSessions CustomerSession[]
   phoneVerifications PhoneVerification[]
   verificationAttempts VerificationAttempt[]
+  verificationInvoices VerificationInvoice[]
 }

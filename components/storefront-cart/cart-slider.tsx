@@ -16,6 +16,7 @@ import {
 } from "@/api-contracts/cart";
 import type { MenuProduct } from "@/components/restaurant-menu/types";
 import { getChangedFields } from "@/lib/changed-fields";
+import { joinStrings } from "@/lib/join-strings";
 import { formatKopecks } from "@/lib/money";
 
 type CartSliderProps = {
@@ -212,10 +213,8 @@ export function CartSlider({
                 addonNames,
                 lineTotal,
               } = line;
-              const options = [
-                variantLabel,
-                addonNames.length ? "+ " + addonNames.join(", ") : "",
-              ]
+              const addons = joinStrings(addonNames, ", ");
+              const options = [variantLabel, addons && `+ ${addons}`]
                 .filter(Boolean)
                 .map((label) => ({ label }));
               return (

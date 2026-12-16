@@ -20,6 +20,9 @@ export const ROUTES = {
   SUPER_ADMIN: {
     LOGIN: "/super-admin/login",
     RESTAURANTS: "/super-admin/restaurants",
+    restaurant: (id: string) =>
+      `/super-admin/restaurants/${encodeURIComponent(id)}`,
+    VERIFICATION_COSTS: "/super-admin/verification-costs",
     ROOT: "/super-admin",
     USERS: "/super-admin/users",
   },

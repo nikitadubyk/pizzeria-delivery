@@ -14,6 +14,7 @@ export enum URL {
   SUPER_ADMIN_REFRESH = "/super-admin/refresh",
   SUPER_ADMIN_RESTAURANTS = "/super-admin/restaurants",
   SUPER_ADMIN_USERS = "/super-admin/users",
+  VERIFICATION_REPORT = "/super-admin/verification-report",
 }
 
 export const API_ROUTES = {

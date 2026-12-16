@@ -7,3 +7,4 @@ export {
   useIsTablet,
 } from "./use-device";
 export { useElapsedSeconds } from "./use-elapsed-seconds";
+export { useDownloadFile } from "./use-download-file";

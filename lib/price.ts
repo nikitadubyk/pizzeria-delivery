@@ -1,6 +1,7 @@
+import { joinStrings } from "./join-strings";
+import { formatKopecks } from "./money";
 import { getDiscountedPrice } from "./pricing";
 export { getDiscountedPrice } from "./pricing";
-import { formatKopecks } from "./money";
 
 type StorefrontPrice = {
   price: string;
@@ -22,6 +23,10 @@ export function getProductPrice(product: {
   );
 }
 
+function formatPriceRange(min: number, max: number): string {
+  return joinStrings([min < max && "от", formatKopecks(min)], " ");
+}
+
 export function formatStorefrontPrice(
   basePrice: number,
   discountPercent?: number | null,
@@ -29,13 +34,12 @@ export function formatStorefrontPrice(
 ): StorefrontPrice {
   const currentPrice = getDiscountedPrice(basePrice, discountPercent);
   const maxCurrentPrice = getDiscountedPrice(maxBasePrice, discountPercent);
-  const prefix = currentPrice < maxCurrentPrice ? "от " : "";
 
   return {
-    price: `${prefix}${formatKopecks(currentPrice)}`,
+    price: formatPriceRange(currentPrice, maxCurrentPrice),
     ...(currentPrice < basePrice && discountPercent
       ? {
-          originalPrice: `${basePrice < maxBasePrice ? "от " : ""}${formatKopecks(basePrice)}`,
+          originalPrice: formatPriceRange(basePrice, maxBasePrice),
           discountPercent,
         }
       : {}),

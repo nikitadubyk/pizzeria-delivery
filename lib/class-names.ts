@@ -1,4 +1,5 @@
 import { extendTailwindMerge } from "tailwind-merge";
+import { joinStrings } from "./join-strings";
 
 // Keep semantic font sizes independent of text colors such as text-muted.
 const twMerge = extendTailwindMerge({
@@ -30,5 +31,5 @@ export const interactiveMotionTransitionClassName =
   "transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-200 ease-out motion-reduce:transition-none";
 
 export function cn(...classNames: Array<false | null | string | undefined>) {
-  return twMerge(classNames.filter(Boolean).join(" "));
+  return twMerge(joinStrings(classNames, " "));
 }

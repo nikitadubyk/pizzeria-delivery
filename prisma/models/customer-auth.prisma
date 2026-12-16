@@ -80,11 +80,28 @@ model VerificationAttempt {
   createdAt         DateTime           @default(now())
   costKopecks       Int?
   billableKopecks   Int                @default(0)
+  invoiceId         Int?
+  invoice           VerificationInvoice? @relation(fields: [restaurantId, invoiceId], references: [restaurantId, id], onDelete: Restrict)
 
   @@unique([restaurantId, requestId])
   // One provider account serves the entire platform.
   @@unique([provider, operationId])
   @@index([restaurantId, createdAt])
+  @@index([restaurantId, invoiceId])
   @@index([verificationId])
   @@index([createdAt])
+}
+
+model VerificationInvoice {
+  id             Int                   @id @default(autoincrement())
+  restaurantId   String
+  restaurant     Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  restaurantName String
+  month          String                @db.VarChar(7)
+  issuedAt       DateTime              @default(now())
+  amountKopecks  BigInt
+  attempts       VerificationAttempt[]
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, month])
 }

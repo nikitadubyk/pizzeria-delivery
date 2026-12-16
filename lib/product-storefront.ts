@@ -2,11 +2,12 @@ import type {
   ProductListItemDto,
   ProductVariantDto,
 } from "@/api-contracts/products";
+import { joinStrings } from "./join-strings";
 
 export function formatVariantLabel(
   variant: Pick<ProductVariantDto, "name" | "weight">
 ): string {
-  return [variant.name, variant.weight].filter(Boolean).join(" · ");
+  return joinStrings([variant.name, variant.weight], " · ");
 }
 
 export function getProductStorefrontBlocker(
