@@ -1,0 +1,90 @@
+model Customer {
+  id           String            @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  phone        String            @db.VarChar(12)
+  name         String?
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  lastLoginAt  DateTime
+  sessions     CustomerSession[]
+
+  @@unique([restaurantId, phone])
+  @@unique([restaurantId, id])
+}
+
+model CustomerSession {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  customerId   String
+  customer     Customer   @relation(fields: [restaurantId, customerId], references: [restaurantId, id], onDelete: Cascade)
+  tokenHash    String
+  createdAt    DateTime   @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+
+  @@unique([restaurantId, tokenHash])
+  @@index([restaurantId, customerId])
+  @@index([expiresAt])
+}
+
+model PhoneVerification {
+  id               String                @id @default(cuid())
+  restaurantId     String
+  restaurant       Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  phone            String                @db.VarChar(12)
+  currentAttemptId String                @unique
+  step             Int
+  codeHash         String?
+  remaining        Int
+  expiresAt        DateTime
+  retryAt          DateTime
+  verifiedAt       DateTime?
+  attempts         VerificationAttempt[]
+
+  @@unique([restaurantId, phone])
+  @@unique([restaurantId, id])
+  @@index([expiresAt])
+}
+
+enum VerificationMethod {
+  FLASHCALL
+  SMS
+}
+
+enum VerificationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  UNKNOWN
+}
+
+model VerificationAttempt {
+  id                String             @id
+  restaurantId      String
+  restaurant        Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  verificationId    String?
+  verification      PhoneVerification? @relation(fields: [restaurantId, verificationId], references: [restaurantId, id], onDelete: Restrict)
+  requestId         String
+  method            VerificationMethod
+  provider          String
+  operationId       String?
+  status            VerificationStatus @default(PENDING)
+  failureReason     String?            @db.VarChar(40)
+  providerErrorCode Int?               @db.SmallInt
+  httpStatus        Int?               @db.SmallInt
+  durationMs        Int?
+  ipHash            String
+  phoneHash         String
+  createdAt         DateTime           @default(now())
+  costKopecks       Int?
+  billableKopecks   Int                @default(0)
+
+  @@unique([restaurantId, requestId])
+  // One provider account serves the entire platform.
+  @@unique([provider, operationId])
+  @@index([restaurantId, createdAt])
+  @@index([verificationId])
+  @@index([createdAt])
+}

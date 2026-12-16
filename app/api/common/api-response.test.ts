@@ -7,6 +7,17 @@ import { describe, it } from "node:test";
 import { ApiError, ApiResponse, HttpStatus } from "./api-response";
 
 describe("ApiResponse", () => {
+  it("preserves a machine-readable validation reason when supplied", async () => {
+    const response = ApiResponse.fromError(
+      new ApiError("Код истёк", HttpStatus.BAD_REQUEST, "CODE_EXPIRED"),
+      "Ошибка"
+    );
+    assert.deepEqual(await response.json(), {
+      error: "Код истёк",
+      code: "CODE_EXPIRED",
+    });
+  });
+
   it("returns a successful JSON response", async () => {
     const response = ApiResponse.success({ result: "ok" });
 

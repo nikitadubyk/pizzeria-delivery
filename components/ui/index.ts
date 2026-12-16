@@ -35,6 +35,7 @@ export {
   CheckboxField,
   InputField,
   PhoneInputField,
+  PinInputField,
   MultiSelectField,
   PriceInputField,
   PasswordField,
@@ -44,6 +45,7 @@ export {
   type CheckboxFieldProps,
   type InputFieldProps,
   type PhoneInputFieldProps,
+  type PinInputFieldProps,
   type MultiSelectFieldProps,
   type PriceInputFieldProps,
   type PasswordFieldProps,
@@ -69,6 +71,7 @@ export {
   type AppPhoneInputProps,
   type PhoneInputValue,
 } from "./phone-input";
+export { PinInput, type AppPinInputProps } from "./pin-input";
 export { Pagination, type AppPaginationProps } from "./pagination";
 export {
   QuantityStepper,

@@ -26,6 +26,11 @@ const rules: Record<Resource, Partial<Record<"P2002" | "P2003", ErrorRule>>> = {
   user: userErrors,
   employee: userErrors,
   restaurant: {
+    P2003: {
+      message:
+        "У ресторана есть история отправок. Переведите ресторан в архив.",
+      status: HttpStatus.CONFLICT,
+    },
     P2002: {
       message: "Ресторан с таким slug уже существует",
       status: HttpStatus.CONFLICT,

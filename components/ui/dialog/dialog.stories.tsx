@@ -152,3 +152,12 @@ export const Tones: Story = {
     </div>
   ),
 };
+export const Plain: Story = {
+  args: {
+    variant: "plain",
+    title: "Укажите телефон",
+    description: "Чтобы войти в профиль",
+    onClose: () => undefined,
+    children: <Button fullWidth>Продолжить</Button>,
+  },
+};

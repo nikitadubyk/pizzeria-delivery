@@ -22,4 +22,8 @@ model Restaurant {
   ingredients     Ingredient[]
   productRemovableIngredients ProductRemovableIngredient[]
   productAddons              ProductAddon[]
+  customers Customer[]
+  customerSessions CustomerSession[]
+  phoneVerifications PhoneVerification[]
+  verificationAttempts VerificationAttempt[]
 }
