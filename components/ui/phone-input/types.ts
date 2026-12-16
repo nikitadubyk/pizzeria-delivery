@@ -5,6 +5,8 @@ export type PhoneInputValue = Value | undefined;
 
 export type AppPhoneInputProps = {
   id?: string;
+  autoFocus?: boolean;
+  autoComplete?: React.InputHTMLAttributes<HTMLInputElement>["autoComplete"];
   name?: string;
   className?: string;
   disabled?: boolean;

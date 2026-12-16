@@ -7,6 +7,7 @@ export enum HttpStatus {
   NOT_FOUND = 404,
   CONFLICT = 409,
   PAYLOAD_TOO_LARGE = 413,
+  TOO_MANY_REQUESTS = 429,
   INTERNAL_SERVER_ERROR = 500,
   BAD_GATEWAY = 502,
 }
@@ -14,7 +15,8 @@ export enum HttpStatus {
 export class ApiError extends Error {
   constructor(
     message: string,
-    public readonly status: HttpStatus
+    public readonly status: HttpStatus,
+    public readonly code?: string
   ) {
     super(message);
     this.name = "ApiError";
@@ -29,13 +31,13 @@ export class ApiResponse {
     });
   }
 
-  static error(message: string, status: HttpStatus): Response {
-    return Response.json({ error: message }, { status });
+  static error(message: string, status: HttpStatus, code?: string): Response {
+    return Response.json({ error: message, code }, { status });
   }
 
   static fromError(error: unknown, fallbackMessage: string): Response {
     if (error instanceof ApiError) {
-      return ApiResponse.error(error.message, error.status);
+      return ApiResponse.error(error.message, error.status, error.code);
     }
 
     console.error(error);

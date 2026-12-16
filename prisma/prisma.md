@@ -64,7 +64,7 @@ it can represent a global super administrator. Its invariants are:
   `phone` is required.
 
 `User` represents back-office and staff accounts. Customer identities and
-delivery contacts should be modeled separately in a future tenant-owned
+delivery contacts are modeled separately in the tenant-owned
 `Customer` domain rather than adding a customer role to `User`.
 
 User passwords are stored as bcrypt hashes in `User.password`; plaintext
@@ -297,12 +297,61 @@ restaurant-user search covers name, email, phone, and restaurant name.
 
 Admin API requests authenticate with an Authorization bearer token. Server-rendered admin HTML contains no restaurant data. Each protected API verifies the token and current database state. The token key is separate from super admin, and storage events synchronize logout across tabs.
 
+## Customer phone authentication
+
+`models/customer-auth.prisma` keeps storefront accounts separate from staff.
+The customer API validates `X-Restaurant-Slug`, resolves the restaurant on the
+server and checks its status and permitted host. The slug selects a storefront.
+Access to a profile requires a valid session for that restaurant.
+
+- `Customer` is unique by restaurant and normalized Russian phone number.
+  A successful verification creates the customer or signs in an active one.
+- `CustomerSession` stores a token digest, expiry and revocation time. A
+  composite foreign key ties the customer to the same restaurant. Each
+  restaurant has a separate HttpOnly cookie. Sessions last 90 days by default.
+  Logout revokes the session even when the restaurant is suspended.
+- `PhoneVerification` holds the current challenge per restaurant and phone.
+  Each resend replaces the previous code digest. The code expires after three
+  minutes and allows three guesses. Consuming the code and issuing a session
+  share a transaction. Failed guesses still decrement the remaining count.
+- `VerificationAttempt` records each FlashCall or SMS, its provider, status,
+  operation ID, actual cost and billable amount in kopecks. Super Admin reports
+  aggregate these rows by restaurant and period. A unique restaurant/request
+  pair prevents repeat sends. A unique provider/operation pair prevents
+  duplicate billing. Uncertain operations require reconciliation.
+  New dispatches record `durationMs` and the HTTP status when available.
+  Failed attempts also store a controlled `failureReason` and a short numeric
+  `providerErrorCode` when supplied. The server logs `customer-auth.delivery`
+  after committing a failed dispatch, keyed by restaurant and attempt.
+  Diagnostics exclude phone numbers, OTPs, keys and raw provider messages.
+  A timeout or HTTP failure stays UNKNOWN and never triggers an automatic resend.
+
+ALTCHA binds each send to the restaurant, phone and request. A PostgreSQL
+advisory lock serializes the hourly quota checks and reservation. Provider
+calls run after commit. The server controls the two FlashCall steps and SMS
+fallback. Only the customer can request another send. Development uses Mock
+and production uses SMSPILOT.
+
+Verification costs are nullable. UNKNOWN and PENDING rows count operations
+whose cost still needs reconciliation. Only confirmed costs can be billed.
+PostgreSQL enforces these rules in VerificationAttempt_amounts_check.
+Archive restaurants with verification history instead of deleting them.
+Foreign keys protect the ledger when a restaurant or challenge is removed.
+
+The production Next.js Node server runs customer session cleanup every Monday
+at 03:00 UTC. On startup it catches up through the most recent scheduled cutoff.
+It deletes only `CustomerSession` rows that expired or were revoked by that
+cutoff, in batches of 500. A restart can safely repeat the same cutoff.
+Failures retry within an hour. Verification records and billing history stay intact.
+
+Run `npm run test:customer-auth` against a migrated local PostgreSQL database.
+
 ## Storefront carts
 
 The public cart API resolves an active restaurant from the required
-`X-Restaurant-Slug` request header. Until customer
-authentication is integrated, the storefront keeps the last result in memory
-and sends only line IDs, product and variant IDs, add-on IDs and quantities.
+`X-Restaurant-Slug` request header. The storefront keeps the cart in memory
+for both guests and signed-in customers. It sends only line IDs, product and
+variant IDs, add-on IDs and quantities.
 Reloading the page starts an empty cart.
 
 The product dialog previews the price locally using the menu and shared pricing

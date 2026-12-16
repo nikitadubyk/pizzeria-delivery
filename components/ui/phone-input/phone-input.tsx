@@ -17,6 +17,8 @@ import {
 export const PhoneInput = ({
   id,
   name,
+  autoFocus,
+  autoComplete,
   error,
   label,
   value,
@@ -43,6 +45,9 @@ export const PhoneInput = ({
     <FormattedInput
       id={id}
       type="tel"
+      data-autofocus={autoFocus || undefined}
+      autoFocus={autoFocus}
+      autoComplete={autoComplete}
       name={name}
       inputMode="tel"
       onBlur={onBlur}

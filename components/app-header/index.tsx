@@ -7,10 +7,15 @@ import {
   IconPhone,
   IconPizza,
   IconShoppingCart,
+  IconUser,
 } from "@tabler/icons-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { CustomerLogoutButton } from "@/components/customer-auth/logout-button";
+import type { CustomerAuthProps } from "@/components/customer-auth/types";
+import { useCustomerSession } from "@/components/customer-auth/use-customer-session";
 
 import { PageContainer } from "@/components/page-container";
 import { formatKopecks } from "@/lib/money";
@@ -33,8 +38,15 @@ export type AppHeaderProps = {
   phoneLabel?: string | null;
   pizzeriaName?: string;
   profileHref?: string | null;
+  customerAuth?: CustomerAuthProps;
   topLinks?: HeaderTopLink[];
 };
+
+const CustomerAuthDialog = dynamic(() =>
+  import("@/components/customer-auth").then(
+    (module) => module.CustomerAuthDialog
+  )
+);
 
 const iconSize = 18;
 
@@ -148,12 +160,27 @@ export function AppHeader({
   children,
   homeHref = "/",
   profileHref = null,
+  customerAuth,
   phoneLabel = "+7 800 333-00-60",
   pizzeriaName = "Pizza Delivery",
   topLinks = defaultHeaderTopLinks,
 }: AppHeaderProps) {
   const pathname = usePathname() ?? "/";
   const [menuOpened, menuHandlers] = useDisclosure(false);
+  // Keep the active attempt when the customer temporarily hides the dialog.
+  const [dialog, setDialog] = useState<"idle" | "open" | "closed">("idle");
+  const signedIn = customerAuth?.signedIn ?? false;
+  const sessionChanged = useCustomerSession(customerAuth);
+  const profileLink =
+    signedIn && customerAuth ? `/r/${customerAuth.slug}/profile` : profileHref;
+  const onProfile = signedIn && pathname === profileLink;
+  const openAuth =
+    customerAuth && !signedIn && !profileLink
+      ? () => {
+          menuHandlers.close();
+          setDialog("open");
+        }
+      : undefined;
 
   const getIsActive = (href: string | null) =>
     href !== null && (pathname === href || pathname.startsWith(`${href}/`));
@@ -165,6 +192,14 @@ export function AppHeader({
 
   return (
     <>
+      {customerAuth && !signedIn && dialog !== "idle" && (
+        <CustomerAuthDialog
+          slug={customerAuth.slug}
+          opened={dialog === "open"}
+          onClose={() => setDialog("closed")}
+          onSuccess={sessionChanged}
+        />
+      )}
       <Drawer
         classNames={{
           body: "flex flex-col",
@@ -217,15 +252,21 @@ export function AppHeader({
         </nav>
 
         <div className="border-border mt-auto grid gap-2 border-t pt-5">
-          <HeaderControl
-            active={getIsActive(profileHref)}
-            className="bg-surface-muted text-text disabled:text-muted text-label-lg flex min-h-12 items-center gap-2 rounded-2xl px-4"
-            href={profileHref}
-            onClick={profileHref ? menuHandlers.close : undefined}
-          >
-            <IconLogin2 aria-hidden="true" size={iconSize} />
-            Войти
-          </HeaderControl>
+          {!onProfile && (
+            <HeaderControl
+              active={getIsActive(profileLink)}
+              className="bg-surface-muted text-text disabled:text-muted text-label-lg flex min-h-12 items-center gap-2 rounded-2xl px-4"
+              href={profileLink}
+              onClick={profileLink ? menuHandlers.close : openAuth}
+            >
+              {signedIn ? (
+                <IconUser aria-hidden="true" size={iconSize} />
+              ) : (
+                <IconLogin2 aria-hidden="true" size={iconSize} />
+              )}
+              {signedIn ? "Мой профиль" : "Войти"}
+            </HeaderControl>
+          )}
           {phoneHref && (
             <a
               aria-label={`Позвонить в пиццерию: ${phoneLabel}`}
@@ -310,16 +351,33 @@ export function AppHeader({
                 )}
               </HeaderControl>
             )}
-            <HeaderControl
-              active={getIsActive(profileHref)}
-              className={cn(
-                "bg-background text-text disabled:text-muted hidden h-12 items-center rounded-full px-6 lg:inline-flex",
-                profileHref && "hover:bg-primary-soft"
-              )}
-              href={profileHref}
-            >
-              Войти
-            </HeaderControl>
+            {onProfile && customerAuth ? (
+              <CustomerLogoutButton
+                slug={customerAuth.slug}
+                onSuccess={sessionChanged}
+              />
+            ) : (
+              <HeaderControl
+                ariaLabel={signedIn ? "Мой профиль" : "Войти"}
+                active={getIsActive(profileLink)}
+                className={cn(
+                  "bg-background text-text disabled:text-muted items-center justify-center rounded-full",
+                  signedIn
+                    ? "inline-flex size-10 lg:size-12"
+                    : "hidden h-12 px-6 lg:inline-flex",
+                  (profileLink || openAuth) &&
+                    "hover:text-primary-ink cursor-pointer hover:shadow-sm"
+                )}
+                href={profileLink}
+                onClick={openAuth}
+              >
+                {signedIn ? (
+                  <IconUser size={23} stroke={2} aria-hidden="true" />
+                ) : (
+                  "Войти"
+                )}
+              </HeaderControl>
+            )}
           </div>
         </PageContainer>
         {children}

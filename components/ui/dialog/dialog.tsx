@@ -12,7 +12,10 @@ import type { FormHTMLAttributes, ReactNode } from "react";
 export type AppDialogTone =
   "primary" | "success" | "info" | "warning" | "danger" | "failed" | "neutral";
 
-export type AppDialogProps = Omit<MantineModalProps, "children" | "title"> & {
+export type AppDialogProps = Omit<
+  MantineModalProps,
+  "children" | "title" | "variant"
+> & {
   actions?: ReactNode;
   children?: ReactNode;
   description?: ReactNode;
@@ -22,7 +25,22 @@ export type AppDialogProps = Omit<MantineModalProps, "children" | "title"> & {
   tone?: AppDialogTone;
   preventInitialFocus?: boolean;
   withAccent?: boolean;
+  variant?: "default" | "plain";
 };
+
+const plainDialogProps = {
+  size: "29rem",
+  xOffset: "0.75rem",
+  yOffset: "0.75rem",
+  classNames: {
+    content: "max-h-[calc(100dvh-1.5rem)]! border-0! rounded-3xl!",
+    header:
+      "min-h-0! border-b-0! px-5! pt-5! pb-1! sm:px-7! sm:pt-7! landscape:max-lg:pt-3!",
+    title: "text-h3!",
+    close: "bg-text/5! text-text! hover:bg-text/10! size-8! shrink-0",
+    body: "min-w-0 px-5! pb-5! sm:px-7! sm:pb-6! landscape:max-lg:pb-3!",
+  },
+} satisfies Partial<MantineModalProps>;
 
 const toneClassNames: Record<
   AppDialogTone,
@@ -72,9 +90,11 @@ export function Dialog({
   preventInitialFocus = false,
   title,
   tone = "primary",
-  withAccent = true,
+  variant = "default",
+  withAccent = variant === "default",
   ...props
 }: AppDialogProps) {
+  const plain = variant === "plain";
   const renderedTitle = title ? (
     <span className="gap-sm flex min-w-0 items-center">
       {icon ? (
@@ -92,6 +112,15 @@ export function Dialog({
     </span>
   ) : undefined;
 
+  const content = (
+    <DialogContent
+      actions={actions}
+      description={description}
+      variant={variant}
+    >
+      {children}
+    </DialogContent>
+  );
   return (
     <MantineModal
       closeButtonProps={{
@@ -101,6 +130,7 @@ export function Dialog({
       overlayProps={
         overlayProps && { ...dialogOverlayDefaults, ...overlayProps }
       }
+      {...(plain && plainDialogProps)}
       title={renderedTitle}
       {...props}
     >
@@ -121,16 +151,10 @@ export function Dialog({
           {...formProps}
           className={cn("flex min-h-0 flex-1 flex-col", formProps.className)}
         >
-          <DialogContent actions={actions} description={description}>
-            {children}
-          </DialogContent>
+          {content}
         </form>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <DialogContent actions={actions} description={description}>
-            {children}
-          </DialogContent>
-        </div>
+        <div className="flex min-h-0 flex-1 flex-col">{content}</div>
       )}
     </MantineModal>
   );
@@ -140,11 +164,18 @@ function DialogContent({
   actions,
   children,
   description,
-}: Pick<AppDialogProps, "actions" | "children" | "description">) {
+  variant,
+}: Pick<AppDialogProps, "actions" | "children" | "description" | "variant">) {
+  const plain = variant === "plain";
   return (
     <>
-      <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain">
-        <div className="gap-md grid min-w-0 pr-1">
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+          !plain && "[scrollbar-gutter:stable]"
+        )}
+      >
+        <div className={cn("gap-md grid min-w-0", !plain && "pr-1")}>
           {description ? (
             <p className="text-muted text-body-sm m-0">{description}</p>
           ) : null}

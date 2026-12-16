@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { currentCustomer } from "@/app/api/customer-auth/session";
 import { AppFooter } from "@/components/app-footer";
 import { RestaurantMenu } from "@/components/restaurant-menu";
 import { StorefrontLayout } from "@/components/storefront-layout";
 import { EmptyState } from "@/components/ui";
-import { findPublicRestaurantBySlug } from "@/lib/prisma";
 import { getStorefrontMenu, hasStorefrontProduct } from "@/lib/storefront-menu";
-import { isRestaurantSlug } from "@/lib/validation/restaurant-slug";
+import { storefrontAccess, storefrontHeader } from "./storefront-access";
 
 import type { RestaurantStorefrontProps } from "./types";
 
@@ -21,21 +21,19 @@ export async function RestaurantStorefront({
   slug,
   productSlug,
 }: RestaurantStorefrontProps) {
-  if (!isRestaurantSlug(slug)) notFound();
-
-  const restaurant = await findPublicRestaurantBySlug(slug);
-  if (!restaurant) notFound();
-
-  const isActive = restaurant.status === "ACTIVE";
-  const categories = isActive ? await getStorefrontMenu(restaurant.id) : [];
+  const access = await storefrontAccess(slug);
+  const { restaurant, isActive, authEnabled } = access;
+  const [categories, customer] = await Promise.all([
+    isActive ? getStorefrontMenu(restaurant.id) : [],
+    authEnabled ? currentCustomer(restaurant.id) : null,
+  ]);
   if (productSlug && !hasStorefrontProduct(categories, productSlug)) notFound();
 
-  const homeHref = `/r/${slug}`;
-  const topLinks = [{ href: homeHref, label: "Главная" }];
-  if (isActive) topLinks.push({ href: "#menu", label: "Меню" });
+  const header = storefrontHeader(access, !!customer, "menu");
 
   return (
     <StorefrontLayout
+      key={restaurant.id}
       cart={
         isActive
           ? {
@@ -49,23 +47,18 @@ export async function RestaurantStorefront({
         <AppFooter
           brandName={restaurant.name}
           description={null}
-          homeHref={homeHref}
-          links={topLinks}
+          homeHref={header.homeHref}
+          links={header.topLinks}
           salesPoints={[]}
         />
       }
-      header={{
-        homeHref,
-        phoneLabel: null,
-        pizzeriaName: restaurant.name,
-        topLinks,
-      }}
+      header={header}
       primaryColor={restaurant.primaryColor}
     >
       {isActive ? (
         <RestaurantMenu
           categories={categories}
-          menuPath={homeHref}
+          menuPath={header.homeHref}
           restaurantName={restaurant.name}
         />
       ) : (
