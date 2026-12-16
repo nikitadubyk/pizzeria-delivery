@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { Details } from "./details";
-import { Button, Typography } from "./ui";
+import { Details } from "./";
+import { Button, Typography } from "../ui";
 
 const meta = {
   title: "Components/Details",

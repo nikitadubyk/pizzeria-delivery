@@ -92,6 +92,7 @@ export {
 } from "./radio";
 export { Select, type AppSelectProps } from "./select";
 export { SearchInput, type SearchInputProps } from "./search-input";
+export { Slider, type SliderProps } from "./slider";
 export { Tabs, type AppTabsProps, type TabItem } from "./tabs";
 export {
   Table,

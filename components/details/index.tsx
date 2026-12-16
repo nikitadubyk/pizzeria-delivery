@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import { IconRefresh } from "@tabler/icons-react";
 import { cn } from "@/lib/class-names";
-import { Loader } from "./loader";
-import { Button, EmptyState } from "./ui";
+import { Loader } from "../loader";
+import { Button, EmptyState } from "../ui";
 
 export type DetailsProps = {
   children?: ReactNode;

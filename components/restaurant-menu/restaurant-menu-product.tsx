@@ -4,12 +4,12 @@ import { usePathname } from "next/navigation";
 
 import { closeDialogUrl, openDialogUrl } from "@/lib/dialog-url";
 
-import { ProductOrderDialog } from "./product-order-dialog";
+import { ProductOrderDialog, getOrderDetails } from "../product-order-dialog";
 import type {
   LinkedRestaurantMenuProductProps,
   RestaurantMenuProductProps,
 } from "./types";
-import { Card } from "./ui";
+import { Card } from "../ui";
 
 export function LinkedRestaurantMenuProduct({
   menuPath,
@@ -42,7 +42,7 @@ export function RestaurantMenuProduct({
       <Card
         actionLabel={`Выбрать ${product.name}, ${price.price}`}
         badge={product.badge}
-        className="[&_button]:bg-surface-muted [&_button]:text-text scroll-mt-(--storefront-scroll-offset)"
+        className="scroll-mt-(--storefront-scroll-offset)"
         id={`product-${product.id}`}
         imageLabel="Фото пока нет"
         imageSrc={product.imageUrl ?? undefined}
@@ -53,10 +53,7 @@ export function RestaurantMenuProduct({
       <ProductOrderDialog
         onClose={onClose}
         opened={opened}
-        product={{
-          ...product,
-          addons: product.addons.map(({ addon }) => addon),
-        }}
+        product={getOrderDetails(product)}
       />
     </div>
   );

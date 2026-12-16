@@ -345,3 +345,23 @@ cutoff, in batches of 500. A restart can safely repeat the same cutoff.
 Failures retry within an hour. Verification records and billing history stay intact.
 
 Run `npm run test:customer-auth` against a migrated local PostgreSQL database.
+
+## Storefront carts
+
+The public cart API resolves an active restaurant from the required
+`X-Restaurant-Slug` request header. The storefront keeps the cart in memory
+for both guests and signed-in customers. It sends only line IDs, product and
+variant IDs, add-on IDs and quantities.
+Reloading the page starts an empty cart.
+
+The product dialog previews the price locally using the menu and shared pricing
+functions. Adding a configured product sends one request with the selection.
+The server validates it and uses `quoteOrder` for cart changes and repricing
+when the drawer opens. Only available lines count
+toward the total. Delivery is zero for an empty cart. Strict quotes reject
+unavailable selections.
+
+To exercise the HTTP integration tests, run the local development server and
+`node --env-file=.env --import tsx --test app/api/cart/cart.integration.ts`.
+Set `CART_TEST_PORT` for a port other than 3000. The suite provisions and
+removes its own test restaurants in the configured local database.

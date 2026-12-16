@@ -8,7 +8,7 @@ import {
 } from "@/api-contracts";
 import { restaurantSlugSchema } from "@/lib/validation/restaurant-slug";
 
-import type { RestaurantFormValues } from "./restaurant-form-dialog.types";
+import type { RestaurantFormValues } from "./types";
 
 export const restaurantStatusOptions: {
   label: string;

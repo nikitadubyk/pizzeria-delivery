@@ -3,12 +3,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 
-import {
-  ProductOrderDialog,
-  type ProductOrderDetails,
-} from "./product-order-dialog";
-import { RestaurantMenuProduct } from "./restaurant-menu-product";
-import { Button } from "./ui/button";
+import { ProductOrderDialog, type ProductOrderDetails } from "./";
+import { RestaurantMenuProduct } from "../restaurant-menu/restaurant-menu-product";
+import { AddToCartContext } from "../storefront-cart/add-to-cart";
+import { Button } from "../ui/button";
 
 const pizza = {
   id: "pepperoni",
@@ -36,7 +34,24 @@ const pizza = {
 const meta = {
   title: "Storefront/ProductOrderDialog",
   component: ProductOrderDialog,
-  args: { opened: false, product: pizza, onClose: fn() },
+  decorators: [
+    (Story) => (
+      <AddToCartContext
+        value={{
+          busy: false,
+          submit: async () => true,
+        }}
+      >
+        <Story />
+      </AddToCartContext>
+    ),
+  ],
+  args: {
+    opened: false,
+    product: pizza,
+    onClose: fn(),
+    onSubmit: fn(async () => true),
+  },
   render: function Render(args) {
     const [opened, { open, close }] = useDisclosure(args.opened);
     return (
@@ -73,8 +88,32 @@ export const Default: Story = {
   args: { opened: true },
 };
 
+export const Saving: Story = {
+  args: { opened: true },
+  decorators: [
+    (Story) => (
+      <AddToCartContext value={{ busy: true, submit: async () => true }}>
+        <Story />
+      </AddToCartContext>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const order = within(await findVisibleDialog(canvas, pizza.name));
+    await expect(
+      order.getByRole("button", { name: /В корзину за/ })
+    ).toBeDisabled();
+    await expect(
+      order.getByRole("button", { name: /Моцарелла/ })
+    ).toBeDisabled();
+    await expect(order.getByRole("radio", { name: "30 см" })).toBeDisabled();
+    await expect(
+      order.getByRole("button", { name: "Закрыть диалог" })
+    ).toBeEnabled();
+  },
+};
+
 export const ConfiguresProduct: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: "Выбрать товар" });
     await userEvent.click(trigger);
     const dialog = await findVisibleDialog(canvas, pizza.name);
@@ -84,10 +123,11 @@ export const ConfiguresProduct: Story = {
     await expect(
       order.getByText(pizza.baseComposition, { exact: false })
     ).toBeVisible();
-    const cartButton = order.getByRole("button", { name: /В корзину за/ });
+    const cartButton = await order.findByRole("button", {
+      name: /В корзину за/,
+    });
     await expect(cartButton).toBeVisible();
-    await expect(cartButton).toBeDisabled();
-    await expect(cartButton).toHaveStyle({ color: "rgb(255, 255, 255)" });
+    await expect(cartButton).toBeEnabled();
     await expect(cartButton).toHaveAccessibleName(/^В корзину за 405\s₽$/);
 
     const variants = within(
@@ -123,6 +163,43 @@ export const ConfiguresProduct: Story = {
     await expect(cartButton).toHaveAccessibleName(/^В корзину за 723,50\s₽$/);
     await userEvent.click(cheese);
     await expect(cartButton).toHaveAccessibleName(/^В корзину за 644\s₽$/);
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await userEvent.click(cartButton);
+    await expect(args.onSubmit).toHaveBeenCalledTimes(1);
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      productId: pizza.id,
+      variantId: "medium",
+      addonIds: ["jalapeno"],
+      quantity: 1,
+    });
+  },
+};
+
+export const EditMultipleItems: Story = {
+  args: {
+    opened: true,
+    initialItem: {
+      productId: pizza.id,
+      variantId: "medium",
+      addonIds: ["mozzarella"],
+      quantity: 2,
+    },
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const order = within(await findVisibleDialog(canvas, pizza.name));
+    const save = order.getByRole("button", { name: /Сохранить за/ });
+    await expect(save).toHaveAccessibleName(/^Сохранить за 1\s329\s₽$/);
+    await userEvent.click(order.getByRole("button", { name: /Халапеньо/ }));
+    await expect(save).toHaveAccessibleName(/^Сохранить за 1\s447\s₽$/);
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenCalledTimes(1);
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      productId: pizza.id,
+      variantId: "medium",
+      quantity: 2,
+      addonIds: ["mozzarella", "jalapeno"],
+    });
   },
 };
 
@@ -145,7 +222,7 @@ export const WithoutOptions: Story = {
     await expect(dialog.queryByRole("radiogroup")).not.toBeInTheDocument();
     await expect(dialog.queryByRole("group")).not.toBeInTheDocument();
     await expect(
-      dialog.getByRole("button", { name: /^В корзину за 215\s₽$/ })
+      await dialog.findByRole("button", { name: /^В корзину за 215\s₽$/ })
     ).toBeVisible();
   },
 };
@@ -170,7 +247,7 @@ export const DismissAndReopen: Story = {
       reopened.getByRole("button", { name: /Моцарелла/ })
     ).toHaveAttribute("aria-pressed", "false");
     await expect(
-      reopened.getByRole("button", { name: /^В корзину за 405\s₽$/ })
+      await reopened.findByRole("button", { name: /^В корзину за 405\s₽$/ })
     ).toBeVisible();
   },
 };
@@ -203,7 +280,7 @@ export const ScrollsInsideDialog: Story = {
 
     const bounds = dialog.getBoundingClientRect();
     const scrollBounds = scrollArea.getBoundingClientRect();
-    const cartButton = order.getByRole("button", {
+    const cartButton = await order.findByRole("button", {
       name: /^В корзину за 405\s₽$/,
     });
     const close = order.getByRole("button", { name: "Закрыть диалог" });
@@ -278,7 +355,7 @@ export const FromMenu: Story = {
     const dialog = within(await findVisibleDialog(canvas, pizza.name));
     await userEvent.click(dialog.getByRole("button", { name: /Халапеньо/ }));
     await expect(
-      dialog.getByRole("button", { name: /^В корзину за 464\s₽$/ })
+      await dialog.findByRole("button", { name: /^В корзину за 464\s₽$/ })
     ).toBeVisible();
   },
 };

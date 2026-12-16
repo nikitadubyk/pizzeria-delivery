@@ -4,28 +4,11 @@ import {
   PromoSlider,
   type PromoSliderItem,
 } from "@/components/ui";
-import { formatStorefrontPrice } from "@/lib/price";
+import { getProductPrice } from "@/lib/price";
 import type { StorefrontMenuCategory } from "@/lib/storefront-menu";
 
 import { LinkedRestaurantMenuProduct } from "./restaurant-menu-product";
-import type {
-  MenuProduct,
-  MenuProductCardProps,
-  RestaurantMenuProps,
-} from "./types";
-
-function getProductPrice(
-  product: MenuProduct
-): ReturnType<typeof formatStorefrontPrice> | undefined {
-  const prices = product.variants.map(({ price }) => price);
-  if (prices.length === 0) return undefined;
-
-  return formatStorefrontPrice(
-    Math.min(...prices),
-    product.discountPercent,
-    Math.max(...prices)
-  );
-}
+import type { MenuProductCardProps, RestaurantMenuProps } from "./types";
 
 function MenuProductCard({ menuPath, product }: MenuProductCardProps) {
   const price = getProductPrice(product);

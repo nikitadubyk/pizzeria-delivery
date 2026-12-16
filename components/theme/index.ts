@@ -7,10 +7,10 @@ import {
 
 import { getContrastOnSurface, withColorOpacity } from "@/lib/colors";
 
-import { pizzeriaChoiceControlTheme } from "./theme-choice-controls";
-import { pizzeriaComboboxTheme } from "./theme-combobox";
-import { pizzeriaDialogTheme } from "./theme-dialog";
-import { pizzeriaTextFieldTheme } from "./theme-text-fields";
+import { pizzeriaChoiceControlTheme } from "./choice-controls";
+import { pizzeriaComboboxTheme } from "./combobox";
+import { pizzeriaDialogTheme } from "./dialog";
+import { pizzeriaTextFieldTheme } from "./text-fields";
 
 export type PizzeriaBrandColor =
   | string

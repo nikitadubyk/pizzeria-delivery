@@ -5,7 +5,7 @@ import {
   Modal as MantineModal,
   type ModalProps as MantineModalProps,
 } from "@mantine/core";
-import { dialogOverlayDefaults } from "@/components/theme-dialog";
+import { dialogOverlayDefaults } from "@/components/theme/dialog";
 import { cn } from "@/lib/class-names";
 import type { FormHTMLAttributes, ReactNode } from "react";
 

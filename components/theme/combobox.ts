@@ -1,7 +1,7 @@
 import { MultiSelect, rem, Select, type ComboboxProps } from "@mantine/core";
 
 import { cn, interactiveTransitionClassName } from "@/lib/class-names";
-import { fieldColorClassName } from "./theme-text-fields";
+import { fieldColorClassName } from "./text-fields";
 
 export const comboboxDefaults = {
   dropdownPadding: 4,

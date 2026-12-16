@@ -5,7 +5,7 @@ import {
   type RadioGroupProps as MantineRadioGroupProps,
   type RadioProps,
 } from "@mantine/core";
-import { choiceCardPaddingClassNames } from "@/components/theme-choice-controls";
+import { choiceCardPaddingClassNames } from "@/components/theme/choice-controls";
 import { cn, interactiveTransitionClassName } from "@/lib/class-names";
 import type { ReactNode } from "react";
 

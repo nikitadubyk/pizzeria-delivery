@@ -1,19 +1,23 @@
 "use client";
 
 import { Image, Modal, SegmentedControl } from "@mantine/core";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import type { ProductDto, ProductVariantDto } from "@/api-contracts";
-import { dialogOverlayDefaults } from "@/components/theme-dialog";
+import type { CartItem } from "@/api-contracts/cart";
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/images/config";
 import { formatKopecks } from "@/lib/money";
-import { calculateProductPrice } from "@/lib/pricing";
+import { calculateProductLine } from "@/lib/pricing";
+import { formatVariantLabel } from "@/lib/product-storefront";
 
 import {
   ProductAddonPicker,
   type ProductAddonOption,
-} from "./product-addon-picker";
-import { Button } from "./ui/button";
+} from "../product-addon-picker";
+import type { MenuProduct } from "../restaurant-menu/types";
+import { AddToCartContext } from "../storefront-cart/add-to-cart";
+import { dialogOverlayDefaults } from "../theme/dialog";
+import { Button } from "../ui/button";
 
 type ProductOrderVariant = Pick<
   ProductVariantDto,
@@ -31,8 +35,14 @@ export type ProductOrderDetails = Pick<ProductDto, "id" | "name"> &
     addons?: readonly ProductAddonOption[];
   };
 
+export function getOrderDetails(product: MenuProduct): ProductOrderDetails {
+  return { ...product, addons: product.addons.map(({ addon }) => addon) };
+}
+
 type ProductOrderDialogProps = {
   product: ProductOrderDetails;
+  initialItem?: CartItem;
+  onSubmit?: (item: CartItem) => Promise<boolean>;
   opened: boolean;
   onClose: () => void;
 };
@@ -40,7 +50,7 @@ type ProductOrderDialogProps = {
 export function ProductOrderDialog({
   opened,
   onClose,
-  product,
+  ...content
 }: ProductOrderDialogProps) {
   return (
     <Modal.Root
@@ -64,7 +74,11 @@ export function ProductOrderDialog({
       <Modal.Overlay {...dialogOverlayDefaults} />
       <Modal.Content>
         <Modal.CloseButton aria-label="Закрыть диалог" data-autofocus />
-        <ProductOrderContent key={product.id} product={product} />
+        <ProductOrderContent
+          key={content.product.id}
+          {...content}
+          onClose={onClose}
+        />
       </Modal.Content>
     </Modal.Root>
   );
@@ -72,21 +86,31 @@ export function ProductOrderDialog({
 
 function ProductOrderContent({
   product,
-}: Pick<ProductOrderDialogProps, "product">) {
-  const [variantId, setVariantId] = useState(product.variants[0]?.id);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  initialItem,
+  onSubmit,
+  onClose,
+}: Omit<ProductOrderDialogProps, "opened">) {
+  const addToCart = useContext(AddToCartContext);
+  const [variantId, setVariantId] = useState(
+    initialItem?.variantId ?? product.variants[0]?.id
+  );
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    initialItem?.addonIds ?? []
+  );
+  const quantity = initialItem?.quantity ?? 1;
   const variant =
     product.variants.find(({ id }) => id === variantId) ?? product.variants[0];
   const addons = product.addons ?? [];
   const selectedAddons = addons.filter(({ id }) => selectedIds.includes(id));
-  const total = calculateProductPrice(
-    variant?.price ?? 0,
-    product.discountPercent,
-    selectedAddons
-  );
-  const variantLabel = [variant?.name, variant?.weight]
-    .filter(Boolean)
-    .join(" · ");
+  const lineTotal = variant
+    ? calculateProductLine(
+        variant.price,
+        product.discountPercent,
+        selectedAddons,
+        quantity
+      ).lineTotal
+    : null;
+  const variantLabel = variant && formatVariantLabel(variant);
   const description = product.description?.trim();
   const composition = product.baseComposition?.trim();
 
@@ -125,6 +149,7 @@ function ProductOrderContent({
           {product.variants.length > 1 && (
             <SegmentedControl
               aria-label="Вариант продукта"
+              disabled={addToCart?.busy}
               classNames={{
                 root: "bg-surface-muted flex flex-wrap gap-1",
                 control: "grid min-w-16",
@@ -146,6 +171,7 @@ function ProductOrderContent({
           )}
           <ProductAddonPicker
             addons={addons}
+            disabled={addToCart?.busy}
             onChange={setSelectedIds}
             selectedIds={selectedIds}
           />
@@ -156,15 +182,25 @@ function ProductOrderContent({
         aria-live="polite"
         className="border-border bg-background flex min-h-16 items-center border-t px-4 py-3 md:px-6 md:py-4"
       >
-        {variant ? (
+        {variant && lineTotal !== null && addToCart ? (
           <Button
             className="text-label-lg disabled:bg-primary! tabular-nums disabled:text-(--app-color-product-order-button-text)!"
-            disabled
+            disabled={addToCart.busy}
+            onClick={async () => {
+              const item: CartItem = {
+                productId: product.id,
+                variantId: variant.id,
+                addonIds: selectedIds,
+                quantity,
+              };
+              if (await (onSubmit ?? addToCart.submit)(item)) onClose();
+            }}
             fullWidth
             radius="xl"
             size="lg"
           >
-            В корзину за {formatKopecks(total)}
+            {initialItem ? "Сохранить за" : "В корзину за"}{" "}
+            {formatKopecks(lineTotal)}
           </Button>
         ) : (
           <span className="text-muted text-label">Нет в наличии</span>

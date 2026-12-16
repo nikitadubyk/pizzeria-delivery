@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/class-names";
-import { Loader as OverlayLoader } from "./ui/loader";
+import { Loader as OverlayLoader } from "../ui/loader";
 
 export type LoaderProps = {
   className?: string;

@@ -11,11 +11,11 @@ import {
   ACCEPTED_IMAGE_TYPES,
   getImageRejectionMessage,
   IMAGE_SOURCE_MAX_BYTES,
-} from "./image-dropzone/config";
-import type { ImageDropzoneProps } from "./image-dropzone/types";
-import { Typography } from "./ui";
+} from "./config";
+import type { ImageDropzoneProps } from "./types";
+import { Typography } from "../ui";
 
-export type { ImageDropzoneProps } from "./image-dropzone/types";
+export type { ImageDropzoneProps } from "./types";
 
 function SelectedImagePreview({ file }: { file: File }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -57,7 +57,7 @@ function RemoveImageButton({
   return (
     <button
       aria-label="Удалить изображение"
-      className="right-sm top-sm border-danger-soft bg-background/95 text-danger-active hover:border-danger hover:bg-danger-soft focus-visible:outline-danger-active pointer-events-auto absolute grid size-10 cursor-pointer place-items-center rounded-full border shadow-sm shadow-inverse/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+      className="right-sm top-sm border-danger-soft bg-background/95 text-danger-active hover:border-danger hover:bg-danger-soft focus-visible:outline-danger-active shadow-inverse/10 pointer-events-auto absolute grid size-10 cursor-pointer place-items-center rounded-full border shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={disabled}
       onClick={(event) => {
         event.preventDefault();
@@ -161,7 +161,11 @@ export function ImageDropzone({
                 />
               </Dropzone.Accept>
               <Dropzone.Reject>
-                <IconX aria-hidden="true" className="text-danger-active" size={42} />
+                <IconX
+                  aria-hidden="true"
+                  className="text-danger-active"
+                  size={42}
+                />
               </Dropzone.Reject>
               <Dropzone.Idle>
                 <IconPhoto
@@ -184,7 +188,11 @@ export function ImageDropzone({
       </Dropzone>
 
       {visibleError ? (
-        <Typography className="!text-danger-active" role="alert" variant="caption">
+        <Typography
+          className="!text-danger-active"
+          role="alert"
+          variant="caption"
+        >
           {visibleError}
         </Typography>
       ) : (

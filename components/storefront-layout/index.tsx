@@ -2,13 +2,16 @@ import type { ReactNode } from "react";
 
 import { AppHeader, type AppHeaderProps } from "@/components/app-header";
 import { PageContainer } from "@/components/page-container";
-import { RestaurantCategoryTabs } from "@/components/restaurant-category-tabs";
+import type { MenuProduct } from "@/components/restaurant-menu/types";
+import { StorefrontCart } from "@/components/storefront-cart";
 import type { CategoryTabItem } from "@/components/ui";
 import { cn } from "@/lib/class-names";
 
+import { RestaurantCategoryTabs } from "./restaurant-category-tabs";
 import { StorefrontTheme } from "./storefront-theme";
 
 type StorefrontLayoutProps = {
+  cart?: { slug: string; products: MenuProduct[] };
   categories?: CategoryTabItem[];
   children: ReactNode;
   footer?: ReactNode;
@@ -17,6 +20,7 @@ type StorefrontLayoutProps = {
 };
 
 export function StorefrontLayout({
+  cart,
   categories = [],
   children,
   footer,
@@ -24,6 +28,20 @@ export function StorefrontLayout({
   primaryColor,
 }: StorefrontLayoutProps) {
   const hasFilters = categories.length > 1;
+  const filters = (
+    <div className="bg-background rounded-t-3xl pt-(--storefront-body-inset) lg:rounded-t-[3rem]">
+      {hasFilters && (
+        <PageContainer>
+          <RestaurantCategoryTabs items={categories} />
+        </PageContainer>
+      )}
+    </div>
+  );
+  const main = (
+    <main className="bg-background text-text flex-1 pt-3 pb-20 lg:pt-4">
+      <PageContainer>{children}</PageContainer>
+    </main>
+  );
 
   return (
     <StorefrontTheme
@@ -35,18 +53,20 @@ export function StorefrontLayout({
       )}
       primaryColor={primaryColor}
     >
-      <AppHeader {...header}>
-        <div className="bg-background rounded-t-3xl pt-(--storefront-body-inset) lg:rounded-t-[3rem]">
-          {hasFilters && (
-            <PageContainer>
-              <RestaurantCategoryTabs items={categories} />
-            </PageContainer>
-          )}
-        </div>
-      </AppHeader>
-      <main className="bg-background text-text flex-1 pt-3 pb-20 lg:pt-4">
-        <PageContainer>{children}</PageContainer>
-      </main>
+      {cart ? (
+        <StorefrontCart
+          key={cart.slug}
+          {...cart}
+          header={{ ...header, children: filters }}
+        >
+          {main}
+        </StorefrontCart>
+      ) : (
+        <>
+          <AppHeader {...header}>{filters}</AppHeader>
+          {main}
+        </>
+      )}
       {footer}
     </StorefrontTheme>
   );
