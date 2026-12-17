@@ -1,14 +1,26 @@
 import { randomBytes } from "node:crypto";
-import dayjs from "dayjs";
 import { cookies } from "next/headers";
-import { authKeys, requiresHttps, type AuthConfig } from "./config";
+import type { StorefrontSession } from "@/api-contracts/customer-auth";
+import {
+  authConfig,
+  authKeys,
+  requiresHttps,
+  sessionRenewalMs,
+  type AuthConfig,
+} from "./config";
 import { digest } from "./policy";
-import { findSession, revokeSession } from "./session.repository";
+import {
+  extendSession,
+  findSessionExpiry,
+  revokeSession,
+} from "./session.repository";
 
 type SessionCookie = { token: string; maxAge: number };
 
 const hashToken = (token: string, keys = authKeys()) =>
   digest(keys, "session", token);
+
+const sessionExpiry = (maxAge: number) => new Date(Date.now() + maxAge * 1000);
 
 export function prepareSession(config: AuthConfig) {
   const token = randomBytes(32).toString("base64url");
@@ -17,7 +29,7 @@ export function prepareSession(config: AuthConfig) {
     cookie: { token, maxAge },
     record: {
       tokenHash: hashToken(token, config),
-      expiresAt: dayjs().add(maxAge, "second").toDate(),
+      expiresAt: sessionExpiry(maxAge),
     },
   };
 }
@@ -38,18 +50,44 @@ export async function setSessionCookie(
   });
 }
 
-async function sessionHash(restaurantId: string) {
+async function sessionToken(restaurantId: string) {
   const token = (await cookies()).get(cookieName(restaurantId))?.value;
-  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? hashToken(token) : null;
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 }
 
-export async function currentCustomer(restaurantId: string) {
-  const hash = await sessionHash(restaurantId);
-  return hash ? findSession(restaurantId, hash) : null;
+export async function storefrontSession(
+  restaurantId: string,
+  { renew = false } = {}
+): Promise<StorefrontSession | null> {
+  const token = await sessionToken(restaurantId);
+  if (!token) return null;
+
+  const config = authConfig();
+  const hash = hashToken(token, config);
+  const maxAge = config.sessionSeconds;
+  const expiresAt = sessionExpiry(maxAge);
+  // A session becomes eligible 24 hours after issue or the last extension.
+  const renewThrough = new Date(expiresAt.getTime() - sessionRenewalMs);
+  if (renew) {
+    const extended = await extendSession(restaurantId, hash, {
+      renewThrough,
+      expiresAt,
+    });
+    if (extended) {
+      await setSessionCookie(restaurantId, { token, maxAge });
+      return { renewAfterMs: sessionRenewalMs };
+    }
+  }
+
+  // A concurrent renewal is still a valid session.
+  const session = await findSessionExpiry(restaurantId, hash);
+  if (!session) return null;
+  const remaining = session.expiresAt.getTime() - renewThrough.getTime();
+  return { renewAfterMs: Math.max(0, remaining) };
 }
 
 export async function logout(restaurantId: string) {
-  const hash = await sessionHash(restaurantId);
-  if (hash) await revokeSession(restaurantId, hash);
+  const token = await sessionToken(restaurantId);
+  if (token) await revokeSession(restaurantId, hashToken(token));
   await setSessionCookie(restaurantId, { token: "", maxAge: 0 });
 }

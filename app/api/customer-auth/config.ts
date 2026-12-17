@@ -11,6 +11,8 @@ export const steps: readonly {
   { method: "SMS", delaySeconds: ttlSeconds },
 ];
 export const maxGuesses = 3;
+const secondsPerDay = 24 * 60 * 60;
+export const sessionRenewalMs = secondsPerDay * 1000;
 
 export const hourlyLimits = {
   ip: 20,
@@ -43,6 +45,6 @@ export function authConfig() {
   const sessionDays = Number(process.env.CUSTOMER_SESSION_DAYS ?? 90);
   if (!Number.isInteger(sessionDays) || sessionDays < 1 || sessionDays > 3650)
     throw new Error("Invalid CUSTOMER_SESSION_DAYS");
-  return { ...keys, sessionSeconds: sessionDays * 86400 };
+  return { ...keys, sessionSeconds: sessionDays * secondsPerDay };
 }
 export type AuthConfig = ReturnType<typeof authConfig>;

@@ -13,7 +13,7 @@ import {
   customerClientIp,
 } from "./request";
 import { prepareSession } from "./session";
-import { GET as sessionRequest } from "./session/route";
+import { POST as renewRequest } from "./session/route";
 import { parseDelivery, smsPilot } from "./smspilot";
 import {
   captchaSchema,
@@ -164,15 +164,44 @@ test("mock cannot be configured in production", () => {
 
 test("customer routes require a single valid restaurant header even with a query slug", async () => {
   for (const slug of [undefined, "BAD", "a,b", "a/b", "a--b"]) {
-    const headers = new Headers({ host: "localhost" });
+    const headers = new Headers({
+      host: "localhost",
+      origin: "https://localhost",
+    });
     if (slug) headers.set("X-Restaurant-Slug", slug);
-    const result = await sessionRequest(
-      new Request("http://localhost/api/customer-auth/session?slug=a", {
+    const result = await renewRequest(
+      new Request("https://localhost/api/customer-auth/session?slug=a", {
+        method: "POST",
         headers,
       })
     );
     assert.equal(result.status, 400);
   }
+});
+
+test("session renewal rejects a foreign origin before looking up a session", async () => {
+  const response = await renewRequest(
+    new Request("https://a.example/api/customer-auth/session", {
+      method: "POST",
+      headers: {
+        host: "a.example",
+        origin: "https://b.example",
+        "X-Restaurant-Slug": "a",
+      },
+    })
+  );
+  assert.equal(response.status, 403);
+});
+
+test("verification still requires a JSON content type", async () => {
+  const response = await verifyRequest(
+    new Request("https://a.example/api/customer-auth/verify", {
+      method: "POST",
+      headers: { host: "a.example", origin: "https://a.example" },
+      body: "{}",
+    })
+  );
+  assert.equal(response.status, 403);
 });
 
 test("rejects foreign origins before reading a verification code", async () => {

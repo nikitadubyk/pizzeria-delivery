@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { authHostAllowed } from "@/app/api/customer-auth/request";
+import { storefrontSession } from "@/app/api/customer-auth/session";
 import type { AppHeaderProps } from "@/components/app-header";
 import { findPublicRestaurantBySlug } from "@/lib/prisma";
 import { isRestaurantSlug } from "@/lib/validation/restaurant-slug";
@@ -14,16 +15,16 @@ export async function storefrontAccess(slug: string) {
   const isActive = restaurant.status === "ACTIVE";
   const authEnabled =
     isActive && authHostAllowed(restaurant.id, (await headers()).get("host"));
-  return { restaurant, isActive, authEnabled };
+  const getCustomerAuth = async () =>
+    authEnabled
+      ? { slug, session: await storefrontSession(restaurant.id) }
+      : undefined;
+  return { restaurant, isActive, getCustomerAuth };
 }
 
 export function storefrontHeader(
-  {
-    restaurant,
-    authEnabled,
-    isActive,
-  }: Awaited<ReturnType<typeof storefrontAccess>>,
-  signedIn: boolean,
+  { restaurant, isActive }: Awaited<ReturnType<typeof storefrontAccess>>,
+  customerAuth: AppHeaderProps["customerAuth"],
   page: "menu" | "profile"
 ) {
   const { slug, name } = restaurant;
@@ -39,6 +40,6 @@ export function storefrontHeader(
     topLinks,
     pizzeriaName: name,
     phoneLabel: null,
-    customerAuth: authEnabled ? { slug, signedIn } : undefined,
+    customerAuth,
   } satisfies AppHeaderProps;
 }

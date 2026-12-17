@@ -308,8 +308,14 @@ Access to a profile requires a valid session for that restaurant.
   A successful verification creates the customer or signs in an active one.
 - `CustomerSession` stores a token digest, expiry and revocation time. A
   composite foreign key ties the customer to the same restaurant. Each
-  restaurant has a separate HttpOnly cookie. Sessions last 90 days by default.
-  Logout revokes the session even when the restaurant is suspended.
+  restaurant has a separate HttpOnly cookie. Sessions last 90 days by default
+  (`CUSTOMER_SESSION_DAYS`). Opening a visible storefront, returning to it
+  or interacting with it can renew the same token once every 24 hours.
+  `POST /api/customer-auth/session` conditionally extends the expiry and cookie
+  for an active session, customer and restaurant. Server-rendered pages check
+  the session directly without extending it. Hidden tabs never poll for renewal.
+  `DELETE /api/customer-auth/session` revokes the session even when the restaurant
+  is suspended.
 - `PhoneVerification` holds the current challenge per restaurant and phone.
   Each resend replaces the previous code digest. The code expires after three
   minutes and allows three guesses. Consuming the code and issuing a session

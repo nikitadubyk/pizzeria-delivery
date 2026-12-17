@@ -5,10 +5,17 @@ import type {
   CaptchaRequest,
   Challenge,
   SendCodeRequest,
+  StorefrontSession,
   VerifyCodeRequest,
 } from "@/api-contracts/customer-auth";
 
 type CustomerRequest<T> = { slug: string; input: T };
+
+const sessionRequest = (slug: string, method: "POST" | "DELETE") => ({
+  url: "session",
+  method,
+  headers: { [RESTAURANT_SLUG_HEADER]: slug },
+});
 
 function post(
   url: string,
@@ -31,13 +38,6 @@ export const customerAuthApi = createApi({
     timeout: 25000,
   }),
   endpoints: (builder) => ({
-    session: builder.query<boolean, string>({
-      query: (slug) => ({
-        url: "session",
-        headers: { [RESTAURANT_SLUG_HEADER]: slug },
-      }),
-      transformResponse: (customer) => !!customer,
-    }),
     sendCode: builder.mutation<Challenge, CustomerRequest<CaptchaRequest>>({
       async queryFn({ slug, input }, _api, _options, baseQuery) {
         const proof = await baseQuery(post("challenge", slug, input));
@@ -62,15 +62,11 @@ export const customerAuthApi = createApi({
       query: ({ slug, input }) => post("verify", slug, input),
       transformResponse: () => undefined,
     }),
+    renewSession: builder.mutation<StorefrontSession | null, string>({
+      query: (slug) => sessionRequest(slug, "POST"),
+    }),
     logout: builder.mutation<null, string>({
-      query: (slug) => ({
-        url: "session",
-        method: "DELETE",
-        headers: {
-          [RESTAURANT_SLUG_HEADER]: slug,
-          "Content-Type": "application/json",
-        },
-      }),
+      query: (slug) => sessionRequest(slug, "DELETE"),
     }),
   }),
 });

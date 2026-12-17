@@ -8,6 +8,7 @@ export const terminalVerificationErrors = [
 export type VerificationErrorCode =
   "CODE_INVALID" | (typeof terminalVerificationErrors)[number];
 export type CustomerIdentity = { id: string; phone: string };
+export type StorefrontSession = { renewAfterMs: number };
 export type CaptchaRequest = {
   phone: string;
   requestId: string;

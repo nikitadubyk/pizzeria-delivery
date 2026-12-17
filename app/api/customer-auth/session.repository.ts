@@ -1,4 +1,3 @@
-import dayjs from "dayjs";
 import type { CustomerIdentity } from "@/api-contracts/customer-auth";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { getRestaurantDb, type RestaurantDb } from "@/lib/prisma";
@@ -41,30 +40,40 @@ export async function createCustomerSession(
   return customer;
 }
 
-export async function findSession(
-  restaurantId: string,
-  tokenHash: string
-): Promise<CustomerIdentity | null> {
-  return getRestaurantDb(restaurantId).customer.findFirst({
-    where: {
-      isActive: true,
-      restaurant: { status: "ACTIVE" },
-      sessions: {
-        some: {
-          restaurantId,
-          tokenHash,
-          revokedAt: null,
-          expiresAt: { gt: dayjs().toDate() },
-        },
-      },
-    },
-    select: customerIdentity,
+const activeSession = (
+  tokenHash: string,
+  renewThrough?: Date
+): Prisma.CustomerSessionWhereInput => ({
+  tokenHash,
+  revokedAt: null,
+  expiresAt: { gt: new Date(), lte: renewThrough },
+  customer: { isActive: true, restaurant: { status: "ACTIVE" } },
+});
+
+export function findSessionExpiry(restaurantId: string, tokenHash: string) {
+  return getRestaurantDb(restaurantId).customerSession.findFirst({
+    where: activeSession(tokenHash),
+    select: { expiresAt: true },
   });
+}
+
+export async function extendSession(
+  restaurantId: string,
+  tokenHash: string,
+  { renewThrough, expiresAt }: { renewThrough: Date; expiresAt: Date }
+): Promise<boolean> {
+  // Recheck the deadline in the write so only one concurrent tab can renew.
+  const db = getRestaurantDb(restaurantId);
+  const { count } = await db.customerSession.updateMany({
+    where: activeSession(tokenHash, renewThrough),
+    data: { expiresAt },
+  });
+  return count > 0;
 }
 
 export async function revokeSession(restaurantId: string, tokenHash: string) {
   await getRestaurantDb(restaurantId).customerSession.updateMany({
     where: { tokenHash, revokedAt: null },
-    data: { revokedAt: dayjs().toDate() },
+    data: { revokedAt: new Date() },
   });
 }

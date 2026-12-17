@@ -1,14 +1,17 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { customerAuthApi } from "@/store/api/customer-auth.api";
+import { hasStatus } from "./helpers";
 import type { CustomerAuthProps } from "./types";
+
+const activityEvents = ["visibilitychange", "pointerdown", "keydown", "wheel"];
 
 export function useCustomerSession(auth?: CustomerAuthProps) {
   const router = useRouter();
   const channel = useRef<BroadcastChannel | null>(null);
-  const [checkSession] = customerAuthApi.useLazySessionQuery();
+  const [renewSession] = customerAuthApi.useRenewSessionMutation();
   const slug = auth?.slug;
-  const signedIn = auth?.signedIn;
+  const renewAfterMs = auth?.session?.renewAfterMs;
 
   useEffect(() => {
     if (!slug) return;
@@ -17,28 +20,53 @@ export function useCustomerSession(auth?: CustomerAuthProps) {
         ? new BroadcastChannel("customer-session:" + slug)
         : null;
     channel.current = events;
-    if (events) events.onmessage = () => router.refresh();
+    const controller = new AbortController();
+    const { signal } = controller;
+    let nextRenewal: number | "pending" | "onReturn" =
+      Date.now() + (renewAfterMs ?? 0);
 
-    // Check expiry or account suspension without reloading the menu on every focus.
-    async function checkOnReturn() {
-      if (!slug || document.hidden || (!signedIn && events)) return;
-      const result = await checkSession(slug);
-      if (result.isSuccess && result.data !== signedIn) router.refresh();
-      if (
-        result.error &&
-        "status" in result.error &&
-        result.error.status === 404
-      )
-        router.refresh();
+    if (events) {
+      events.onmessage = ({ data }) => {
+        if (data === "changed") return router.refresh();
+        if (typeof data?.renewAt === "number") nextRenewal = data.renewAt;
+      };
     }
 
-    document.addEventListener("visibilitychange", checkOnReturn);
+    const renew = async () => {
+      nextRenewal = "pending";
+      const { data, error } = await renewSession(slug);
+      if (signal.aborted) return;
+      if (data) {
+        nextRenewal = Date.now() + data.renewAfterMs;
+        events?.postMessage({ renewAt: nextRenewal });
+      } else if (data === null || hasStatus(error, 404)) {
+        router.refresh();
+      } else if (nextRenewal === "pending") {
+        // Avoid retrying on every wheel or keyboard event.
+        nextRenewal = "onReturn";
+      }
+    };
+
+    function onActivity(event?: Event) {
+      if (signal.aborted || document.hidden || nextRenewal === "pending")
+        return;
+      if (nextRenewal === "onReturn") {
+        if (event?.type !== "visibilitychange") return;
+      } else if (Date.now() < nextRenewal) return;
+      void renew();
+    }
+
+    if (renewAfterMs !== undefined) {
+      if (renewAfterMs === 0) queueMicrotask(onActivity);
+      for (const event of activityEvents)
+        document.addEventListener(event, onActivity, { passive: true, signal });
+    }
     return () => {
-      document.removeEventListener("visibilitychange", checkOnReturn);
+      controller.abort();
       channel.current = null;
       events?.close();
     };
-  }, [slug, signedIn, checkSession, router]);
+  }, [slug, renewAfterMs, renewSession, router]);
 
   return () => {
     channel.current?.postMessage("changed");

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { currentCustomer } from "@/app/api/customer-auth/session";
 import { AppFooter } from "@/components/app-footer";
 import { RestaurantMenu } from "@/components/restaurant-menu";
 import { StorefrontLayout } from "@/components/storefront-layout";
@@ -22,14 +21,14 @@ export async function RestaurantStorefront({
   productSlug,
 }: RestaurantStorefrontProps) {
   const access = await storefrontAccess(slug);
-  const { restaurant, isActive, authEnabled } = access;
-  const [categories, customer] = await Promise.all([
+  const { restaurant, isActive } = access;
+  const [categories, customerAuth] = await Promise.all([
     isActive ? getStorefrontMenu(restaurant.id) : [],
-    authEnabled ? currentCustomer(restaurant.id) : null,
+    access.getCustomerAuth(),
   ]);
   if (productSlug && !hasStorefrontProduct(categories, productSlug)) notFound();
 
-  const header = storefrontHeader(access, !!customer, "menu");
+  const header = storefrontHeader(access, customerAuth, "menu");
 
   return (
     <StorefrontLayout

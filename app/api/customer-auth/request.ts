@@ -42,17 +42,10 @@ export function assertCustomerRequest(request: Request) {
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin")
     throw new ApiError("Недопустимый запрос", HttpStatus.FORBIDDEN);
-  if (request.method === "GET") return;
   const host = request.headers.get("host");
   const origin = request.headers.get("origin");
   const scheme = requiresHttps() ? "https:" : new URL(request.url).protocol;
-  if (
-    !host ||
-    !origin ||
-    origin !== scheme + "//" + host.toLowerCase() ||
-    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
-      "application/json"
-  ) {
+  if (!host || !origin || origin !== scheme + "//" + host.toLowerCase()) {
     throw new ApiError("Недопустимый запрос", HttpStatus.FORBIDDEN);
   }
 }
@@ -83,6 +76,10 @@ export function customerPost<T>(
 ) {
   return apiHandler(fallback, async (request) => {
     assertCustomerRequest(request);
+    const contentType = request.headers.get("content-type")?.split(";")[0];
+    if (contentType?.trim().toLowerCase() !== "application/json") {
+      throw new ApiError("Недопустимый запрос", HttpStatus.FORBIDDEN);
+    }
     const input = await validateRequestBody(request, schema);
     const restaurantId = await resolveRestaurant(request);
     return handle(restaurantId, input, request);

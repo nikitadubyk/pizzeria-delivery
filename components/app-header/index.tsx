@@ -169,7 +169,7 @@ export function AppHeader({
   const [menuOpened, menuHandlers] = useDisclosure(false);
   // Keep the active attempt when the customer temporarily hides the dialog.
   const [dialog, setDialog] = useState<"idle" | "open" | "closed">("idle");
-  const signedIn = customerAuth?.signedIn ?? false;
+  const signedIn = !!customerAuth?.session;
   const sessionChanged = useCustomerSession(customerAuth);
   const profileLink =
     signedIn && customerAuth ? `/r/${customerAuth.slug}/profile` : profileHref;

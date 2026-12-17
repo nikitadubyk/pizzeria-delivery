@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import dayjs from "dayjs";
+import nextHeaders from "next/headers";
 import { RESTAURANT_SLUG_HEADER } from "@/api-contracts/restaurants";
 import { solveCaptcha } from "@/components/customer-auth/solve-captcha";
 import { cleanupCustomerSessions } from "@/lib/auth/customer-session-cleanup";
@@ -16,7 +17,9 @@ import { authConfig } from "./config";
 import { digest } from "./policy";
 import { mockProvider, uncertain as uncertainDelivery } from "./provider";
 import { sessionRestaurantId } from "./request";
-import { findSession, revokeSession } from "./session.repository";
+import { storefrontSession } from "./session";
+import { DELETE as logoutRequest, POST as renewRequest } from "./session/route";
+import { findSessionExpiry, revokeSession } from "./session.repository";
 import { parseDelivery } from "./smspilot";
 
 test("PostgreSQL: concurrent sends, OTP lifecycle, sessions, tenant isolation and costs", async (t) => {
@@ -27,6 +30,7 @@ test("PostgreSQL: concurrent sends, OTP lifecycle, sessions, tenant isolation an
   );
   assert.notEqual(process.env.NODE_ENV, "production");
   process.env.CUSTOMER_AUTH_PROVIDER = "mock";
+  process.env.CUSTOMER_SESSION_DAYS = "90";
   process.env.CUSTOMER_AUTH_SECRET = randomUUID();
   process.env.ALTCHA_SECRET = randomUUID();
   const epoch = dayjs(0).toDate();
@@ -48,11 +52,19 @@ test("PostgreSQL: concurrent sends, OTP lifecycle, sessions, tenant isolation an
     slugs.push(r.slug);
   }
   const [a, b] = ids;
-  const headerRequest = new Request(
-    "http://localhost/api/customer-auth/session?slug=" + slugs[1],
-    { headers: { host: "localhost", [RESTAURANT_SLUG_HEADER]: slugs[0] } }
-  );
-  assert.equal(await sessionRestaurantId(headerRequest), a);
+  const sessionRequest = (
+    method: "POST" | "DELETE",
+    origin = "http://localhost"
+  ) =>
+    new Request("http://localhost/api/customer-auth/session?slug=" + slugs[1], {
+      method,
+      headers: {
+        host: "localhost",
+        origin,
+        [RESTAURANT_SLUG_HEADER]: slugs[0],
+      },
+    });
+  assert.equal(await sessionRestaurantId(sessionRequest("POST")), a);
   const db = getRestaurantDb(a);
   const phone = "+79161234567";
   const config = authConfig();
@@ -153,13 +165,98 @@ test("PostgreSQL: concurrent sends, OTP lifecycle, sessions, tenant isolation an
   assert.equal(maxAge, config.sessionSeconds);
   assert.equal(await db.customerSession.count(), 1);
   const hash = digest(config, "session", token);
-  assert.deepEqual(await findSession(a, hash), customer);
-  assert.equal(await findSession(b, hash), null);
-  assert.equal(await findSession(a, token), null);
+  const session = await findSessionExpiry(a, hash);
+  assert.ok(session);
+  assert.equal(await findSessionExpiry(b, hash), null);
+  assert.equal(await findSessionExpiry(a, token), null);
   await revokeSession(b, hash);
-  assert.deepEqual(await findSession(a, hash), customer);
-  await revokeSession(a, hash);
-  assert.equal(await findSession(a, hash), null);
+  assert.deepEqual(await findSessionExpiry(a, hash), session);
+  await t.test(
+    "only one active tab renews the session and cookie after 24 hours",
+    async (t) => {
+      const day = 86_400_000;
+      t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+      const name = "customer-" + a;
+      const set = t.mock.fn();
+      t.mock.method(nextHeaders, "cookies", async () => ({
+        // Even if the same token is presented to a different tenant, it cannot renew there.
+        get: () => ({ value: token }),
+        set,
+      }));
+      const renew = async () => {
+        const response = await renewRequest(sessionRequest("POST"));
+        assert.equal(response.status, 200);
+        return response.json();
+      };
+      const expiry = async () => {
+        const { expiresAt } = await db.customerSession.findFirstOrThrow({
+          where: { tokenHash: hash },
+          select: { expiresAt: true },
+        });
+        return expiresAt.getTime();
+      };
+      const initial = session.expiresAt.getTime();
+      const due = initial - maxAge * 1000 + day;
+      t.mock.timers.setTime(due - 1);
+      assert.deepEqual(await renew(), { renewAfterMs: 1 });
+      assert.equal(await expiry(), initial);
+      t.mock.timers.setTime(due);
+      assert.deepEqual(await storefrontSession(a), { renewAfterMs: 0 });
+      assert.equal(await expiry(), initial);
+      assert.equal(set.mock.callCount(), 0);
+      const results = await Promise.all([renew(), renew(), renew()]);
+      for (const result of results)
+        assert.deepEqual(result, { renewAfterMs: day });
+      assert.equal(await expiry(), initial + day);
+      assert.equal(set.mock.callCount(), 1);
+      const cookieOptions = {
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax",
+        path: "/",
+      };
+      assert.deepEqual(set.mock.calls[0].arguments, [
+        name,
+        token,
+        { ...cookieOptions, maxAge },
+      ]);
+      t.mock.timers.setTime(due + day);
+      assert.equal(await storefrontSession(b, { renew: true }), null);
+      await db.customer.update({
+        where: { id: customer.id },
+        data: { isActive: false },
+      });
+      assert.equal(await renew(), null);
+      await db.customer.update({
+        where: { id: customer.id },
+        data: { isActive: true },
+      });
+      await db.restaurant.update({
+        where: { id: a },
+        data: { status: "SUSPENDED" },
+      });
+      assert.equal(await storefrontSession(a, { renew: true }), null);
+      await db.restaurant.update({
+        where: { id: a },
+        data: { status: "ACTIVE" },
+      });
+      t.mock.timers.setTime(initial + day);
+      assert.equal(await renew(), null);
+      t.mock.timers.setTime(due + day);
+      const logout = await logoutRequest(sessionRequest("DELETE"));
+      assert.equal(logout.status, 200);
+      assert.equal(set.mock.callCount(), 2);
+      assert.deepEqual(set.mock.calls[1].arguments, [
+        name,
+        "",
+        { ...cookieOptions, maxAge: 0 },
+      ]);
+      assert.equal(await renew(), null);
+      assert.equal(await expiry(), initial + day);
+      assert.equal(set.mock.callCount(), 2);
+    }
+  );
+  assert.equal(await findSessionExpiry(a, hash), null);
   const other = await verify(b, await send(b));
   assert.notEqual(other.customer.id, customer.id);
   await unlock();
@@ -167,7 +264,7 @@ test("PostgreSQL: concurrent sends, OTP lifecycle, sessions, tenant isolation an
   assert.equal(login.customer.id, customer.id);
   await db.customerSession.updateMany({ data: { expiresAt: epoch } });
   assert.equal(
-    await findSession(a, digest(config, "session", login.session.token)),
+    await findSessionExpiry(a, digest(config, "session", login.session.token)),
     null
   );
   await unlock();
@@ -291,17 +388,7 @@ test("PostgreSQL: concurrent sends, OTP lifecycle, sessions, tenant isolation an
     where: { id: a },
     data: { status: "SUSPENDED" },
   });
-  const sessionRequest = (method: string, origin = "http://localhost") =>
-    new Request("http://localhost/api/customer-auth/session", {
-      method,
-      headers: {
-        host: "localhost",
-        [RESTAURANT_SLUG_HEADER]: slugs[0],
-        origin,
-        "content-type": "application/json",
-      },
-    });
-  await assert.rejects(sessionRestaurantId(sessionRequest("GET")), /Ресторан/);
+  await assert.rejects(sessionRestaurantId(sessionRequest("POST")), /Ресторан/);
   assert.equal(await sessionRestaurantId(sessionRequest("DELETE")), a);
   assert.throws(
     () =>
@@ -318,7 +405,10 @@ test("PostgreSQL: concurrent sends, OTP lifecycle, sessions, tenant isolation an
     data: { isActive: false },
   });
   assert.equal(
-    await findSession(a, digest(config, "session", beforeBlock.session.token)),
+    await findSessionExpiry(
+      a,
+      digest(config, "session", beforeBlock.session.token)
+    ),
     null
   );
   await db.phoneVerification.updateMany({

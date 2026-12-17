@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { currentCustomer } from "@/app/api/customer-auth/session";
 import { StorefrontLayout } from "@/components/storefront-layout";
 import { storefrontAccess, storefrontHeader } from "../storefront-access";
 
@@ -12,14 +11,13 @@ export const metadata: Metadata = {
 export default async function Page({ params }: PageProps<"/r/[slug]/profile">) {
   const { slug } = await params;
   const access = await storefrontAccess(slug);
-  const { restaurant, authEnabled } = access;
-  if (!authEnabled || !(await currentCustomer(restaurant.id)))
-    redirect(`/r/${slug}`);
+  const customerAuth = await access.getCustomerAuth();
+  if (!customerAuth?.session) redirect(`/r/${slug}`);
 
   return (
     <StorefrontLayout
-      header={storefrontHeader(access, true, "profile")}
-      primaryColor={restaurant.primaryColor}
+      header={storefrontHeader(access, customerAuth, "profile")}
+      primaryColor={access.restaurant.primaryColor}
     >
       {null}
     </StorefrontLayout>

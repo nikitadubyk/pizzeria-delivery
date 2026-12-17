@@ -43,11 +43,13 @@ test("customer RTK mutations use only the restaurant header and same-origin cook
     if (request.url.endsWith("/challenge")) return Response.json(proof);
     if (request.url.endsWith("/send"))
       return Response.json({ error: "Запрос уже обработан" }, { status: 409 });
+    if (request.url.endsWith("/session") && request.method === "POST")
+      return Response.json({ renewAfterMs: 86400000 });
     return Response.json(null);
   });
   const slug = "pizzeria";
   const input = { phone: "+79161234567", requestId: crypto.randomUUID() };
-  const { sendCode, verifyCode, logout, session } = api.endpoints;
+  const { sendCode, verifyCode, renewSession, logout } = api.endpoints;
   const result = await store.dispatch(sendCode.initiate({ slug, input }));
   assert.deepEqual(result.error, {
     status: 409,
@@ -57,22 +59,27 @@ test("customer RTK mutations use only the restaurant header and same-origin cook
   await store
     .dispatch(verifyCode.initiate({ slug, input: verification }))
     .unwrap();
+  assert.deepEqual(await store.dispatch(renewSession.initiate(slug)).unwrap(), {
+    renewAfterMs: 86400000,
+  });
+  assert.equal(requests[3].body, null);
   await store.dispatch(logout.initiate(slug)).unwrap();
-  assert.equal(await store.dispatch(session.initiate(slug)).unwrap(), false);
   assert.deepEqual(
     requests.map((r) => [r.method, r.url]),
     [
       ["POST", "https://pizza.test/api/customer-auth/challenge"],
       ["POST", "https://pizza.test/api/customer-auth/send"],
       ["POST", "https://pizza.test/api/customer-auth/verify"],
+      ["POST", "https://pizza.test/api/customer-auth/session"],
       ["DELETE", "https://pizza.test/api/customer-auth/session"],
-      ["GET", "https://pizza.test/api/customer-auth/session"],
     ]
   );
   for (const request of requests) {
     assert.equal(request.headers.get("X-Restaurant-Slug"), slug);
-    if (request.method !== "GET")
-      assert.equal(request.headers.get("content-type"), "application/json");
+    assert.equal(
+      request.headers.get("content-type"),
+      request.url.endsWith("/session") ? null : "application/json"
+    );
     assert.equal(request.headers.has("authorization"), false);
     assert.equal(request.credentials, "same-origin");
   }
