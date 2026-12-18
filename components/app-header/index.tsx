@@ -11,20 +11,16 @@ import {
 } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { CustomerLogoutButton } from "@/components/customer-auth/logout-button";
-import type { CustomerAuthProps } from "@/components/customer-auth/types";
 import { useCustomerSession } from "@/components/customer-auth/use-customer-session";
 
 import { PageContainer } from "@/components/page-container";
+import { useStorefront } from "@/components/storefront-layout/storefront-context";
+import { StorefrontHomeLink } from "@/components/storefront-layout/storefront-home-link";
+import { useStorefrontRouter } from "@/hooks/use-storefront-router";
 import { formatKopecks } from "@/lib/money";
 import { cn, interactiveMotionTransitionClassName } from "@/lib/class-names";
-
-export type HeaderTopLink = {
-  href: string;
-  label: string;
-};
 
 export type AppHeaderProps = {
   cartHref?: string | null;
@@ -32,14 +28,9 @@ export type AppHeaderProps = {
   cartTotal?: number;
   onCartClick?: () => void;
   children?: ReactNode;
-  homeHref?: string;
   logoImageAlt?: string;
   logoImageSrc?: string;
-  phoneLabel?: string | null;
-  pizzeriaName?: string;
-  profileHref?: string | null;
-  customerAuth?: CustomerAuthProps;
-  topLinks?: HeaderTopLink[];
+  loginRequest?: { onCancel: () => void; onSuccess: () => void };
 };
 
 const CustomerAuthDialog = dynamic(() =>
@@ -50,31 +41,20 @@ const CustomerAuthDialog = dynamic(() =>
 
 const iconSize = 18;
 
-export const defaultHeaderTopLinks: HeaderTopLink[] = [
-  { href: "/careers", label: "Работа у нас" },
-  { href: "/about", label: "О нас" },
-  { href: "/contacts", label: "Контакты" },
-];
-
 function AppLogo({
-  href,
   imageAlt,
   imageSrc,
-  name,
 }: {
-  href: string;
-  imageAlt: string;
+  imageAlt?: string;
   imageSrc?: string;
-  name: string;
 }) {
+  const { name } = useStorefront();
   return (
-    <Link
-      aria-label={`На главную — ${name}`}
+    <StorefrontHomeLink
       className={cn(
         "focus-visible:outline-primary-active flex min-w-0 items-center gap-2.5 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 sm:gap-3.5",
         interactiveMotionTransitionClassName
       )}
-      href={href}
     >
       <span
         className={cn(
@@ -84,7 +64,7 @@ function AppLogo({
       >
         {imageSrc ? (
           <Image
-            alt={imageAlt}
+            alt={imageAlt ?? `Логотип ${name}`}
             className="h-full w-full object-contain"
             fit="contain"
             src={imageSrc}
@@ -96,7 +76,7 @@ function AppLogo({
       <span className="text-text text-h5 sm:text-h4 lg:text-h2 truncate">
         {name}
       </span>
-    </Link>
+    </StorefrontHomeLink>
   );
 }
 
@@ -158,24 +138,20 @@ export function AppHeader({
   cartHref = null,
   onCartClick,
   children,
-  homeHref = "/",
-  profileHref = null,
-  customerAuth,
-  phoneLabel = "+7 800 333-00-60",
-  pizzeriaName = "Pizza Delivery",
-  topLinks = defaultHeaderTopLinks,
+  loginRequest,
 }: AppHeaderProps) {
-  const pathname = usePathname() ?? "/";
+  const router = useStorefrontRouter();
+  const { customerAuth, phoneLabel } = useStorefront();
+  const topLinks = router.topLinks("header");
   const [menuOpened, menuHandlers] = useDisclosure(false);
   // Keep the active attempt when the customer temporarily hides the dialog.
   const [dialog, setDialog] = useState<"idle" | "open" | "closed">("idle");
   const signedIn = !!customerAuth?.session;
-  const sessionChanged = useCustomerSession(customerAuth);
-  const profileLink =
-    signedIn && customerAuth ? `/r/${customerAuth.slug}/profile` : profileHref;
-  const onProfile = signedIn && pathname === profileLink;
+  const sessionChanged = useCustomerSession();
+  const profileLink = signedIn ? router.href("profile") : null;
+  const onProfile = router.pathname === profileLink;
   const openAuth =
-    customerAuth && !signedIn && !profileLink
+    customerAuth && !signedIn
       ? () => {
           menuHandlers.close();
           setDialog("open");
@@ -183,21 +159,27 @@ export function AppHeader({
       : undefined;
 
   const getIsActive = (href: string | null) =>
-    href !== null && (pathname === href || pathname.startsWith(`${href}/`));
+    href !== null &&
+    (router.pathname === href || router.pathname.startsWith(`${href}/`));
 
   const cartPrice =
     cartItemsCount > 0 && cartTotal != null ? formatKopecks(cartTotal) : null;
   const phoneHref = phoneLabel && `tel:${phoneLabel.replace(/[^\d+]/g, "")}`;
-  const resolvedLogoImageAlt = logoImageAlt ?? `Логотип ${pizzeriaName}`;
 
   return (
     <>
-      {customerAuth && !signedIn && dialog !== "idle" && (
+      {customerAuth && !signedIn && (loginRequest || dialog !== "idle") && (
         <CustomerAuthDialog
-          slug={customerAuth.slug}
-          opened={dialog === "open"}
-          onClose={() => setDialog("closed")}
-          onSuccess={sessionChanged}
+          opened={!!loginRequest || dialog === "open"}
+          onClose={() => {
+            setDialog("closed");
+            loginRequest?.onCancel();
+          }}
+          onSuccess={() => {
+            setDialog("closed");
+            loginRequest?.onSuccess();
+            sessionChanged();
+          }}
         />
       )}
       <Drawer
@@ -229,12 +211,7 @@ export function AppHeader({
         withinPortal={false}
       >
         <div className="bg-primary-soft rounded-2xl p-4">
-          <AppLogo
-            href={homeHref}
-            imageAlt={resolvedLogoImageAlt}
-            imageSrc={logoImageSrc}
-            name={pizzeriaName}
-          />
+          <AppLogo imageAlt={logoImageAlt} imageSrc={logoImageSrc} />
         </div>
 
         <nav aria-label="Разделы сайта" className="mt-5 grid gap-2">
@@ -317,12 +294,7 @@ export function AppHeader({
             size="sm"
           />
 
-          <AppLogo
-            href={homeHref}
-            imageAlt={resolvedLogoImageAlt}
-            imageSrc={logoImageSrc}
-            name={pizzeriaName}
-          />
+          <AppLogo imageAlt={logoImageAlt} imageSrc={logoImageSrc} />
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
             {(cartHref || onCartClick || cartItemsCount > 0) && (
@@ -351,11 +323,8 @@ export function AppHeader({
                 )}
               </HeaderControl>
             )}
-            {onProfile && customerAuth ? (
-              <CustomerLogoutButton
-                slug={customerAuth.slug}
-                onSuccess={sessionChanged}
-              />
+            {onProfile ? (
+              <CustomerLogoutButton onSuccess={sessionChanged} />
             ) : (
               <HeaderControl
                 ariaLabel={signedIn ? "Мой профиль" : "Войти"}

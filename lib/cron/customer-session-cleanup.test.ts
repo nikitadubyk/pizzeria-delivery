@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { scheduleCustomerSessionCleanup } from "./index";
+import {
+  scheduleCustomerSessionCleanup,
+  scheduleGuestCartCleanup,
+} from "./index";
 
 const monday = new Date("2026-01-05T03:00:00Z");
 const previousMonday = new Date("2025-12-29T03:00:00Z");
@@ -30,6 +33,22 @@ test("startup catches up to Monday at 03:00 UTC and keeps a weekly schedule", as
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.deepEqual(runs, [previousMonday, monday]);
   assert.equal(task.getNextRun()?.toISOString(), "2026-01-12T03:00:00.000Z");
+});
+
+test("guest carts run independently when session cleanup fails", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { runs } = startCleanup(t, monday);
+  const cartRuns: Date[] = [];
+  const carts = scheduleGuestCartCleanup(async ({ date }) => {
+    cartRuns.push(date);
+    return 0;
+  });
+  t.after(() => carts.destroy());
+  t.mock.timers.tick(1000);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(3_600_000);
+  assert.deepEqual(cartRuns, [previousMonday, monday]);
+  assert.deepEqual(runs, [previousMonday, monday, monday]);
 });
 
 test("a failed scheduled cleanup retries the same cutoff in an hour", async (t) => {

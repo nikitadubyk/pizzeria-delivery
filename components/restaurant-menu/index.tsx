@@ -1,3 +1,4 @@
+import { StorefrontName } from "@/components/storefront-layout/storefront-context";
 import {
   Button,
   EmptyState,
@@ -10,17 +11,11 @@ import type { StorefrontMenuCategory } from "@/lib/storefront-menu";
 import { LinkedRestaurantMenuProduct } from "./restaurant-menu-product";
 import type { MenuProductCardProps, RestaurantMenuProps } from "./types";
 
-function MenuProductCard({ menuPath, product }: MenuProductCardProps) {
+function MenuProductCard({ product }: MenuProductCardProps) {
   const price = getProductPrice(product);
   if (!price) return null;
 
-  return (
-    <LinkedRestaurantMenuProduct
-      menuPath={menuPath}
-      price={price}
-      product={product}
-    />
-  );
+  return <LinkedRestaurantMenuProduct price={price} product={product} />;
 }
 
 function getFeaturedItems(
@@ -52,16 +47,14 @@ function getFeaturedItems(
     });
 }
 
-export function RestaurantMenu({
-  restaurantName,
-  categories,
-  menuPath,
-}: RestaurantMenuProps) {
+export function RestaurantMenu({ categories }: RestaurantMenuProps) {
   const featured = getFeaturedItems(categories);
 
   return (
     <>
-      <h1 className="sr-only">Меню {restaurantName}</h1>
+      <h1 className="sr-only">
+        Меню <StorefrontName />
+      </h1>
       <PromoSlider
         ariaLabel="Подборка из меню"
         className="mb-8"
@@ -89,11 +82,7 @@ export function RestaurantMenu({
                 </h2>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
                   {category.products.map((product) => (
-                    <MenuProductCard
-                      key={product.id}
-                      menuPath={menuPath}
-                      product={product}
-                    />
+                    <MenuProductCard key={product.id} product={product} />
                   ))}
                 </div>
               </section>

@@ -1,0 +1,14 @@
+model Cart {
+  id             String     @id @default(cuid())
+  restaurantId   String
+  restaurant     Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  customerId     String?
+  customer       Customer?  @relation(fields: [restaurantId, customerId], references: [restaurantId, id], onDelete: Cascade)
+  guestTokenHash String?
+  expiresAt      DateTime?
+  items          Json
+
+  @@unique([restaurantId, customerId])
+  @@unique([restaurantId, guestTokenHash])
+  @@index([expiresAt])
+}

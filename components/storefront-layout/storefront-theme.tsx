@@ -4,18 +4,15 @@ import { MantineProvider } from "@mantine/core";
 import { useId, useMemo, useRef, type ReactNode } from "react";
 
 import { createPizzeriaTheme } from "@/components/theme";
+import { useStorefront } from "./storefront-context";
 
 type StorefrontThemeProps = {
   children: ReactNode;
   className: string;
-  primaryColor?: string | null;
 };
 
-export function StorefrontTheme({
-  children,
-  className,
-  primaryColor,
-}: StorefrontThemeProps) {
+export function StorefrontTheme({ children, className }: StorefrontThemeProps) {
+  const { primaryColor } = useStorefront();
   const themeId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const theme = useMemo(

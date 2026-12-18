@@ -8,6 +8,7 @@ model Customer {
   createdAt    DateTime          @default(now())
   lastLoginAt  DateTime
   sessions     CustomerSession[]
+  cart         Cart?
 
   @@unique([restaurantId, phone])
   @@unique([restaurantId, id])

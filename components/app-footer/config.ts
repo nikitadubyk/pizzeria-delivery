@@ -8,11 +8,7 @@ import {
 
 import { cn, interactiveTransitionClassName } from "@/lib/class-names";
 
-import type {
-  FooterLink,
-  FooterSalesPoint,
-  FooterSocialNetwork,
-} from "./types";
+import type { FooterSalesPoint, FooterSocialNetwork } from "./types";
 
 export const socialNetworks = {
   vk: { label: "ВКонтакте", Icon: IconBrandVk },
@@ -42,12 +38,6 @@ export const socialIconProps = {
   size: 44,
   variant: "default",
 } satisfies ActionIconProps;
-
-export const defaultFooterLinks: FooterLink[] = [
-  { href: "/#menu", label: "Меню" },
-  { href: "/#promotions", label: "Акции" },
-  { href: "/#contacts", label: "Контакты" },
-];
 
 export const defaultFooterSalesPoints: FooterSalesPoint[] = [
   {

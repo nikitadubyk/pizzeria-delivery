@@ -1,20 +1,18 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { RESTAURANT_SLUG_HEADER } from "@/api-contracts/restaurants";
 import type {
-  CartEntry,
   AddCartItem,
   UpdateCartItem,
   RemoveCartItems,
   CartDto,
 } from "@/api-contracts/cart";
 
-type CartState = { slug: string; items: CartEntry[] };
+type CartState = { slug: string };
 type CartRequest<T> = CartState & { input: T };
 
 function cartRequest(
   {
     slug,
-    items,
     input,
   }: CartState & { input?: AddCartItem | UpdateCartItem | RemoveCartItems },
   method: "POST" | "PATCH" | "DELETE",
@@ -24,7 +22,7 @@ function cartRequest(
     url,
     method,
     headers: { [RESTAURANT_SLUG_HEADER]: slug },
-    body: { items, ...input },
+    body: input ?? {},
   };
 }
 
@@ -32,7 +30,7 @@ export const cartApi = createApi({
   reducerPath: "cartApi",
   baseQuery: fetchBaseQuery({
     baseUrl: "/api/cart",
-    credentials: "omit",
+    credentials: "same-origin",
     timeout: 15000,
   }),
   endpoints: (builder) => ({

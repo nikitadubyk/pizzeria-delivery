@@ -53,7 +53,7 @@ const activeSession = (
 export function findSessionExpiry(restaurantId: string, tokenHash: string) {
   return getRestaurantDb(restaurantId).customerSession.findFirst({
     where: activeSession(tokenHash),
-    select: { expiresAt: true },
+    select: { expiresAt: true, customerId: true },
   });
 }
 

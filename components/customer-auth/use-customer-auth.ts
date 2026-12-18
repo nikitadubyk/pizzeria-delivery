@@ -6,17 +6,15 @@ import { customerAuthApi } from "@/store/api/customer-auth.api";
 import type { ApiErrorDetails } from "@/store/api/error";
 import { codeSchema, phoneSchema } from "./config";
 import { authError, hasStatus, isTerminalVerificationError } from "./helpers";
+import { useCustomerAuthSlug } from "./use-customer-session";
 import type {
   ActiveChallenge,
   AuthValues,
   CustomerAuthDialogProps,
 } from "./types";
 
-export function useCustomerAuth({
-  slug,
-  onClose,
-  onSuccess,
-}: CustomerAuthDialogProps) {
+export function useCustomerAuth({ onSuccess }: CustomerAuthDialogProps) {
+  const slug = useCustomerAuthSlug();
   const [send, { isLoading: sending }] = customerAuthApi.useSendCodeMutation();
   const [verify] = customerAuthApi.useVerifyCodeMutation();
   const [challenge, setChallenge] = useState<ActiveChallenge | null>(null);
@@ -72,7 +70,6 @@ export function useCustomerAuth({
           slug,
           input: { attemptId: challenge.attemptId, code },
         }).unwrap();
-        onClose();
         onSuccess();
       } catch (reason) {
         resetCode();

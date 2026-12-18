@@ -3,6 +3,7 @@ import { useArgs } from "storybook/preview-api";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { StorefrontTheme } from "@/components/storefront-layout/storefront-theme";
 import { pizzeriaPalette } from "@/components/theme";
+import { withStorefront } from "../../../.storybook/storefront";
 import { MonthPicker, type AppMonthPickerProps } from ".";
 
 const meta = {
@@ -51,12 +52,10 @@ export const RestaurantBrand: Story = {
   args: { value: "2026-11" },
   decorators: [
     (Story) => (
-      <StorefrontTheme
-        className="max-w-72"
-        primaryColor={pizzeriaPalette.info[8]}
-      >
+      <StorefrontTheme className="max-w-72">
         <Story />
       </StorefrontTheme>
     ),
+    withStorefront({ primaryColor: pizzeriaPalette.info[8] }),
   ],
 };

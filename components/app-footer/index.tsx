@@ -1,20 +1,17 @@
 import { Image } from "@mantine/core";
 import { IconPizza } from "@tabler/icons-react";
-import Link from "next/link";
 
+import { StorefrontName } from "@/components/storefront-layout/storefront-context";
+import { StorefrontHomeLink } from "@/components/storefront-layout/storefront-home-link";
 import { cn } from "@/lib/class-names";
 
 import { PageContainer } from "../page-container";
-import {
-  defaultFooterLinks,
-  defaultFooterSalesPoints,
-  footerLinkClassName,
-} from "./config";
-import { FooterLinks } from "./footer-links";
+import { defaultFooterSalesPoints, footerLinkClassName } from "./config";
+import { FooterLinks, FooterNavigation } from "./footer-links";
 import { FooterSocialLinks } from "./footer-social-links";
 import type { AppFooterProps } from "./types";
 
-export { defaultFooterLinks, defaultFooterSalesPoints } from "./config";
+export { defaultFooterSalesPoints } from "./config";
 export type {
   AppFooterProps,
   FooterLink,
@@ -27,13 +24,10 @@ export const AppFooter = ({
   brandCaption = "Пиццерия и доставка",
   brandImageAlt,
   brandImageSrc,
-  brandName = "Вкусно Дома",
   description = "Готовим пиццу после заказа и доставляем её горячей.",
   developerHref,
   developerName,
-  homeHref = "/",
   legalLinks = [],
-  links = defaultFooterLinks,
   salesPoints = defaultFooterSalesPoints,
   socialLinks,
   ...props
@@ -54,13 +48,11 @@ export const AppFooter = ({
         )}
       >
         <div className="min-w-0">
-          <Link
-            aria-label={`${brandName} — на главную`}
+          <StorefrontHomeLink
             className={cn(
               footerLinkClassName,
               "inline-flex items-center gap-3 hover:no-underline"
             )}
-            href={homeHref}
           >
             <span className="bg-primary text-primary-contrast flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl">
               {brandImageSrc ? (
@@ -75,12 +67,14 @@ export const AppFooter = ({
               )}
             </span>
             <span className="min-w-0">
-              <span className="text-h4 block wrap-break-word">{brandName}</span>
+              <span className="text-h4 block wrap-break-word">
+                <StorefrontName />
+              </span>
               <span className="text-muted text-body-sm block">
                 {brandCaption}
               </span>
             </span>
-          </Link>
+          </StorefrontHomeLink>
           {description && (
             <p className="text-muted text-body-sm mt-3 mb-0 max-w-64">
               {description}
@@ -88,12 +82,7 @@ export const AppFooter = ({
           )}
         </div>
 
-        {links.length > 0 && (
-          <nav aria-label="Навигация в подвале">
-            <h2 className="text-label mt-0 mb-2">Разделы</h2>
-            <FooterLinks links={links} className="text-body-sm grid gap-2" />
-          </nav>
-        )}
+        <FooterNavigation />
 
         {salesPoints.length > 0 && (
           <section
@@ -140,7 +129,7 @@ export const AppFooter = ({
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             <p className="text-muted m-0">
-              © {new Date().getFullYear()} {brandName}
+              © {new Date().getFullYear()} <StorefrontName />
             </p>
             {developerHref && developerName && (
               <a className={footerLinkClassName} href={developerHref}>

@@ -1,8 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-
-import { closeDialogUrl, openDialogUrl } from "@/lib/dialog-url";
+import { useStorefrontRouter } from "@/hooks/use-storefront-router";
 
 import { ProductOrderDialog, getOrderDetails } from "../product-order-dialog";
 import type {
@@ -12,18 +10,17 @@ import type {
 import { Card } from "../ui";
 
 export function LinkedRestaurantMenuProduct({
-  menuPath,
   product,
   price,
 }: LinkedRestaurantMenuProductProps) {
-  const pathname = usePathname();
-  const productPath = `${menuPath}/product/${encodeURIComponent(product.slug)}`;
+  const router = useStorefrontRouter();
+  const destination = { productSlug: product.slug };
 
   return (
     <RestaurantMenuProduct
-      opened={pathname === productPath}
-      onOpen={() => openDialogUrl(productPath, menuPath)}
-      onClose={() => closeDialogUrl(productPath, menuPath)}
+      opened={router.pathname === router.href(destination)}
+      onOpen={() => router.push(destination)}
+      onClose={() => router.back(destination)}
       price={price}
       product={product}
     />

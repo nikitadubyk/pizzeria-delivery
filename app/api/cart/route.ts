@@ -1,34 +1,27 @@
 import { addCartItem, updateCartItem, removeCartItems } from "@/lib/cart";
 import { apiHandler } from "../common/api-handler";
 import { validateRequestBody } from "../common/validate-request";
-import { cartRestaurant, priceCart } from "./cart.service";
-import { addSchema, editSchema, removeSchema } from "./cart.validation";
+import { changeCart } from "./cart.service";
+import { selectionSchema, editSchema, removeSchema } from "./cart.validation";
 
 export const POST = apiHandler("Не удалось добавить товар", async (request) => {
-  const { items, ...item } = await validateRequestBody(request, addSchema);
-  return priceCart(await cartRestaurant(request), addCartItem(items, item));
+  const item = await validateRequestBody(request, selectionSchema);
+  return changeCart(request, (items) => addCartItem(items, item));
 });
 
 export const PATCH = apiHandler(
   "Не удалось изменить позицию",
   async (request) => {
-    const { items, ...patch } = await validateRequestBody(request, editSchema);
-    return priceCart(
-      await cartRestaurant(request),
-      updateCartItem(items, patch)
-    );
+    const patch = await validateRequestBody(request, editSchema);
+    return changeCart(request, (items) => updateCartItem(items, patch));
   }
 );
 
 export const DELETE = apiHandler(
   "Не удалось удалить товары",
   async (request) => {
-    const { items, target, id } = await validateRequestBody(
-      request,
-      removeSchema
-    );
-    return priceCart(
-      await cartRestaurant(request),
+    const { target, id } = await validateRequestBody(request, removeSchema);
+    return changeCart(request, (items) =>
       removeCartItems(
         items,
         target === "line" ? { target, id: id! } : { target }

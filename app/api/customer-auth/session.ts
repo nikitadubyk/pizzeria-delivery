@@ -55,6 +55,25 @@ async function sessionToken(restaurantId: string) {
   return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 }
 
+export async function currentCustomerSession(restaurantId: string) {
+  const token = await sessionToken(restaurantId);
+  return token ? findSessionExpiry(restaurantId, hashToken(token)) : null;
+}
+
+// Eligible 24 hours after issue or the last extension.
+function renewalThreshold(expiresAt: Date) {
+  return new Date(expiresAt.getTime() - sessionRenewalMs);
+}
+
+export function sessionTiming(
+  expiresAt: Date,
+  renewThrough = renewalThreshold(sessionExpiry(authConfig().sessionSeconds))
+): StorefrontSession {
+  return {
+    renewAfterMs: Math.max(0, expiresAt.getTime() - renewThrough.getTime()),
+  };
+}
+
 export async function storefrontSession(
   restaurantId: string,
   { renew = false } = {}
@@ -66,8 +85,7 @@ export async function storefrontSession(
   const hash = hashToken(token, config);
   const maxAge = config.sessionSeconds;
   const expiresAt = sessionExpiry(maxAge);
-  // A session becomes eligible 24 hours after issue or the last extension.
-  const renewThrough = new Date(expiresAt.getTime() - sessionRenewalMs);
+  const renewThrough = renewalThreshold(expiresAt);
   if (renew) {
     const extended = await extendSession(restaurantId, hash, {
       renewThrough,
@@ -82,8 +100,7 @@ export async function storefrontSession(
   // A concurrent renewal is still a valid session.
   const session = await findSessionExpiry(restaurantId, hash);
   if (!session) return null;
-  const remaining = session.expiresAt.getTime() - renewThrough.getTime();
-  return { renewAfterMs: Math.max(0, remaining) };
+  return sessionTiming(session.expiresAt, renewThrough);
 }
 
 export async function logout(restaurantId: string) {

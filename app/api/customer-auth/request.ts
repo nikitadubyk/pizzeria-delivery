@@ -50,7 +50,7 @@ export function assertCustomerRequest(request: Request) {
   }
 }
 
-async function resolveRestaurant(request: Request, logout = false) {
+export async function resolveStorefront(request: Request, logout = false) {
   const slug = await validateRequestData(
     request.headers.get(RESTAURANT_SLUG_HEADER),
     slugHeader
@@ -59,9 +59,18 @@ async function resolveRestaurant(request: Request, logout = false) {
   const allowed =
     restaurant &&
     (restaurant.status === "ACTIVE" ||
-      (logout && restaurant.status === "SUSPENDED")) &&
-    authHostAllowed(restaurant.id, request.headers.get("host"));
-  return requireRecord("restaurant", allowed ? restaurant : null).id;
+      (logout && restaurant.status === "SUSPENDED"));
+  return requireRecord("restaurant", allowed ? restaurant : null);
+}
+
+async function resolveRestaurant(request: Request, logout = false) {
+  const restaurant = await resolveStorefront(request, logout);
+  return requireRecord(
+    "restaurant",
+    authHostAllowed(restaurant.id, request.headers.get("host"))
+      ? restaurant
+      : null
+  ).id;
 }
 
 export function sessionRestaurantId(request: Request) {

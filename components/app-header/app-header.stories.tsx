@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useParams, usePathname } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, fn, within } from "storybook/test";
 import { exampleLogo } from "../../.storybook/fixtures";
+import {
+  mockStorefrontRouter,
+  withStorefront,
+} from "../../.storybook/storefront";
 import { AppHeader } from "./";
 
 const meta = {
@@ -9,7 +14,6 @@ const meta = {
   args: {
     cartItemsCount: 0,
     onCartClick: fn(),
-    pizzeriaName: "Pizza Delivery",
   },
   argTypes: {
     cartItemsCount: {
@@ -21,19 +25,41 @@ const meta = {
     logoImageSrc: {
       control: "text",
     },
-    pizzeriaName: {
-      control: "text",
-    },
   },
   parameters: {
     layout: "fullscreen",
   },
+  beforeEach: mockStorefrontRouter,
 } satisfies Meta<typeof AppHeader>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Вкусно Дома")).toBeVisible();
+  },
+};
+
+export const SignedIn: Story = {
+  decorators: [withStorefront({ session: { renewAfterMs: 3_600_000 } })],
+  beforeEach: () => {
+    useParams.mockReturnValue({ slug: "nonna" });
+    usePathname.mockReturnValue("/r/nonna/checkout");
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("link", { name: "На главную — Nonna Pizza" })
+    ).toHaveAttribute("href", "/r/nonna");
+    await expect(
+      canvas.getByRole("link", { name: "Мой профиль" })
+    ).toHaveAttribute("href", "/r/nonna/profile");
+    await expect(canvas.getByText("Меню", { selector: "a" })).toHaveAttribute(
+      "href",
+      "/r/nonna#menu"
+    );
+  },
+};
 
 export const WithCartItems: Story = {
   args: {
@@ -69,17 +95,19 @@ export const Mobile: Story = {
 };
 
 export const WithImageLogo: Story = {
+  decorators: [withStorefront()],
   args: {
-    logoImageAlt: "Логотип Nonna Pizza",
     logoImageSrc: exampleLogo,
-    pizzeriaName: "Nonna Pizza",
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByAltText("Логотип Nonna Pizza")).toBeVisible();
   },
 };
 
 export const BrandedHeader: Story = {
+  decorators: [withStorefront()],
   args: {
     cartItemsCount: 1,
     cartTotal: 55_165,
-    pizzeriaName: "Nonna Pizza",
   },
 };

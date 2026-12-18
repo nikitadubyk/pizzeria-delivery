@@ -7,6 +7,7 @@ import type {
 } from "@/api-contracts/customer-auth";
 import { Prisma } from "@/app/generated/prisma/client";
 import { getRestaurantDb, type RestaurantDb } from "@/lib/prisma";
+import { claimGuestCart } from "../cart/cart.repository";
 import { ApiError, HttpStatus } from "../common/api-response";
 import {
   type AttemptScope,
@@ -248,12 +249,19 @@ export async function finishAttempt(
 const verificationError = (code: VerificationErrorCode, message: string) =>
   new ApiError(message, HttpStatus.BAD_REQUEST, code);
 
-export async function consumeCode(
-  restaurantId: string,
-  attemptId: string,
-  codeHash: string,
-  session: SessionRecord
-): Promise<CustomerIdentity> {
+export async function consumeCode({
+  restaurantId,
+  attemptId,
+  codeHash,
+  session,
+  guestTokenHash,
+}: {
+  restaurantId: string;
+  attemptId: string;
+  codeHash: string;
+  session: SessionRecord;
+  guestTokenHash?: string | null;
+}): Promise<CustomerIdentity> {
   const db = getRestaurantDb(restaurantId);
   const result = await db.$transaction(async (tx) => {
     // The conditional decrement locks this challenge. A wrong guess must commit.
@@ -300,9 +308,11 @@ export async function consumeCode(
       now,
       session
     );
-    return (
-      customer ?? verificationError("CUSTOMER_DISABLED", "Вход недоступен")
-    );
+    if (!customer)
+      return verificationError("CUSTOMER_DISABLED", "Вход недоступен");
+    if (guestTokenHash)
+      await claimGuestCart(tx, restaurantId, guestTokenHash, customer.id);
+    return customer;
   });
   if (result instanceof ApiError) throw result;
   return result;

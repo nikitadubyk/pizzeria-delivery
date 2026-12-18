@@ -2,14 +2,10 @@
 
 import { Button, showErrorNotification } from "@/components/ui";
 import { customerAuthApi } from "@/store/api/customer-auth.api";
+import { useCustomerAuthSlug } from "./use-customer-session";
 
-export function CustomerLogoutButton({
-  slug,
-  onSuccess,
-}: {
-  slug: string;
-  onSuccess: () => void;
-}) {
+export function CustomerLogoutButton({ onSuccess }: { onSuccess: () => void }) {
+  const slug = useCustomerAuthSlug();
   const [logout, { isLoading }] = customerAuthApi.useLogoutMutation();
   async function handleLogout() {
     const result = await logout(slug);

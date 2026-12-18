@@ -1,17 +1,24 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useStorefront } from "@/components/storefront-layout/storefront-context";
 import { customerAuthApi } from "@/store/api/customer-auth.api";
 import { hasStatus } from "./helpers";
-import type { CustomerAuthProps } from "./types";
 
 const activityEvents = ["visibilitychange", "pointerdown", "keydown", "wheel"];
 
-export function useCustomerSession(auth?: CustomerAuthProps) {
+export function useCustomerAuthSlug(): string {
+  const { customerAuth } = useStorefront();
+  if (!customerAuth) throw new Error("Customer authentication is unavailable");
+  return customerAuth.slug;
+}
+
+export function useCustomerSession() {
+  const { customerAuth } = useStorefront();
   const router = useRouter();
   const channel = useRef<BroadcastChannel | null>(null);
   const [renewSession] = customerAuthApi.useRenewSessionMutation();
-  const slug = auth?.slug;
-  const renewAfterMs = auth?.session?.renewAfterMs;
+  const slug = customerAuth?.slug;
+  const renewAfterMs = customerAuth?.session?.renewAfterMs;
 
   useEffect(() => {
     if (!slug) return;

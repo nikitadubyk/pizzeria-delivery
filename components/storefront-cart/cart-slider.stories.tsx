@@ -9,6 +9,11 @@ import {
 } from "@/api-contracts/cart";
 import type { MenuProduct } from "@/components/restaurant-menu/types";
 import { Button } from "@/components/ui/button";
+import {
+  mockStorefrontRouter,
+  withStorefront,
+} from "../../.storybook/storefront";
+import { StorefrontCart } from "./";
 import { AddToCartContext } from "./add-to-cart";
 import { CartSlider } from "./cart-slider";
 
@@ -75,11 +80,13 @@ const filled: CartDto = {
 function Example({
   initial,
   busy,
+  onCheckout,
   onUpdate,
   onRemove,
 }: {
   initial: CartDto;
   busy: boolean;
+  onCheckout: () => void;
   onUpdate: (input: UpdateCartItem) => void;
   onRemove: (input: RemoveCartItems) => void;
 }) {
@@ -101,6 +108,7 @@ function Example({
         busy={busy}
         opened={opened}
         onClose={() => setOpened(false)}
+        onCheckout={onCheckout}
         onUpdate={async (input) => {
           onUpdate(input);
           return true;
@@ -118,13 +126,52 @@ function Example({
 const meta = {
   title: "Storefront/CartSlider",
   component: Example,
-  args: { initial: filled, busy: false, onUpdate: fn(), onRemove: fn() },
+  args: {
+    initial: filled,
+    busy: false,
+    onCheckout: fn(),
+    onUpdate: fn(),
+    onRemove: fn(),
+  },
 } satisfies Meta<typeof Example>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Filled: Story = {};
+export const Filled: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "К оформлению" })
+    );
+    await expect(args.onCheckout).toHaveBeenCalledOnce();
+  },
+};
+const withDelivery = { ...filled, deliveryPrice: 9900, total: 79300 };
+
 export const Delivery: Story = {
-  args: { initial: { ...filled, deliveryPrice: 9900, total: 79300 } },
+  args: { initial: withDelivery },
+  play: async ({ canvas }) => {
+    const dialog = within(
+      await canvas.findByRole("dialog", { name: /2 товара на 694/ })
+    );
+    await expect(dialog.getByText(/^694\s*₽$/)).toBeVisible();
+    await expect(dialog.getByText(/−75/)).toBeVisible();
+    await expect(dialog.queryByText("Доставка")).not.toBeInTheDocument();
+  },
+};
+
+export const HeaderWithDelivery: Story = {
+  args: { initial: withDelivery },
+  beforeEach: mockStorefrontRouter,
+  decorators: [withStorefront()],
+  render: ({ initial }) => (
+    <StorefrontCart initial={initial} products={[pizza]} filters={null}>
+      {null}
+    </StorefrontCart>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Корзина, 694/ })
+    ).toBeVisible();
+  },
 };
 export const Saving: Story = {
   args: { busy: true },
@@ -134,7 +181,7 @@ export const Saving: Story = {
       dialog.getByRole("button", { name: "Очистить корзину" })
     ).toBeDisabled();
     for (const button of dialog.getAllByRole("button", {
-      name: /Увеличить количество|Удалить|Изменить/,
+      name: /Увеличить количество|Удалить|Изменить|К оформлению/,
     }))
       await expect(button).toBeDisabled();
   },
@@ -276,9 +323,6 @@ export const ChangeQuantity: Story = {
     const dialog = await canvas.findByRole("dialog", {
       name: /2 товара на 694/,
     });
-    await expect(
-      within(dialog).getByRole("button", { name: "К оформлению" })
-    ).toBeDisabled();
     await expect(
       within(dialog).queryByText("Добавить к заказу?")
     ).not.toBeInTheDocument();

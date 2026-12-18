@@ -1,5 +1,5 @@
 import type { Restaurant } from "@/app/generated/prisma/client";
-import { getRestaurantDb } from "@/lib/prisma";
+import { getRestaurantDb, type RestaurantDb } from "@/lib/prisma";
 import type { OrderSelection } from "./quote-order";
 
 export type PricingRestaurant = Pick<
@@ -16,12 +16,13 @@ export function findPricingRestaurant(id: string) {
 
 export function findOrderProducts(
   restaurantId: string,
-  selections: Required<OrderSelection>[]
+  selections: Required<OrderSelection>[],
+  db: Pick<RestaurantDb, "product"> = getRestaurantDb(restaurantId)
 ) {
   const productIds = [...new Set(selections.map((s) => s.productId))];
   const variantIds = [...new Set(selections.map((s) => s.variantId))];
   const addonIds = [...new Set(selections.flatMap((s) => s.addonIds))];
-  return getRestaurantDb(restaurantId).product.findMany({
+  return db.product.findMany({
     where: {
       id: { in: productIds },
       isAvailable: true,

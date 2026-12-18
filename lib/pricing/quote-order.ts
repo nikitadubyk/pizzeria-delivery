@@ -3,6 +3,7 @@ import { PRODUCT_ADDONS_MAX_COUNT } from "@/api-contracts/products";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import { validateRequestData } from "@/app/api/common/validate-request";
 import { requiredIdSchema } from "@/app/api/common/validation";
+import type { RestaurantDb } from "@/lib/prisma";
 import { formatVariantLabel } from "@/lib/product-storefront";
 import { hasUniqueIds } from "@/lib/validation/catalog";
 import {
@@ -74,13 +75,23 @@ export function throwUnavailableSelection(): never {
 export async function quoteOrder(
   tenant: string | PricingRestaurant,
   input: readonly OrderSelection[],
-  mode: "order" | "cart" = "order"
+  mode: "order" | "cart" = "order",
+  db?: Pick<RestaurantDb, "product">
 ): Promise<OrderQuote> {
   const selections = await validateRequestData(input, cartSchema);
   const restaurant =
     typeof tenant === "string" ? await findPricingRestaurant(tenant) : tenant;
   if (restaurant?.status !== "ACTIVE") throwUnavailableSelection();
-  const rows = await findOrderProducts(restaurant.id, selections);
+  const rows = await findOrderProducts(restaurant.id, selections, db);
+  return quoteMenu(restaurant, selections, rows, mode);
+}
+
+export function quoteMenu(
+  restaurant: PricingRestaurant,
+  selections: readonly Required<OrderSelection>[],
+  rows: Awaited<ReturnType<typeof findOrderProducts>>,
+  mode: "order" | "cart"
+): OrderQuote {
   const products = new Map(rows.map((product) => [product.id, product]));
   try {
     const lines: QuotedLine[] = [];

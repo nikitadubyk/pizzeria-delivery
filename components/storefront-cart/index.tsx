@@ -1,36 +1,34 @@
 "use client";
 
-import { useDisclosure } from "@mantine/hooks";
 import { useRef, useState, type ReactNode } from "react";
-import {
-  cartEntries,
-  EMPTY_CART,
-  type CartDto,
-  type CartEntry,
-} from "@/api-contracts/cart";
-import { AppHeader, type AppHeaderProps } from "@/components/app-header";
+import type { CartDto } from "@/api-contracts/cart";
+import { AppHeader } from "@/components/app-header";
 import type { MenuProduct } from "@/components/restaurant-menu/types";
+import { useStorefront } from "@/components/storefront-layout/storefront-context";
 import { showErrorNotification } from "@/components/ui/notification";
+import { useStorefrontRouter } from "@/hooks/use-storefront-router";
 import { cartApi } from "@/store/api/cart.api";
 import { getApiErrorMessage } from "@/store/api/error";
 import { AddToCartContext } from "./add-to-cart";
 import { CartSlider } from "./cart-slider";
 
 type StorefrontCartProps = {
-  slug: string;
+  initial: CartDto;
   products: MenuProduct[];
-  header: AppHeaderProps;
+  filters: ReactNode;
   children: ReactNode;
 };
 
 export function StorefrontCart({
-  slug,
+  initial,
   products,
-  header,
+  filters,
   children,
 }: StorefrontCartProps) {
-  const [opened, { open, close }] = useDisclosure(false);
-  const [cart, setCart] = useState(EMPTY_CART);
+  const router = useStorefrontRouter();
+  const { slug, customerAuth } = useStorefront();
+  const [panel, setPanel] = useState<"cart" | "login" | null>(null);
+  const [cart, setCart] = useState(initial);
   const [addItem] = cartApi.useAddItemMutation();
   const [updateItem] = cartApi.useUpdateItemMutation();
   const [removeItems] = cartApi.useRemoveItemsMutation();
@@ -38,12 +36,24 @@ export function StorefrontCart({
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
 
-  async function apply(send: (items: CartEntry[]) => Promise<CartDto>) {
+  if (!slug) throw new Error("StorefrontCart requires a restaurant");
+
+  function goToCheckout() {
+    setPanel(null);
+    router.push("checkout");
+  }
+
+  function checkout() {
+    if (customerAuth?.session) goToCheckout();
+    else setPanel("login");
+  }
+
+  async function apply(send: () => Promise<CartDto>) {
     if (sending.current) return false;
     sending.current = true;
     setBusy(true);
     try {
-      setCart(await send(cartEntries(cart)));
+      setCart(await send());
       return true;
     } catch (error) {
       showErrorNotification({
@@ -62,34 +72,42 @@ export function StorefrontCart({
   return (
     <>
       <AppHeader
-        {...header}
         cartItemsCount={cart.count}
-        cartTotal={cart.total}
+        cartTotal={cart.subtotal}
+        loginRequest={
+          panel === "login"
+            ? {
+                onCancel: () => setPanel("cart"),
+                onSuccess: goToCheckout,
+              }
+            : undefined
+        }
         onCartClick={() => {
-          open();
-          if (cart.lines.length || cart.unavailable.length)
-            void apply((items) => refresh({ slug, items }).unwrap());
+          setPanel("cart");
+          void apply(() => refresh({ slug }).unwrap());
         }}
-      />
+      >
+        {filters}
+      </AppHeader>
       <AddToCartContext
         value={{
           busy,
-          submit: (input) =>
-            apply((items) => addItem({ slug, items, input }).unwrap()),
+          submit: (input) => apply(() => addItem({ slug, input }).unwrap()),
         }}
       >
         {children}
         <CartSlider
           cart={cart}
           products={products}
-          opened={opened}
-          onClose={close}
+          opened={panel === "cart"}
+          onClose={() => setPanel(null)}
+          onCheckout={customerAuth ? checkout : undefined}
           busy={busy}
           onUpdate={(input) =>
-            apply((items) => updateItem({ slug, items, input }).unwrap())
+            apply(() => updateItem({ slug, input }).unwrap())
           }
           onRemove={(input) =>
-            apply((items) => removeItems({ slug, items, input }).unwrap())
+            apply(() => removeItems({ slug, input }).unwrap())
           }
         />
       </AddToCartContext>

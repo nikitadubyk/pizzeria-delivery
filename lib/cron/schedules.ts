@@ -1,15 +1,16 @@
-import { schedule, type ScheduledTask } from "node-cron";
+import type { ScheduledTask } from "node-cron";
 import { cleanupCustomerSessions } from "@/lib/auth/customer-session-cleanup";
-import { recoverCustomerSessionCleanup } from "./customer-session-cleanup";
+import { cleanupGuestCarts } from "@/lib/cart/guest-cart-cleanup";
+import { scheduleWeeklyCleanup } from "./weekly-cleanup";
 
 export function scheduleCustomerSessionCleanup(
   cleanup = cleanupCustomerSessions
 ): ScheduledTask {
-  const task = schedule("0 3 * * 1", cleanup, {
-    timezone: "UTC",
-    noOverlap: true,
-    unref: true,
-  });
-  recoverCustomerSessionCleanup(task, cleanup);
-  return task;
+  return scheduleWeeklyCleanup("Customer session cleanup", cleanup);
+}
+
+export function scheduleGuestCartCleanup(
+  cleanup = cleanupGuestCarts
+): ScheduledTask {
+  return scheduleWeeklyCleanup("Guest cart cleanup", cleanup);
 }

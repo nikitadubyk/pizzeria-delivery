@@ -22,6 +22,7 @@ import { formatKopecks } from "@/lib/money";
 type CartSliderProps = {
   opened: boolean;
   onClose: () => void;
+  onCheckout?: () => void;
   cart: CartDto;
   products: MenuProduct[];
   busy: boolean;
@@ -90,6 +91,7 @@ export function CartSlider({
   cart,
   opened,
   onClose,
+  onCheckout,
   onUpdate,
   onRemove,
   products,
@@ -107,7 +109,8 @@ export function CartSlider({
     [products]
   );
   const [editingId, setEditingId] = useState<string | null>(null);
-  const { count, lines, total, discount, unavailable, deliveryPrice } = cart;
+  const { count, lines, subtotal, discount, unavailable } = cart;
+  const formattedSubtotal = formatKopecks(subtotal);
   const editingLine = editingId
     ? lines.find(({ id }) => id === editingId)
     : undefined;
@@ -128,7 +131,7 @@ export function CartSlider({
         title={
           count ? (
             <span aria-live="polite">
-              {formatCount(count)} на {formatKopecks(total)}
+              {formatCount(count)} на {formattedSubtotal}
             </span>
           ) : (
             "Корзина"
@@ -145,39 +148,32 @@ export function CartSlider({
         footer={
           count ? (
             <div className="grid gap-4">
-              {(discount > 0 || deliveryPrice > 0) && (
+              {discount > 0 && (
                 <div className="text-body-sm grid gap-1 tabular-nums">
                   <div className="text-muted flex justify-between">
                     <span>{formatCount(count)}</span>
                     <span>{formatKopecks(cart.originalSubtotal)}</span>
                   </div>
-                  {discount > 0 && (
-                    <div className="text-primary-ink flex justify-between">
-                      <span>Скидка</span>
-                      <span>−{formatKopecks(discount)}</span>
-                    </div>
-                  )}
-                  {deliveryPrice > 0 && (
-                    <div className="flex justify-between">
-                      <span>Доставка</span>
-                      <span>{formatKopecks(deliveryPrice)}</span>
-                    </div>
-                  )}
+                  <div className="text-primary-ink flex justify-between">
+                    <span>Скидка</span>
+                    <span>−{formatKopecks(discount)}</span>
+                  </div>
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-4">
                 <div className="grid">
                   <span className="text-caption text-muted">Итого</span>
                   <strong className="text-h5 tabular-nums">
-                    {formatKopecks(total)}
+                    {formattedSubtotal}
                   </strong>
                 </div>
                 <Button
-                  className="text-label-lg disabled:bg-primary! disabled:text-primary-contrast! flex-auto"
+                  className="text-label-lg flex-auto"
                   radius="xl"
                   size="lg"
                   type="button"
-                  disabled
+                  disabled={busy || !onCheckout}
+                  onClick={onCheckout}
                 >
                   К оформлению
                 </Button>

@@ -26,14 +26,11 @@ it("sends only cart selections and uses the restaurant header on every mutation"
     addonIds: ["cheese"],
     quantity: 1,
   };
-  const items = [{ ...item, id: "line" }];
-  const cart = { slug: "pizza-house", items };
+  const cart = { slug: "pizza-house" };
   const update = { id: "line", addonIds: [] };
   const remove = { target: "line", id: "line" } as const;
   try {
-    await store
-      .dispatch(addItem.initiate({ ...cart, items: [], input: item }))
-      .unwrap();
+    await store.dispatch(addItem.initiate({ ...cart, input: item })).unwrap();
     await store
       .dispatch(updateItem.initiate({ ...cart, input: update }))
       .unwrap();
@@ -46,15 +43,15 @@ it("sends only cart selections and uses the restaurant header on every mutation"
       await Promise.all(
         requests.map(async (request) => {
           assert.equal(request.headers.get("X-Restaurant-Slug"), cart.slug);
-          assert.equal(request.credentials, "omit");
+          assert.equal(request.credentials, "same-origin");
           return [request.method, request.url, await request.json()];
         })
       ),
       [
-        ["POST", "https://storefront.test/api/cart", { items: [], ...item }],
-        ["PATCH", "https://storefront.test/api/cart", { items, ...update }],
-        ["DELETE", "https://storefront.test/api/cart", { items, ...remove }],
-        ["POST", "https://storefront.test/api/cart/refresh", { items }],
+        ["POST", "https://storefront.test/api/cart", item],
+        ["PATCH", "https://storefront.test/api/cart", update],
+        ["DELETE", "https://storefront.test/api/cart", remove],
+        ["POST", "https://storefront.test/api/cart/refresh", {}],
       ]
     );
   } finally {

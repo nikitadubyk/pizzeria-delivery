@@ -377,11 +377,27 @@ and tenant isolation.
 
 ## Storefront carts
 
-The public cart API resolves an active restaurant from the required
-`X-Restaurant-Slug` request header. The storefront keeps the cart in memory
-for both guests and signed-in customers. It sends only line IDs, product and
-variant IDs, add-on IDs and quantities.
-Reloading the page starts an empty cart.
+The cart API validates same-origin requests and resolves an active restaurant
+from `X-Restaurant-Slug`. POST adds one selection, PATCH edits a line by ID,
+DELETE removes a line, all lines or unavailable lines, and POST to
+`/api/cart/refresh` accepts an empty object. The server owns the cart contents.
+
+`models/cart.prisma` stores a bounded JSON array of line IDs, product and variant
+IDs, add-on IDs and quantities. Prices come from the current menu. The migration
+requires exactly one owner per cart, with separate tenant-scoped unique keys.
+An active customer session on an allowed host selects the customer's cart.
+Otherwise, a restaurant-specific HttpOnly cookie identifies a guest cart by a
+random token. Only its SHA-256 digest is stored. Guest carts expire 30 days
+after creation. A separate cron job removes expired guest carts in batches
+of 500 on Mondays at 03:00 UTC, with independent startup catch-up and retries.
+
+Successful phone verification transfers the guest cart and clears the guest
+cookie. A valid guest cart replaces the account cart in full, preserving the
+guest's line IDs, selections and quantities. If there is no active guest cart,
+the account cart stays unchanged. Cart edits and transfers acquire the same
+transaction-scoped PostgreSQL advisory locks per restaurant and owner. A transfer
+locks the guest first, then the customer. Logout preserves the customer's cart
+without exposing it to a new guest.
 
 The product dialog previews the price locally using the menu and shared pricing
 functions. Adding a configured product sends one request with the selection.
@@ -392,5 +408,6 @@ unavailable selections.
 
 To exercise the HTTP integration tests, run the local development server and
 `node --env-file=.env --import tsx --test app/api/cart/cart.integration.ts`.
-Set `CART_TEST_PORT` for a port other than 3000. The suite provisions and
+Use the mock authentication provider and set `CART_TEST_PORT` for a port
+other than 3000. The suite provisions and
 removes its own test restaurants in the configured local database.

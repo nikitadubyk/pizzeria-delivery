@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { cn } from "@/lib/class-names";
+import { exampleStorefront } from "../../.storybook/storefront";
+import { StorefrontProvider } from "../storefront-layout/storefront-context";
 import { StorefrontTheme } from "../storefront-layout/storefront-theme";
 import { pizzeriaPalette } from "./";
 import { Badge } from "../ui/badge";
@@ -110,13 +112,15 @@ export const RestaurantBrand: StoryObj<{ primaryColor: string }> = {
   render: ({ primaryColor }) => (
     <div className="grid w-4xl max-w-full gap-4">
       <Button className="max-sm:px-2!">Цвет по умолчанию</Button>
-      <StorefrontTheme className="grid gap-3" primaryColor={primaryColor}>
-        <div className="bg-primary-soft text-primary-ink flex flex-wrap items-center justify-between gap-2 rounded-xl p-4">
-          <span className="text-h5">Предложение ресторана</span>
-          <Badge variant="filled">Новинка</Badge>
-        </div>
-        <Button className="max-sm:px-2!">Добавить в корзину</Button>
-      </StorefrontTheme>
+      <StorefrontProvider value={{ ...exampleStorefront, primaryColor }}>
+        <StorefrontTheme className="grid gap-3">
+          <div className="bg-primary-soft text-primary-ink flex flex-wrap items-center justify-between gap-2 rounded-xl p-4">
+            <span className="text-h5">Предложение ресторана</span>
+            <Badge variant="filled">Новинка</Badge>
+          </div>
+          <Button className="max-sm:px-2!">Добавить в корзину</Button>
+        </StorefrontTheme>
+      </StorefrontProvider>
     </div>
   ),
 };

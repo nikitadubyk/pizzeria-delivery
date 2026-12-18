@@ -82,15 +82,17 @@ export async function sendCode(
 
 export async function verifyCode(
   restaurantId: string,
-  { attemptId, code }: VerifyCodeRequest
+  { attemptId, code }: VerifyCodeRequest,
+  guestTokenHash?: string | null
 ) {
   const config = authConfig();
   const session = prepareSession(config);
-  const customer = await consumeCode(
+  const customer = await consumeCode({
     restaurantId,
     attemptId,
-    digest(config, attemptId, code),
-    session.record
-  );
+    codeHash: digest(config, attemptId, code),
+    session: session.record,
+    guestTokenHash,
+  });
   return { customer, session: session.cookie };
 }

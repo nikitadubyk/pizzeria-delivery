@@ -1,5 +1,6 @@
 import { IconArrowRight } from "@tabler/icons-react";
 
+import { StorefrontName } from "@/components/storefront-layout/storefront-context";
 import {
   Badge,
   Button,
@@ -20,7 +21,7 @@ const promoItems: PromoSliderItem[] = promoOffers.map((offer) => ({
     </Button>
   ),
   badge: <Badge tone="warning">{offer.badge}</Badge>,
-  eyebrow: "Вкусно Дома",
+  eyebrow: <StorefrontName />,
 }));
 
 function MenuSections() {
@@ -61,7 +62,9 @@ function MenuSections() {
 
 export const HomePage = () => (
   <>
-    <h1 className="sr-only">Меню пиццерии Вкусно Дома</h1>
+    <h1 className="sr-only">
+      Меню пиццерии <StorefrontName />
+    </h1>
 
     <div id="promotions" className="scroll-mt-(--storefront-scroll-offset)">
       <PromoSlider items={promoItems} />

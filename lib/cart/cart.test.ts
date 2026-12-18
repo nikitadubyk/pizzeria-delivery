@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { it } from "node:test";
 import { MAX_CART_LINES, MAX_QUANTITY } from "@/api-contracts/cart";
 import {
-  addSchema,
   editSchema,
   removeSchema,
   selectionSchema,
@@ -51,8 +50,8 @@ it("PATCH preserves omitted fields, clears addons and merges identical lines", a
     { addonIds: [] },
     { variantId: "medium" },
   ]) {
-    const body = await validateRequestData({ items, id, ...patch }, editSchema);
-    assert.deepEqual(body, { items, id, ...patch });
+    const body = await validateRequestData({ id, ...patch }, editSchema);
+    assert.deepEqual(body, { id, ...patch });
     assert.deepEqual(updateCartItem(items, { id, ...patch }).items, [
       { ...first, ...patch },
       second,
@@ -126,18 +125,10 @@ it("rejects forged financial fields, foreign scope and invalid selections", asyn
       validateRequestData({ ...item, ...patch }, selectionSchema),
       { status: 400 }
     );
-    await assert.rejects(
-      validateRequestData({ ...item, items: [], ...patch }, addSchema),
-      { status: 400 }
-    );
   }
-  assert.deepEqual(
-    await validateRequestData({ ...item, items: [] }, addSchema),
-    { ...item, items: [] }
-  );
+  assert.deepEqual(await validateRequestData(item, selectionSchema), item);
 });
 it("requires a specific change and a compatible delete target", async () => {
-  const items = [first];
   for (const patch of [
     {},
     { quantity: 0 },
@@ -149,10 +140,9 @@ it("requires a specific change and a compatible delete target", async () => {
     { addonIds: ["a", "a"] },
     { id: "invalid", quantity: 1 },
   ]) {
-    await assert.rejects(
-      validateRequestData({ items, id, ...patch }, editSchema),
-      { status: 400 }
-    );
+    await assert.rejects(validateRequestData({ id, ...patch }, editSchema), {
+      status: 400,
+    });
   }
   for (const payload of [
     {},
@@ -163,35 +153,31 @@ it("requires a specific change and a compatible delete target", async () => {
     { target: "unknown" },
     { target: "all", restaurantId: "a" },
   ]) {
-    await assert.rejects(
-      validateRequestData({ items, ...payload }, removeSchema),
-      { status: 400 }
-    );
-  }
-});
-it("rejects untrusted prices, duplicate ids, duplicate selections and invalid cart data", async () => {
-  for (const items of [
-    undefined,
-    null,
-    {},
-    [null],
-    [{ ...first, unitPrice: 123 }],
-    [{ ...first, quantity: 100 }],
-    [first, { ...second, id }],
-    [first, { ...first, id: randomUUID(), addonIds: ["b", "a"] }],
-    [{ ...first, addonIds: [{}] }],
-    Array.from({ length: MAX_CART_LINES + 1 }, (_, i) => ({
-      ...first,
-      id: randomUUID(),
-      variantId: String(i),
-    })),
-  ]) {
-    await assert.rejects(validateRequestData({ items }, refreshSchema), {
+    await assert.rejects(validateRequestData(payload, removeSchema), {
       status: 400,
     });
   }
-  assert.deepEqual(
-    await validateRequestData({ items: [first, second] }, refreshSchema),
-    { items: [first, second] }
-  );
+});
+it("does not accept a client-supplied cart or owner", async () => {
+  for (const payload of [
+    { items: [first] },
+    { customerId: "other" },
+    { guestTokenHash: "stolen" },
+  ]) {
+    await assert.rejects(validateRequestData(payload, refreshSchema), {
+      status: 400,
+    });
+    await assert.rejects(
+      validateRequestData({ ...item, ...payload }, selectionSchema),
+      { status: 400 }
+    );
+    await assert.rejects(
+      validateRequestData({ id, quantity: 2, ...payload }, editSchema),
+      { status: 400 }
+    );
+    await assert.rejects(
+      validateRequestData({ target: "all", ...payload }, removeSchema),
+      { status: 400 }
+    );
+  }
 });
