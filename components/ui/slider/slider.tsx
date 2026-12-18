@@ -6,6 +6,7 @@ import { dialogOverlayDefaults } from "@/components/theme/dialog";
 
 export type SliderProps = {
   opened: boolean;
+  returnFocus?: boolean;
   onClose: () => void;
   title: ReactNode;
   children: ReactNode;
@@ -16,6 +17,7 @@ export type SliderProps = {
 
 export const Slider = ({
   opened,
+  returnFocus = true,
   onClose,
   title,
   children,
@@ -37,6 +39,7 @@ export const Slider = ({
       body: "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-0 [scrollbar-width:thin] [scrollbar-color:var(--app-color-border)_transparent]",
     }}
     opened={opened}
+    returnFocus={returnFocus}
     onClose={onClose}
     position="right"
     size="min(100%, 27rem)"

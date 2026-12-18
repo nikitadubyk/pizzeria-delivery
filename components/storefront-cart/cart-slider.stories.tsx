@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, waitFor, within } from "storybook/test";
+import { expect, fn, spyOn, waitFor, within } from "storybook/test";
 import {
   EMPTY_CART as empty,
   type CartDto,
@@ -173,6 +173,65 @@ export const HeaderWithDelivery: Story = {
     ).toBeVisible();
   },
 };
+
+export const GuestCheckout: Story = {
+  render: HeaderWithDelivery.render,
+  decorators: [withStorefront({ session: null })],
+  beforeEach: () => {
+    mockStorefrontRouter();
+    const fetch = window.fetch;
+    const mock = spyOn(window, "fetch").mockImplementation((request, init) => {
+      if (
+        request instanceof Request &&
+        new URL(request.url).pathname === "/api/cart/refresh"
+      ) {
+        return Promise.resolve(Response.json(filled));
+      }
+      return fetch(request, init);
+    });
+    return () => {
+      mock.mockRestore();
+    };
+  },
+  play: async ({ canvas, userEvent }) => {
+    const cartButton = canvas.getByRole("button", { name: /Корзина, 694/ });
+    await userEvent.click(cartButton);
+    async function openLogin() {
+      const checkout = await canvas.findByRole("button", {
+        name: "К оформлению",
+      });
+      await waitFor(() => expect(checkout).toBeEnabled());
+      await userEvent.click(checkout);
+      const phone = await canvas.findByRole("textbox", {
+        name: "Номер телефона",
+      });
+      await waitFor(() => expect(checkout).not.toBeInTheDocument());
+      await expect(phone).toHaveFocus();
+      await expect(phone).not.toHaveAttribute("aria-invalid", "true");
+      return phone;
+    }
+
+    await openLogin();
+    await userEvent.keyboard("{Escape}");
+    const phone = await openLogin();
+    await userEvent.type(phone, "912");
+    await expect(phone).not.toHaveAttribute("aria-invalid", "true");
+    await userEvent.tab();
+    await expect(
+      await canvas.findByText("Введите российский номер телефона")
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Закрыть диалог" })
+    );
+    const closeCart = await canvas.findByRole("button", {
+      name: "Закрыть корзину",
+    });
+    await waitFor(() => expect(closeCart).toHaveFocus());
+    await userEvent.click(closeCart);
+    await waitFor(() => expect(cartButton).toHaveFocus());
+  },
+};
+
 export const Saving: Story = {
   args: { busy: true },
   play: async ({ canvas }) => {

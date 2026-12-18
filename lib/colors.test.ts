@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DEFAULT_THEME, mergeMantineTheme } from "@mantine/core";
 
-import { createPizzeriaTheme, pizzeriaPalette } from "../components/theme";
+import {
+  createPizzeriaTheme,
+  pizzeriaPalette,
+  type PizzeriaBrandColor,
+} from "../components/theme";
 import { getContrastOnSurface } from "./colors";
 
-function themeColors(primaryColor?: string) {
+function themeColors(primaryColor?: PizzeriaBrandColor) {
   const { theme, cssVariablesResolver } = createPizzeriaTheme(primaryColor);
   const { variables } = cssVariablesResolver(
     mergeMantineTheme(DEFAULT_THEME, theme)
@@ -14,6 +18,29 @@ function themeColors(primaryColor?: string) {
 }
 
 describe("theme colors", () => {
+  it("keeps all default shades when a restaurant explicitly sets the same orange", () => {
+    const defaults = themeColors();
+    const custom = themeColors(pizzeriaPalette.brand[5].toUpperCase());
+    assert.equal(defaults("primary-contrast"), pizzeriaPalette.white);
+    for (const key of [
+      "primary",
+      "primary-soft",
+      "primary-hover",
+      "primary-active",
+      "primary-contrast",
+    ]) {
+      assert.equal(custom(key), defaults(key));
+    }
+  });
+
+  it("keeps restaurant overrides isolated from the default palette", () => {
+    const original = themeColors();
+    const hover = pizzeriaPalette.info[8];
+    const custom = themeColors({ base: pizzeriaPalette.brand[5], hover });
+    assert.equal(custom("primary-hover"), hover);
+    assert.equal(themeColors()("primary-hover"), original("primary-hover"));
+  });
+
   it("keeps status labels readable on filled and soft backgrounds", () => {
     const color = themeColors();
     const ratio = (text: string, background: string) =>

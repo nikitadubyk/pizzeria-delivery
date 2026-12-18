@@ -1,5 +1,6 @@
 "use client";
 
+import { useFocusReturn } from "@mantine/hooks";
 import { useRef, useState, type ReactNode } from "react";
 import type { CartDto } from "@/api-contracts/cart";
 import { AppHeader } from "@/components/app-header";
@@ -28,6 +29,7 @@ export function StorefrontCart({
   const router = useStorefrontRouter();
   const { slug, customerAuth } = useStorefront();
   const [panel, setPanel] = useState<"cart" | "login" | null>(null);
+  useFocusReturn({ opened: panel !== null });
   const [cart, setCart] = useState(initial);
   const [addItem] = cartApi.useAddItemMutation();
   const [updateItem] = cartApi.useUpdateItemMutation();
@@ -100,6 +102,7 @@ export function StorefrontCart({
           cart={cart}
           products={products}
           opened={panel === "cart"}
+          returnFocus={false}
           onClose={() => setPanel(null)}
           onCheckout={customerAuth ? checkout : undefined}
           busy={busy}

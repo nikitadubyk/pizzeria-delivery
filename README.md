@@ -48,6 +48,12 @@ Tailwind CSS is used around those components for page layout, spacing, responsiv
 
 Customer-facing screens should be fast, mobile-friendly, and clear enough for ordering food with minimal friction. Admin and operational screens should be dense, scannable, and optimized for repeated daily work.
 
+### Delivery address input
+
+Run `npm run storybook` and open **UI / AddressInput**. Use `AddressInput` with a string `value` and `onChange(address, coordinates)`, or `AddressInputField` with Formik and the Yup `deliveryAddressSchema`. Pass the last order's address as the initial value and an optional `city` to limit suggestions. The input does not save addresses.
+
+For [DaData address suggestions](https://dadata.ru/api/suggest/address/), set `NEXT_PUBLIC_DADATA_API_KEY` in `.env.local` and restart the dev server or Storybook. Use a domain-restricted browser API token. Never expose the secret key. Customers can always enter an address manually. Only exact house matches provide `coordinates` in [longitude, latitude] order. Manual entries and imprecise matches return `null`.
+
 ## Getting Started
 
 Install dependencies:

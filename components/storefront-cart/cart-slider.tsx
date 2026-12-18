@@ -21,6 +21,7 @@ import { formatKopecks } from "@/lib/money";
 
 type CartSliderProps = {
   opened: boolean;
+  returnFocus?: boolean;
   onClose: () => void;
   onCheckout?: () => void;
   cart: CartDto;
@@ -90,6 +91,7 @@ const EmptyCart = ({ onClose }: { onClose: () => void }) => (
 export function CartSlider({
   cart,
   opened,
+  returnFocus,
   onClose,
   onCheckout,
   onUpdate,
@@ -126,6 +128,7 @@ export function CartSlider({
     <>
       <Slider
         opened={opened && !editingProduct}
+        returnFocus={returnFocus}
         onClose={onClose}
         closeLabel="Закрыть корзину"
         title={

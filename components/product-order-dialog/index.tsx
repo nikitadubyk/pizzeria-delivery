@@ -184,7 +184,7 @@ function ProductOrderContent({
       >
         {variant && lineTotal !== null && addToCart ? (
           <Button
-            className="text-label-lg disabled:bg-primary! tabular-nums disabled:text-(--app-color-product-order-button-text)!"
+            className="text-label-lg disabled:bg-primary! disabled:text-primary-contrast! tabular-nums"
             disabled={addToCart.busy}
             onClick={async () => {
               const item: CartItem = {

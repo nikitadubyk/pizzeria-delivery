@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import { useFormik } from "formik";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CaptchaRequest } from "@/api-contracts/customer-auth";
 import { customerAuthApi } from "@/store/api/customer-auth.api";
 import type { ApiErrorDetails } from "@/store/api/error";
@@ -13,7 +13,10 @@ import type {
   CustomerAuthDialogProps,
 } from "./types";
 
-export function useCustomerAuth({ onSuccess }: CustomerAuthDialogProps) {
+export function useCustomerAuth({
+  opened,
+  onSuccess,
+}: CustomerAuthDialogProps) {
   const slug = useCustomerAuthSlug();
   const [send, { isLoading: sending }] = customerAuthApi.useSendCodeMutation();
   const [verify] = customerAuthApi.useVerifyCodeMutation();
@@ -83,6 +86,13 @@ export function useCustomerAuth({ onSuccess }: CustomerAuthDialogProps) {
       }
     },
   });
+
+  const { setFieldTouched, touched, values } = form;
+  useEffect(() => {
+    if (!opened && touched.phone && !values.phone) {
+      void setFieldTouched("phone", false, false);
+    }
+  }, [opened, touched.phone, values.phone, setFieldTouched]);
 
   function resetCode() {
     form.resetForm({ values: { phone: form.values.phone, code: "" } });

@@ -33,6 +33,7 @@ const plainDialogProps = {
   xOffset: "0.75rem",
   yOffset: "0.75rem",
   classNames: {
+    inner: "inset-x-0",
     content: "max-h-[calc(100dvh-1.5rem)]! border-0! rounded-3xl!",
     header:
       "min-h-0! border-b-0! px-5! pt-5! pb-1! sm:px-7! sm:pt-7! landscape:max-lg:pt-3!",

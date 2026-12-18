@@ -220,7 +220,7 @@ function getContrastColor(color: string): string {
 
 function createPaletteFromColor(color: string): MantineColorsTuple {
   const baseColor = normalizeHexColor(color);
-  if (!baseColor) return orange;
+  if (!baseColor || baseColor === orange[5]) return orange;
 
   const soft = withColorOpacity(baseColor, 0.08);
   const hover = withColorOpacity(baseColor, 0.94);
@@ -250,39 +250,17 @@ function createPaletteFromColor(color: string): MantineColorsTuple {
 function resolveBrandColor(
   primaryColor?: PizzeriaBrandColor
 ): ResolvedPizzeriaBrandColor {
-  if (!primaryColor) {
-    return {
-      palette: orange,
-      contrast: getContrastColor(orange[5]),
-    };
-  }
+  const brand =
+    typeof primaryColor === "string" ? { base: primaryColor } : primaryColor;
+  const colors = brand ? createPaletteFromColor(brand.base) : orange;
+  const palette: [...MantineColorsTuple] = [...colors];
+  palette[0] = brand?.soft ?? colors[0];
+  palette[6] = brand?.hover ?? colors[6];
+  palette[7] = brand?.active ?? colors[7];
 
-  if (typeof primaryColor === "string") {
-    const palette = createPaletteFromColor(primaryColor);
-
-    return {
-      palette,
-      contrast: getContrastColor(palette[5]),
-    };
-  }
-
-  const palette = createPaletteFromColor(primaryColor.base);
-
-  return {
-    palette: [
-      primaryColor.soft ?? palette[0],
-      palette[1],
-      palette[2],
-      palette[3],
-      palette[4],
-      palette[5],
-      primaryColor.hover ?? palette[6],
-      primaryColor.active ?? palette[7],
-      palette[8],
-      palette[9],
-    ] satisfies MantineColorsTuple,
-    contrast: primaryColor.contrast ?? getContrastColor(palette[5]),
-  };
+  const contrast =
+    colors === orange ? pizzeriaPalette.white : getContrastColor(colors[5]);
+  return { palette, contrast: brand?.contrast ?? contrast };
 }
 
 function statusColors(
@@ -320,8 +298,6 @@ export function createPizzeriaCssVariablesResolver({
       "--app-color-primary-soft": theme.colors.brand[0],
       "--app-color-primary-contrast": contrast,
       "--app-color-primary-ink": theme.colors.brand[9],
-      "--app-color-product-order-button-text":
-        theme.colors.brand[5] === orange[5] ? theme.white : contrast,
       "--app-color-secondary": theme.colors.secondary[7],
       "--app-color-secondary-hover": theme.colors.secondary[8],
       "--app-color-secondary-active": theme.colors.secondary[9],
