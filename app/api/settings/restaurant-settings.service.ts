@@ -6,6 +6,11 @@ import type {
   RestaurantSettingsDto,
   UpdateRestaurantSettingsRequest,
 } from "@/api-contracts";
+import type { DeliverySchedule } from "@/lib/delivery-time";
+import {
+  toDeliverySchedule,
+  toRestaurantSettingsDto,
+} from "./restaurant-settings.mapper";
 import {
   restaurantSettingsRepository,
   type RestaurantSettingsRepository,
@@ -16,9 +21,17 @@ export class RestaurantSettingsService {
   constructor(private readonly repository: RestaurantSettingsRepository) {}
 
   async get(restaurantId: string): Promise<RestaurantSettingsDto> {
-    return requireRecord(
-      "restaurant",
-      await this.repository.find(restaurantId)
+    return toRestaurantSettingsDto(
+      requireRecord("restaurant", await this.repository.find(restaurantId))
+    );
+  }
+
+  async getDeliverySchedule(restaurantId: string): Promise<DeliverySchedule> {
+    return toDeliverySchedule(
+      requireRecord(
+        "restaurant",
+        await this.repository.findSchedule(restaurantId)
+      )
     );
   }
 
@@ -26,9 +39,10 @@ export class RestaurantSettingsService {
     restaurantId: string,
     input: UpdateRestaurantSettingsRequest
   ): Promise<RestaurantSettingsDto> {
-    return withRepositoryErrors("restaurant", () =>
+    const updated = await withRepositoryErrors("restaurant", () =>
       this.repository.update(restaurantId, input)
     );
+    return toRestaurantSettingsDto(updated);
   }
 }
 

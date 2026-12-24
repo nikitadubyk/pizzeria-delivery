@@ -23,6 +23,7 @@ export const storefrontAccess = cache(async (slug: string) => {
 });
 
 export async function requireCustomer(slug: string) {
-  const { session } = await storefrontAccess(slug);
+  const { restaurant, session } = await storefrontAccess(slug);
   if (!(await session)) redirect(storefrontRoot(slug));
+  return restaurant.id;
 }

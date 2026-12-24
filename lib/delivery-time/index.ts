@@ -1,26 +1,37 @@
 import dayjs, { type Dayjs } from "dayjs";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
-import type {
+import type { DeliveryDay, DeliverySchedule, DeliverySlot } from "./types";
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+export type {
   DeliveryDay,
   DeliverySchedule,
   DeliveryShift,
   DeliverySlot,
 } from "./types";
 
-dayjs.extend(utc);
-dayjs.extend(timezone);
-
-export type { DeliveryDay, DeliverySchedule, DeliverySlot } from "./types";
-
 export const deliveryTimeUnavailable = "Выберите другое время доставки";
-const deliveryDayCount = 8;
+export const deliveryDayCount = 8;
+export const daysInWeek = 7;
 const defaultInterval = 15;
 const dateFormat = "YYYY-MM-DD";
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function deliveryCutoff(leadMinutes = 0, now = dayjs()) {
   return now.add(leadMinutes, "minute").valueOf();
+}
+
+function restaurantTime(timeZone: string, now: Dayjs): Dayjs | null {
+  if (!timeZone || !now.isValid()) return null;
+  try {
+    return now.tz(timeZone);
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
 }
 
 function scheduleDates(
@@ -36,19 +47,13 @@ function scheduleDates(
     !Number.isInteger(intervalMinutes) ||
     intervalMinutes <= 0 ||
     !Number.isInteger(leadMinutes) ||
-    leadMinutes < 0 ||
-    !timeZone
+    leadMinutes < 0
   ) {
     return [];
   }
 
-  let today: Dayjs;
-  try {
-    today = now.tz(timeZone);
-  } catch (error) {
-    if (error instanceof RangeError) return [];
-    throw error;
-  }
+  const today = restaurantTime(timeZone, now);
+  if (!today) return [];
 
   const dates = Array.from({ length: deliveryDayCount }, (_, index) =>
     today.add(index, "day")
@@ -58,22 +63,79 @@ function scheduleDates(
   return dates.filter((day) => day.format(dateFormat) === selectedDate);
 }
 
-function shiftSlots(
+type ShiftPeriod = { from: Dayjs; until: Dayjs };
+
+function shiftsStartingOn(
   day: Dayjs,
-  { open, close }: DeliveryShift,
+  { hours, timeZone }: DeliverySchedule,
+  overnightOnly = false
+): ShiftPeriod[] {
+  const periods: ShiftPeriod[] = [];
+  for (const { open, close } of hours[day.day()] ?? []) {
+    if (overnightOnly && close >= open) continue;
+    if (!timePattern.test(open) || open === close) continue;
+    if (close !== "24:00" && !timePattern.test(close)) continue;
+
+    const lastDay = close < open || close === "24:00" ? day.add(1, "day") : day;
+    const closeTime = close === "24:00" ? "00:00" : close;
+    periods.push({
+      from: dayjs.tz(`${day.format(dateFormat)} ${open}`, timeZone),
+      until: dayjs.tz(`${lastDay.format(dateFormat)} ${closeTime}`, timeZone),
+    });
+  }
+  return periods;
+}
+
+function shiftsForDates(
+  dates: Dayjs[],
+  schedule: DeliverySchedule
+): ShiftPeriod[] {
+  const previous = dates[0].subtract(1, "day");
+  return [
+    ...shiftsStartingOn(previous, schedule, true),
+    ...dates.flatMap((day) => shiftsStartingOn(day, schedule)),
+  ];
+}
+
+export function isRestaurantOpen(
+  schedule: DeliverySchedule,
+  now: Dayjs = dayjs()
+): boolean {
+  const today = restaurantTime(schedule.timeZone, now);
+  if (!today) return false;
+
+  const timestamp = now.valueOf();
+  return shiftsForDates([today], schedule).some(
+    ({ from, until }) =>
+      from.valueOf() <= timestamp && timestamp < until.valueOf()
+  );
+}
+
+export function getNextOpeningTime(
+  schedule: DeliverySchedule,
+  now: Dayjs = dayjs()
+): Dayjs | null {
+  const today = restaurantTime(schedule.timeZone, now);
+  if (!today) return null;
+
+  let openUntil = now.valueOf();
+  for (let offset = -1; offset <= daysInWeek; offset++) {
+    const day = today.add(offset, "day");
+    const shifts = shiftsStartingOn(day, schedule, offset < 0);
+    shifts.sort((a, b) => a.from.valueOf() - b.from.valueOf());
+    for (const { from, until } of shifts) {
+      if (from.valueOf() > openUntil) return from;
+      openUntil = Math.max(openUntil, until.valueOf());
+    }
+  }
+  return null;
+}
+
+function shiftSlots(
+  { from, until }: ShiftPeriod,
   { timeZone, intervalMinutes = defaultInterval }: DeliverySchedule,
   cutoff: number
 ): DeliverySlot[] {
-  if (!timePattern.test(open) || open === close) return [];
-  if (close !== "24:00" && !timePattern.test(close)) return [];
-
-  const lastDay = close < open || close === "24:00" ? day.add(1, "day") : day;
-  const closeTime = close === "24:00" ? "00:00" : close;
-  const from = dayjs.tz(`${day.format(dateFormat)} ${open}`, timeZone);
-  const until = dayjs.tz(
-    `${lastDay.format(dateFormat)} ${closeTime}`,
-    timeZone
-  );
   const offsetChanges = from.utcOffset() !== until.utcOffset();
   const slots: DeliverySlot[] = [];
 
@@ -102,19 +164,11 @@ export function getDeliveryDays(
   const slotsByDate = new Map<string, Map<number, DeliverySlot>>();
   for (const date of dates) slotsByDate.set(date.format(dateFormat), new Map());
   const cutoff = deliveryCutoff(schedule.leadMinutes, now);
-  function addShift(day: Dayjs, shift: DeliveryShift) {
-    for (const slot of shiftSlots(day, shift, schedule, cutoff)) {
+  for (const period of shiftsForDates(dates, schedule)) {
+    for (const slot of shiftSlots(period, schedule, cutoff)) {
       const date = slot.start.format(dateFormat);
       slotsByDate.get(date)?.set(slot.start.valueOf(), slot);
     }
-  }
-
-  const previous = dates[0].subtract(1, "day");
-  for (const shift of schedule.hours[previous.day()] ?? []) {
-    if (shift.close < shift.open) addShift(previous, shift);
-  }
-  for (const day of dates) {
-    for (const shift of schedule.hours[day.day()] ?? []) addShift(day, shift);
   }
 
   return Array.from(slotsByDate, ([date, slots]) => ({

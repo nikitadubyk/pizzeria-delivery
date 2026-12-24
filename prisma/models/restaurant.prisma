@@ -5,27 +5,30 @@ enum RestaurantStatus {
 }
 
 model Restaurant {
-  id            String           @id @default(cuid())
-  name          String
-  slug          String           @unique
-  status        RestaurantStatus @default(ACTIVE)
-  deliveryPrice Int              @default(0)
-  primaryColor  String?          @db.VarChar(7)
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  id              String           @id @default(cuid())
+  name            String
+  slug            String           @unique
+  status          RestaurantStatus @default(ACTIVE)
+  deliveryPrice   Int              @default(0)
+  primaryColor    String?          @db.VarChar(7)
+  workingHours    Json?
+  intervalMinutes Int              @default(15)
+  leadMinutes     Int              @default(30)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
-  users           User[]
-  categories      Category[]
-  products        Product[]
-  productVariants ProductVariant[]
-  addons          Addon[]
-  ingredients     Ingredient[]
+  users                       User[]
+  categories                  Category[]
+  products                    Product[]
+  productVariants             ProductVariant[]
+  addons                      Addon[]
+  ingredients                 Ingredient[]
   productRemovableIngredients ProductRemovableIngredient[]
-  productAddons              ProductAddon[]
-  customers Customer[]
-  carts Cart[]
-  customerSessions CustomerSession[]
-  phoneVerifications PhoneVerification[]
-  verificationAttempts VerificationAttempt[]
-  verificationInvoices VerificationInvoice[]
+  productAddons               ProductAddon[]
+  customers                   Customer[]
+  carts                       Cart[]
+  customerSessions            CustomerSession[]
+  phoneVerifications          PhoneVerification[]
+  verificationAttempts        VerificationAttempt[]
+  verificationInvoices        VerificationInvoice[]
 }

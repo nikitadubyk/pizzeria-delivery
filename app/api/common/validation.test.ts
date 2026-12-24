@@ -5,6 +5,7 @@ import { updateAddonRequestSchema } from "../addons/addon.validation";
 import { updateCategoryRequestSchema } from "../categories/category.validation";
 import { updateProductRequestSchema } from "../products/product.validation";
 import { updateIngredientRequestSchema } from "../ingredients/ingredient.validation";
+import { updateRestaurantSettingsRequestSchema } from "../settings/restaurant-settings.validation";
 import { updateRestaurantRequestSchema } from "../restaurants/restaurant.validation";
 import {
   updateRestaurantUserRequestSchema,
@@ -12,16 +13,18 @@ import {
 } from "../users/user.validation";
 import { validateRequestData } from "./validate-request";
 
-it("rejects unknown-only PATCH bodies in every partial schema", async () => {
+it("rejects empty and unknown-only PATCH bodies in every partial schema", async () => {
   for (const schema of [
     updateAddonRequestSchema,
     updateCategoryRequestSchema,
     updateProductRequestSchema,
     updateIngredientRequestSchema,
     updateRestaurantRequestSchema,
+    updateRestaurantSettingsRequestSchema,
     updateRestaurantUserRequestSchema,
     updateEmployeeRequestSchema,
   ]) {
+    await assert.rejects(schema.validate({}), { name: "ValidationError" });
     await assert.rejects(schema.validate({ ignored: true }), {
       name: "ValidationError",
     });

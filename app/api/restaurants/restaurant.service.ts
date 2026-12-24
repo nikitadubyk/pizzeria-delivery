@@ -8,8 +8,8 @@ import type {
   ResolvedSearchPaginationQuery,
   UpdateRestaurantRequest,
 } from "@/api-contracts";
-import type { Restaurant } from "@/app/generated/prisma/client";
 import type {
+  Restaurant,
   RestaurantPage,
   RestaurantRepository,
 } from "@/app/api/restaurants/types";

@@ -4,9 +4,12 @@ import type {
 } from "@/api-contracts";
 
 import { URL } from "./config";
+import type { RootState } from "../store";
 import { restaurantAuthApi } from "./restaurant-auth.api";
 
-const RESTAURANT_SETTINGS_TAG = "RestaurantSettings" as const;
+export const restaurantSettingsMutationOptions = {
+  fixedCacheKey: "restaurant-settings",
+};
 
 export const restaurantSettingsApi = restaurantAuthApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -15,7 +18,6 @@ export const restaurantSettingsApi = restaurantAuthApi.injectEndpoints({
         url: URL.RESTAURANT_SETTINGS,
         method: "GET",
       }),
-      providesTags: [RESTAURANT_SETTINGS_TAG],
     }),
     updateRestaurantSettings: builder.mutation<
       RestaurantSettingsDto,
@@ -26,7 +28,20 @@ export const restaurantSettingsApi = restaurantAuthApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: [RESTAURANT_SETTINGS_TAG],
+      onQueryStarted: async (_, { dispatch, getState, queryFulfilled }) => {
+        const sessionRevision = () =>
+          (getState() as RootState).restaurantAuth.revision;
+        const revision = sessionRevision();
+        const result = await queryFulfilled.catch(() => null);
+        if (!result || revision !== sessionRevision()) return;
+        dispatch(
+          restaurantSettingsApi.util.updateQueryData(
+            "getRestaurantSettings",
+            undefined,
+            () => result.data
+          )
+        );
+      },
     }),
   }),
 });

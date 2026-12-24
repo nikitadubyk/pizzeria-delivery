@@ -1,5 +1,5 @@
 import type { RestaurantDto } from "@/api-contracts";
-import type { Restaurant } from "@/app/generated/prisma/client";
+import type { Restaurant } from "./types";
 
 export const toRestaurantDto = (restaurant: Restaurant): RestaurantDto => ({
   id: restaurant.id,

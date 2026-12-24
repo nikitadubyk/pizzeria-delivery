@@ -1,1 +1,1 @@
-export { Select, type AppSelectProps } from "./select";
+export { Select, type AppSelectProps, type SelectValue } from "./select";

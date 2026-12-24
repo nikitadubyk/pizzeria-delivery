@@ -281,6 +281,18 @@ read or update them through `SETTINGS_MANAGE`. The delivery price is stored on
 the tenant-root `Restaurant` in integer kopecks and is always loaded and updated
 through `getRestaurantDb` using the restaurant id from the verified session.
 
+The same row stores `workingHours` as seven JSON entries in Day.js weekday
+order (Sunday = 0). Each has `open` and `close` in HH:mm and a `closed` flag.
+Null means no working hours have been configured. Checkout offers no slots
+until the owner sets a shift. Closed days can have empty times.
+A closing time earlier than opening ends the shift the following day, even
+if that day has no shift of its own. The settings form and API reject
+overlapping shifts, including across the week boundary. A shift may start
+exactly when the previous one ends.
+`intervalMinutes` is 15 (default), 30 or 60. `leadMinutes` is nonnegative
+and defaults to 30. Checkout reads these fields for the active restaurant
+and offers eight calendar days including today in Europe/Moscow.
+
 Employee management lives under `/api/admin/employees`. Only OWNER accounts can
 list and inspect employees, create an EMPLOYEE account, edit its name and
 contacts, or change its active state. Request bodies never accept a restaurant

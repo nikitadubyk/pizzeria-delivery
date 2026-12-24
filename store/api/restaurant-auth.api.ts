@@ -37,7 +37,7 @@ const restaurantBaseQuery: ReturnType<typeof createAxiosBaseQuery> = (
 export const restaurantAuthApi = createApi({
   reducerPath: "restaurantAuthApi",
   baseQuery: restaurantBaseQuery,
-  tagTypes: ["Addon", "Category", "Employee", "Product", "RestaurantSettings"],
+  tagTypes: ["Addon", "Category", "Employee", "Product"],
   endpoints: (builder) => ({
     loginRestaurant: builder.mutation<
       RestaurantLoginResponse,

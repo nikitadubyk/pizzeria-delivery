@@ -5,9 +5,18 @@ import {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "axios";
+import { createWorkingWeek } from "@/app/api/settings/restaurant-settings.fixtures";
+import {
+  getRestaurantSettingsFormInitialValues,
+  getRestaurantSettingsPatch,
+} from "@/app/r/[slug]/admin/(protected)/settings/config";
 import { makeStore } from "../store";
 import { setRestaurantToken } from "../slices/restaurant-auth.slice";
 import { restaurantAuthApi, restaurantClient } from "./restaurant-auth.api";
+import {
+  restaurantSettingsApi,
+  restaurantSettingsMutationOptions,
+} from "./restaurant-settings.api";
 
 const originalAdapter = restaurantClient.defaults.adapter;
 afterEach(() => {
@@ -29,6 +38,118 @@ const response = (config: InternalAxiosRequestConfig, data: unknown) => ({
 });
 
 describe("restaurant RTK Query session", () => {
+  it("shares a pending save across remounts and keeps a later price edit from undoing it", async () => {
+    const store = makeStore();
+    const { getRestaurantSettings, updateRestaurantSettings } =
+      restaurantSettingsApi.endpoints;
+    const saveState = updateRestaurantSettings.select(
+      restaurantSettingsMutationOptions.fixedCacheKey
+    );
+    const pending = Promise.withResolvers<void>();
+    const settings = {
+      workingHours: createWorkingWeek(),
+      intervalMinutes: 15,
+      leadMinutes: 30,
+      deliveryPrice: 10000,
+      primaryColor: null,
+    };
+    restaurantClient.defaults.adapter = async (config) => {
+      if (config.method === "patch") {
+        await pending.promise;
+        Object.assign(settings, JSON.parse(config.data));
+      }
+      return response(config, { ...settings });
+    };
+
+    try {
+      const first = store.dispatch(getRestaurantSettings.initiate());
+      await first.unwrap();
+      const save = store.dispatch(
+        updateRestaurantSettings.initiate(
+          { leadMinutes: 60 },
+          restaurantSettingsMutationOptions
+        )
+      );
+      first.unsubscribe();
+      const reopened = await store
+        .dispatch(getRestaurantSettings.initiate())
+        .unwrap();
+      assert.equal(saveState(store.getState()).isLoading, true);
+      assert.equal(reopened.leadMinutes, 30);
+
+      pending.resolve();
+      await save.unwrap();
+      assert.equal(saveState(store.getState()).isLoading, false);
+      const saved = getRestaurantSettings.select()(store.getState()).data;
+      assert.ok(saved);
+      assert.equal(saved.leadMinutes, 60);
+      const initial = getRestaurantSettingsFormInitialValues(reopened);
+      const patch = getRestaurantSettingsPatch(
+        { ...initial, deliveryPrice: "150" },
+        initial
+      );
+      assert.ok(patch);
+      assert.deepEqual(patch, { deliveryPrice: 15000 });
+      const updated = await store
+        .dispatch(
+          updateRestaurantSettings.initiate(
+            patch,
+            restaurantSettingsMutationOptions
+          )
+        )
+        .unwrap();
+      assert.equal(updated.leadMinutes, 60);
+      assert.equal(updated.deliveryPrice, 15000);
+    } finally {
+      pending.resolve();
+      store.dispatch(restaurantAuthApi.util.resetApiState());
+    }
+  });
+
+  it("uses the settings PATCH response without refetching or overwriting a later session", async () => {
+    const store = makeStore();
+    const { getRestaurantSettings, updateRestaurantSettings } =
+      restaurantSettingsApi.endpoints;
+    const cachedLead = () =>
+      getRestaurantSettings.select()(store.getState()).data?.leadMinutes;
+    const calls: string[] = [];
+    const pending = Promise.withResolvers<void>();
+    restaurantClient.defaults.adapter = async (config) => {
+      calls.push(config.method!);
+      if (config.method === "patch") {
+        const { leadMinutes } = JSON.parse(config.data);
+        if (leadMinutes === 60) await pending.promise;
+        return response(config, { leadMinutes });
+      }
+      return response(config, { leadMinutes: 30 });
+    };
+    try {
+      store.dispatch(setRestaurantToken("first"));
+      await store.dispatch(getRestaurantSettings.initiate()).unwrap();
+      await store
+        .dispatch(updateRestaurantSettings.initiate({ leadMinutes: 0 }))
+        .unwrap();
+      assert.equal(cachedLead(), 0);
+      assert.deepEqual(calls, ["get", "patch"]);
+      const old = store.dispatch(
+        updateRestaurantSettings.initiate({ leadMinutes: 60 })
+      );
+      // Keep the previous PATCH in flight to exercise the session revision guard.
+      store.dispatch(setRestaurantToken("second"));
+      await store
+        .dispatch(
+          getRestaurantSettings.initiate(undefined, { forceRefetch: true })
+        )
+        .unwrap();
+      pending.resolve();
+      await old.unwrap();
+      assert.equal(cachedLead(), 30);
+    } finally {
+      pending.resolve();
+      store.dispatch(restaurantAuthApi.util.resetApiState());
+    }
+  });
+
   it("logs in without a Bearer header and loads the identity with the restaurant token", async () => {
     const store = makeStore();
     store.dispatch(setRestaurantToken("previous"));

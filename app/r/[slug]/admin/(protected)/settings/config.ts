@@ -5,29 +5,45 @@ import {
   type RestaurantSettingsDto,
   type UpdateRestaurantSettingsRequest,
 } from "@/api-contracts";
+import { getChangedFields } from "@/lib/changed-fields";
 import { formatKopecks, fromKopecks, toKopecks } from "@/lib/money";
-import { restaurantPrimaryColorSchema } from "@/lib/validation/restaurant-settings";
+import {
+  restaurantPrimaryColorSchema,
+  scheduleFields,
+} from "@/lib/validation/restaurant-settings";
 
 import type { RestaurantSettingsFormValues } from "./types";
 
 const DELIVERY_PRICE_MAX_RUBLES = fromKopecks(DELIVERY_PRICE_MAX);
 
 export const getRestaurantSettingsFormInitialValues = (
-  settings?: RestaurantSettingsDto
+  settings: RestaurantSettingsDto
 ): RestaurantSettingsFormValues => ({
-  deliveryPrice: fromKopecks(settings?.deliveryPrice ?? 0),
-  primaryColor: settings?.primaryColor ?? "",
+  ...settings,
+  deliveryPrice: fromKopecks(settings.deliveryPrice),
+  primaryColor: settings.primaryColor ?? "",
 });
 
 export const getRestaurantSettingsRequest = (
   values: RestaurantSettingsFormValues
-): UpdateRestaurantSettingsRequest => ({
+): RestaurantSettingsDto => ({
+  ...values,
   deliveryPrice: toKopecks(values.deliveryPrice),
   primaryColor: values.primaryColor.trim() || null,
 });
 
+export const getRestaurantSettingsPatch = (
+  values: RestaurantSettingsFormValues,
+  initialValues: RestaurantSettingsFormValues
+): UpdateRestaurantSettingsRequest | null =>
+  getChangedFields(
+    getRestaurantSettingsRequest(values),
+    getRestaurantSettingsRequest(initialValues)
+  );
+
 export const restaurantSettingsFormValidationSchema: yup.ObjectSchema<RestaurantSettingsFormValues> =
   yup.object({
+    ...scheduleFields,
     deliveryPrice: yup
       .number()
       .typeError("Введите цену доставки")

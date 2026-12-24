@@ -1,36 +1,49 @@
-import type {
-  RestaurantSettingsDto,
-  UpdateRestaurantSettingsRequest,
-} from "@/api-contracts";
+import type { UpdateRestaurantSettingsRequest } from "@/api-contracts";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { getRestaurantDb } from "@/lib/prisma";
 
-export type RestaurantSettingsRepository = {
-  find(restaurantId: string): Promise<RestaurantSettingsDto | null>;
-  update(
-    restaurantId: string,
-    data: UpdateRestaurantSettingsRequest
-  ): Promise<RestaurantSettingsDto>;
-};
+const scheduleSelect = {
+  workingHours: true,
+  intervalMinutes: true,
+  leadMinutes: true,
+} satisfies Prisma.RestaurantSelect;
 const restaurantSettingsSelect = {
+  ...scheduleSelect,
   deliveryPrice: true,
   primaryColor: true,
 } satisfies Prisma.RestaurantSelect;
 
+export type ScheduleRecord = Prisma.RestaurantGetPayload<{
+  select: typeof scheduleSelect;
+}>;
+export type SettingsRecord = Prisma.RestaurantGetPayload<{
+  select: typeof restaurantSettingsSelect;
+}>;
+
+export type RestaurantSettingsRepository = {
+  find(restaurantId: string): Promise<SettingsRecord | null>;
+  findSchedule(restaurantId: string): Promise<ScheduleRecord | null>;
+  update(
+    restaurantId: string,
+    data: UpdateRestaurantSettingsRequest
+  ): Promise<SettingsRecord>;
+};
+
 export const restaurantSettingsRepository: RestaurantSettingsRepository = {
-  find: async (restaurantId) => {
-    const db = getRestaurantDb(restaurantId);
-    return db.restaurant.findUnique({
+  findSchedule: (restaurantId) =>
+    getRestaurantDb(restaurantId).restaurant.findUnique({
+      where: { id: restaurantId, status: "ACTIVE" },
+      select: scheduleSelect,
+    }),
+  find: (restaurantId) =>
+    getRestaurantDb(restaurantId).restaurant.findUnique({
       where: { id: restaurantId },
       select: restaurantSettingsSelect,
-    });
-  },
-  update: async (restaurantId, data) => {
-    const db = getRestaurantDb(restaurantId);
-    return db.restaurant.update({
+    }),
+  update: (restaurantId, data) =>
+    getRestaurantDb(restaurantId).restaurant.update({
       where: { id: restaurantId },
       data,
       select: restaurantSettingsSelect,
-    });
-  },
+    }),
 };

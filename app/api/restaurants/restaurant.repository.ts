@@ -5,6 +5,7 @@ import type {
   RestaurantRepository,
 } from "@/app/api/restaurants/types";
 import { imageKeys } from "@/lib/images/image-service";
+import { restaurantSelect } from "./restaurant.projection";
 
 export const restaurantRepository: RestaurantRepository = {
   findPage: async (db, { page, limit, search }) => {
@@ -19,6 +20,7 @@ export const restaurantRepository: RestaurantRepository = {
     return readPage(
       db,
       db.restaurant.findMany({
+        select: restaurantSelect,
         where,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         ...getOffsetPagination({ page, limit }),
@@ -27,13 +29,20 @@ export const restaurantRepository: RestaurantRepository = {
     );
   },
   findById: async (db, restaurantId) => {
-    return db.restaurant.findUnique({ where: { id: restaurantId } });
+    return db.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: restaurantSelect,
+    });
   },
   create: async (db, data) => {
-    return db.restaurant.create({ data });
+    return db.restaurant.create({ data, select: restaurantSelect });
   },
   update: async (db, restaurantId, data) => {
-    return db.restaurant.update({ where: { id: restaurantId }, data });
+    return db.restaurant.update({
+      where: { id: restaurantId },
+      data,
+      select: restaurantSelect,
+    });
   },
   delete: async (db, restaurantId) => {
     return db.$transaction(async (transaction): Promise<RestaurantDeletion> => {
@@ -49,6 +58,7 @@ export const restaurantRepository: RestaurantRepository = {
       await transaction.product.deleteMany({ where: { restaurantId } });
       const restaurant = await transaction.restaurant.delete({
         where: { id: restaurantId },
+        select: restaurantSelect,
       });
 
       return {

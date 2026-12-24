@@ -5,7 +5,12 @@ import type {
   ResolvedSearchPaginationQuery,
   UpdateRestaurantRequest,
 } from "@/api-contracts";
-import type { Restaurant } from "@/app/generated/prisma/client";
+import type { Prisma } from "@/app/generated/prisma/client";
+import type { restaurantSelect } from "./restaurant.projection";
+
+export type Restaurant = Prisma.RestaurantGetPayload<{
+  select: typeof restaurantSelect;
+}>;
 
 export type RestaurantPage = Page<Restaurant>;
 

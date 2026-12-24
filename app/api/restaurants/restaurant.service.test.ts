@@ -2,7 +2,7 @@ import type { SuperAdminDb } from "@/lib/prisma";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { Restaurant } from "@/app/generated/prisma/client";
+import type { Restaurant } from "./types";
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 import dayjs from "dayjs";
 
@@ -17,8 +17,6 @@ const createRestaurant = (overrides: Partial<Restaurant> = {}): Restaurant => ({
   name: "Pizza Place",
   slug: "pizza-place",
   status: "ACTIVE",
-  deliveryPrice: 0,
-  primaryColor: null,
   createdAt: dayjs("2026-01-01T00:00:00Z").toDate(),
   updatedAt: dayjs("2026-01-01T00:00:00Z").toDate(),
   ...overrides,
