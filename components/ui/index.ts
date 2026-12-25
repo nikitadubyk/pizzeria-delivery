@@ -93,6 +93,11 @@ export {
 export { PinInput, type AppPinInputProps } from "./pin-input";
 export { Pagination, type AppPaginationProps } from "./pagination";
 export {
+  PaymentPicker,
+  type PaymentPickerProps,
+  type PaymentSelection,
+} from "./payment-picker";
+export {
   QuantityStepper,
   type QuantityStepperProps,
   type QuantityStepperSize,

@@ -15,6 +15,7 @@ import {
   type RemoveCartItems,
 } from "@/api-contracts/cart";
 import type { MenuProduct } from "@/components/restaurant-menu/types";
+import { formatCartCount } from "@/lib/cart/format-count";
 import { getChangedFields } from "@/lib/changed-fields";
 import { joinStrings } from "@/lib/join-strings";
 import { formatKopecks } from "@/lib/money";
@@ -30,12 +31,6 @@ type CartSliderProps = {
   onUpdate: (input: UpdateCartItem) => Promise<boolean>;
   onRemove: (input: RemoveCartItems) => Promise<boolean>;
 };
-
-const plural = new Intl.PluralRules("ru");
-function formatCount(count: number) {
-  const form = plural.select(count);
-  return `${count} ${form === "one" ? "товар" : form === "few" ? "товара" : "товаров"}`;
-}
 
 const ClearCart = ({
   onClear,
@@ -134,7 +129,7 @@ export function CartSlider({
         title={
           count ? (
             <span aria-live="polite">
-              {formatCount(count)} на {formattedSubtotal}
+              {formatCartCount(count)} на {formattedSubtotal}
             </span>
           ) : (
             "Корзина"
@@ -154,7 +149,7 @@ export function CartSlider({
               {discount > 0 && (
                 <div className="text-body-sm grid gap-1 tabular-nums">
                   <div className="text-muted flex justify-between">
-                    <span>{formatCount(count)}</span>
+                    <span>{formatCartCount(count)}</span>
                     <span>{formatKopecks(cart.originalSubtotal)}</span>
                   </div>
                   <div className="text-primary-ink flex justify-between">

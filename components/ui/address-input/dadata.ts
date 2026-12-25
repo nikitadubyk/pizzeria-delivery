@@ -34,7 +34,7 @@ export async function fetchAddressSuggestions(
       query,
       count: 5,
       from_bound: { value: "street" },
-      to_bound: { value: "house" },
+      to_bound: { value: "flat" },
       restrict_value: true,
       locations: city ? [{ city }] : undefined,
     },
