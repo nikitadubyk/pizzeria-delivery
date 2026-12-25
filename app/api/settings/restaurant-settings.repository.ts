@@ -9,7 +9,16 @@ const scheduleSelect = {
 } satisfies Prisma.RestaurantSelect;
 const restaurantSettingsSelect = {
   ...scheduleSelect,
+  city: true,
+  address: true,
+  longitude: true,
+  latitude: true,
+  phone: true,
+  addressComment: true,
+  deliveryEnabled: true,
   deliveryPrice: true,
+  pickupEnabled: true,
+  paymentMethods: true,
   primaryColor: true,
 } satisfies Prisma.RestaurantSelect;
 
@@ -40,10 +49,17 @@ export const restaurantSettingsRepository: RestaurantSettingsRepository = {
       where: { id: restaurantId },
       select: restaurantSettingsSelect,
     }),
-  update: (restaurantId, data) =>
+  update: (restaurantId, { coordinates, ...data }) =>
     getRestaurantDb(restaurantId).restaurant.update({
       where: { id: restaurantId },
-      data,
+      data:
+        coordinates === undefined
+          ? data
+          : {
+              ...data,
+              longitude: coordinates?.[0] ?? null,
+              latitude: coordinates?.[1] ?? null,
+            },
       select: restaurantSettingsSelect,
     }),
 };

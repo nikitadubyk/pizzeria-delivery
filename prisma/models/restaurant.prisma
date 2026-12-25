@@ -4,12 +4,26 @@ enum RestaurantStatus {
   ARCHIVED
 }
 
+enum PaymentMethod {
+  cash
+  card
+}
+
 model Restaurant {
   id              String           @id @default(cuid())
   name            String
   slug            String           @unique
   status          RestaurantStatus @default(ACTIVE)
+  city            String?
+  address         String?
+  longitude       Float?
+  latitude        Float?
+  phone           String?
+  addressComment  String?
+  deliveryEnabled Boolean          @default(true)
   deliveryPrice   Int              @default(0)
+  pickupEnabled   Boolean          @default(true)
+  paymentMethods  PaymentMethod[]  @default([cash, card])
   primaryColor    String?          @db.VarChar(7)
   workingHours    Json?
   intervalMinutes Int              @default(15)

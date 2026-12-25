@@ -5,7 +5,7 @@ import { validateRequestData } from "@/app/api/common/validate-request";
 import { requiredIdSchema } from "@/app/api/common/validation";
 import type { RestaurantDb } from "@/lib/prisma";
 import { formatVariantLabel } from "@/lib/product-storefront";
-import { hasUniqueIds } from "@/lib/validation/catalog";
+import { hasUniqueIds } from "@/lib/validation/common";
 import {
   findPricingRestaurant,
   findOrderProducts,

@@ -1,6 +1,18 @@
 import type { Icon } from "@tabler/icons-react";
+import type { RestaurantSettingsDto } from "@/api-contracts";
 
-export type WorkingHoursFieldsProps = {
+type TextField =
+  "city" | "address" | "addressComment" | "phone" | "primaryColor";
+
+export type RestaurantSettingsFormValues = Omit<
+  RestaurantSettingsDto,
+  TextField | "deliveryPrice"
+> &
+  Record<TextField, string> & {
+    deliveryPrice: number | string;
+  };
+
+export type SettingsFieldsProps = {
   disabled: boolean;
 };
 

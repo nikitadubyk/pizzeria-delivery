@@ -3,6 +3,8 @@ import * as yup from "yup";
 import { DELIVERY_PRICE_MAX } from "@/api-contracts";
 import { patchSchema } from "@/app/api/common/validation";
 import {
+  contactFields,
+  orderSettingsFields,
   restaurantPrimaryColorSchema,
   scheduleFields,
 } from "@/lib/validation/restaurant-settings";
@@ -13,6 +15,8 @@ export const updateRestaurantSettingsRequestSchema = patchSchema(
   yup
     .object({
       ...scheduleFields,
+      ...orderSettingsFields,
+      ...contactFields,
       deliveryPrice: yup
         .number()
         .strict()

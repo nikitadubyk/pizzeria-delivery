@@ -1,8 +1,6 @@
-import * as yup from "yup";
+import { trimmedTextSchema } from "./common";
 
-export const optionalDeliveryAddressSchema = yup
-  .string()
-  .trim()
+export const optionalDeliveryAddressSchema = trimmedTextSchema
   .max(250, "До 250 символов")
   .matches(/\p{L}/u, { message: "Укажите улицу", excludeEmptyString: true })
   .matches(/\d/, { message: "Укажите номер дома", excludeEmptyString: true });

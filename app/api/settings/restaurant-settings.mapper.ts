@@ -23,10 +23,14 @@ export const readWorkingHours = ({
       }))
     : workingHoursSchema.validateSync(workingHours, { strict: true });
 
-export const toRestaurantSettingsDto = (
-  record: SettingsRecord
-): RestaurantSettingsDto => ({
+export const toRestaurantSettingsDto = ({
+  longitude,
+  latitude,
+  ...record
+}: SettingsRecord): RestaurantSettingsDto => ({
   ...record,
+  coordinates:
+    longitude === null || latitude === null ? null : [longitude, latitude],
   intervalMinutes: scheduleFields.intervalMinutes.validateSync(
     record.intervalMinutes
   ),

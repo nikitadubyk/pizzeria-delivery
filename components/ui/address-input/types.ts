@@ -1,6 +1,7 @@
+import type { AddressCoordinates } from "@/api-contracts/restaurant-settings";
 import type { AppInputProps } from "../input";
 
-export type AddressCoordinates = [longitude: number, latitude: number];
+export type { AddressCoordinates };
 
 export type AppAddressInputProps = Omit<
   AppInputProps,

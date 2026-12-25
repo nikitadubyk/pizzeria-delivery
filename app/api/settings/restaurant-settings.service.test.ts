@@ -5,27 +5,31 @@ import { getDeliveryDays } from "@/lib/delivery-time";
 
 import { ApiError, HttpStatus } from "@/app/api/common/api-response";
 
-import { createWorkingWeek } from "./restaurant-settings.fixtures";
+import {
+  createWorkingWeek,
+  createRestaurantSettings,
+  settingsDefaults,
+} from "./restaurant-settings.fixtures";
 import {
   RestaurantSettingsService,
   type RestaurantSettingsRepository,
 } from "./restaurant-settings.service";
 
-const defaults = {
-  deliveryPrice: 0,
-  primaryColor: null,
+const record = {
+  ...settingsDefaults,
   workingHours: null,
-  intervalMinutes: 15,
-  leadMinutes: 30,
+  longitude: null,
+  latitude: null,
 };
+const dto = createRestaurantSettings();
 
 const createRepository = (
   overrides: Partial<RestaurantSettingsRepository> = {}
 ): RestaurantSettingsRepository => ({
-  find: async () => defaults,
-  findSchedule: async () => defaults,
+  find: async () => record,
+  findSchedule: async () => record,
   update: async (_restaurantId, data) => ({
-    ...defaults,
+    ...record,
     ...data,
   }),
   ...overrides,
@@ -37,14 +41,13 @@ describe("RestaurantSettingsService", () => {
       createRepository({
         find: async (restaurantId) => {
           assert.equal(restaurantId, "restaurant-id");
-          return { ...defaults, deliveryPrice: 30_000 };
+          return { ...record, deliveryPrice: 30_000 };
         },
       })
     );
 
     assert.deepEqual(await service.get("restaurant-id"), {
-      ...defaults,
-      workingHours: createWorkingWeek(),
+      ...dto,
       deliveryPrice: 30_000,
     });
   });
@@ -55,14 +58,14 @@ describe("RestaurantSettingsService", () => {
         update: async (restaurantId, data) => {
           assert.equal(restaurantId, "restaurant-id");
           assert.deepEqual(data, { deliveryPrice: 45_000 });
-          return { ...defaults, ...data };
+          return { ...record, ...data };
         },
       })
     );
 
     assert.deepEqual(
       await service.update("restaurant-id", { deliveryPrice: 45_000 }),
-      { ...defaults, workingHours: createWorkingWeek(), deliveryPrice: 45_000 }
+      { ...dto, deliveryPrice: 45_000 }
     );
   });
 
@@ -95,7 +98,7 @@ describe("RestaurantSettingsService", () => {
     workingHours[0] = { open: "22:00", close: "02:00", closed: false };
     workingHours[1] = { open: "01:10", close: "04:10", closed: false };
     const service = new RestaurantSettingsService(
-      createRepository({ find: async () => ({ ...defaults, workingHours }) })
+      createRepository({ find: async () => ({ ...record, workingHours }) })
     );
 
     assert.deepEqual(

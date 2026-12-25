@@ -1,5 +1,7 @@
 import * as yup from "yup";
 
+import { PAYMENT_METHODS, type PaymentMethod } from "@/api-contracts/payments";
+import { USER_PHONE_PATTERN } from "@/api-contracts/super-admin";
 import {
   DELIVERY_INTERVALS,
   RESTAURANT_PRIMARY_COLOR_PATTERN,
@@ -7,6 +9,8 @@ import {
   type WorkingDay,
 } from "@/api-contracts/restaurant-settings";
 import { daysInWeek, timePattern } from "@/lib/delivery-time";
+import { hasUniqueIds, trimmedTextSchema } from "./common";
+import { optionalDeliveryAddressSchema } from "./delivery-address";
 
 const invalidColorMessage = "Введите цвет в формате #RRGGBB";
 const weekMessage = "Укажите график на все дни недели";
@@ -16,12 +20,63 @@ const closedMessage = "Укажите, выходной ли это";
 const intervalMessage = "Выберите интервал доставки";
 const leadTimeMessage = "Введите минимальное время доставки";
 
-export const restaurantPrimaryColorSchema = yup
-  .string()
+const optionalText = (schema: yup.StringSchema = trimmedTextSchema) =>
+  schema.nullable().transform((value) => (value === "" ? null : value));
+
+export const contactFields = {
+  city: optionalText()
+    .max(100, "До 100 символов")
+    .matches(/\p{L}/u, { message: "Введите город", excludeEmptyString: true }),
+  address: optionalText(optionalDeliveryAddressSchema),
+  phone: optionalText().matches(USER_PHONE_PATTERN, {
+    message: "Введите российский номер телефона",
+    excludeEmptyString: true,
+  }),
+  addressComment: optionalText().max(500, "До 500 символов"),
+};
+
+const coordinate = (limit: number) =>
+  yup
+    .number()
+    .strict()
+    .min(-limit, "Некорректная координата")
+    .max(limit, "Некорректная координата")
+    .typeError("Некорректная координата")
+    .required("Укажите координату");
+
+const enabled = yup
+  .boolean()
+  .strict()
+  .typeError("Укажите доступность")
+  .required("Укажите доступность");
+const paymentMessage = "Выберите хотя бы один способ оплаты";
+
+export const orderSettingsFields = {
+  coordinates: yup
+    .tuple([coordinate(180), coordinate(90)])
+    .strict()
+    .typeError("Укажите долготу и широту")
+    .nullable()
+    .defined(),
+  deliveryEnabled: enabled,
+  pickupEnabled: enabled,
+  paymentMethods: yup
+    .array()
+    .of(
+      yup
+        .mixed<PaymentMethod>()
+        .oneOf(PAYMENT_METHODS, "Неизвестный способ оплаты")
+        .required(paymentMessage)
+    )
+    .strict()
+    .typeError(paymentMessage)
+    .min(1, paymentMessage)
+    .test("unique", "Способы оплаты не должны повторяться", hasUniqueIds)
+    .required(paymentMessage),
+};
+
+export const restaurantPrimaryColorSchema = trimmedTextSchema
   .typeError(invalidColorMessage)
-  .transform((value: unknown) =>
-    typeof value === "string" ? value.trim() : value
-  )
   .matches(RESTAURANT_PRIMARY_COLOR_PATTERN, {
     excludeEmptyString: true,
     message: invalidColorMessage,

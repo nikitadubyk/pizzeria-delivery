@@ -17,10 +17,10 @@ import { formatKopecks, fromKopecks, toKopecks } from "@/lib/money";
 import {
   PRODUCT_VARIANTS_REQUIRED_MESSAGE,
   hasNamedProductVariants,
-  hasUniqueIds,
   productBadgeSchema,
   productDiscountPercentSchema,
 } from "@/lib/validation/catalog";
+import { hasUniqueIds } from "@/lib/validation/common";
 
 import type {
   ProductFormValues,

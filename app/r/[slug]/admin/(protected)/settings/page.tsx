@@ -1,15 +1,19 @@
 "use client";
 
-import { ColorInput } from "@mantine/core";
-import { IconDeviceFloppy, IconTruckDelivery } from "@tabler/icons-react";
+import { IconDeviceFloppy } from "@tabler/icons-react";
 import { Form, Formik, type FormikHelpers, type FormikProps } from "formik";
 import { useRef } from "react";
 
 import { RestaurantPermissionPage } from "@/components/admin/restaurant-permission-gate";
-import { SettingsSectionHeading } from "@/components/admin/settings/settings-section-heading";
+import { RestaurantInfoFields } from "@/components/admin/settings/restaurant-info-fields";
+import { DeliverySettingsFields } from "@/components/admin/settings/delivery-settings-fields";
+import { PickupSettingsFields } from "@/components/admin/settings/pickup-settings-fields";
+import { PaymentSettingsFields } from "@/components/admin/settings/payment-settings-fields";
 import { WorkingHoursFields } from "@/components/admin/settings/working-hours-fields";
+import { AppearanceSettingsFields } from "@/components/admin/settings/appearance-settings-fields";
+import type { RestaurantSettingsFormValues } from "@/components/admin/settings/types";
 import { Details } from "@/components/details";
-import { Button, PriceInputField } from "@/components/ui";
+import { Button, Tabs } from "@/components/ui";
 import {
   showErrorNotification,
   showSuccessNotification,
@@ -23,11 +27,13 @@ import {
 } from "@/store/api/restaurant-settings.api";
 
 import {
+  getInvalidSettingsTab,
   getRestaurantSettingsFormInitialValues,
   getRestaurantSettingsPatch,
+  hasRestaurantSettingsChanges,
   restaurantSettingsFormValidationSchema,
+  settingsTabLabels,
 } from "./config";
-import type { RestaurantSettingsFormValues } from "./types";
 
 export default function SettingsPage() {
   return (
@@ -54,10 +60,7 @@ function SettingsPageContent() {
         values,
         formRef.current.initialValues
       );
-      if (!patch) {
-        helpers.resetForm();
-        return;
-      }
+      if (!patch) return;
       const updatedSettings = await updateSettings(patch).unwrap();
 
       helpers.resetForm({
@@ -72,7 +75,7 @@ function SettingsPageContent() {
   };
 
   return (
-    <section className="gap-lg grid w-full content-start">
+    <section className="gap-lg flex w-full shrink-0 grow flex-col">
       <div>
         <span className="text-caption-strong text-muted uppercase">
           Управление рестораном
@@ -81,7 +84,7 @@ function SettingsPageContent() {
       </div>
 
       <Details
-        className="min-h-72 w-full"
+        className="flex min-h-72 w-full grow flex-col"
         errorMessage="Не удалось загрузить настройки"
         hasData={settings !== undefined}
         query={query}
@@ -97,69 +100,71 @@ function SettingsPageContent() {
             {({
               dirty,
               errors,
+              initialValues,
               isSubmitting,
-              setFieldTouched,
-              setFieldValue,
-              touched,
+              submitCount,
               values,
             }) => {
               const disabled = isSubmitting || isSaving;
+              const canSave =
+                !disabled &&
+                dirty &&
+                hasRestaurantSettingsChanges(values, initialValues);
+              const invalidTab =
+                submitCount > 0 && !disabled
+                  ? getInvalidSettingsTab(errors)
+                  : null;
               return (
                 <Form
-                  className="gap-lg border-border bg-background p-md sm:p-lg grid w-full rounded-xl border"
+                  className="border-border bg-background flex w-full grow flex-col rounded-xl border"
                   noValidate
                 >
-                  <SettingsSectionHeading
-                    icon={IconTruckDelivery}
-                    title="Доставка"
-                  >
-                    Укажите фиксированную стоимость доставки. Значение 0 ₽
-                    означает бесплатную доставку.
-                  </SettingsSectionHeading>
-
-                  <PriceInputField
-                    autoComplete="off"
-                    disabled={disabled}
-                    label="Цена доставки, ₽"
-                    name="deliveryPrice"
-                    placeholder="Например, 300"
+                  <Tabs
+                    className="p-md sm:p-lg min-w-0 grow [&_:focus]:scroll-mb-32"
+                    variant="pills"
+                    attributes={{ list: { "aria-label": "Разделы настроек" } }}
+                    classNames={{
+                      list: "flex-wrap",
+                      tab: "max-sm:w-full",
+                      panel: "border-border mt-md min-w-0 border-t",
+                    }}
+                    items={[
+                      {
+                        value: "general",
+                        label: settingsTabLabels.general,
+                        content: (
+                          <div className="gap-lg grid min-w-0">
+                            <RestaurantInfoFields disabled={disabled} />
+                            <DeliverySettingsFields disabled={disabled} />
+                            <PickupSettingsFields disabled={disabled} />
+                            <PaymentSettingsFields disabled={disabled} />
+                            <WorkingHoursFields disabled={disabled} />
+                          </div>
+                        ),
+                      },
+                      {
+                        value: "appearance",
+                        label: settingsTabLabels.appearance,
+                        content: (
+                          <AppearanceSettingsFields disabled={disabled} />
+                        ),
+                      },
+                    ]}
                   />
 
-                  <ColorInput
-                    description="Цвет витрины. Чтобы вернуть цвет по умолчанию, нажмите «Сбросить», затем «Сохранить»."
-                    disabled={disabled}
-                    error={touched.primaryColor && errors.primaryColor}
-                    fixOnBlur={false}
-                    format="hex"
-                    inputContainer={(input) => (
-                      <div className="gap-sm flex flex-col items-start sm:flex-row sm:items-center">
-                        <div className="w-full min-w-0 flex-1">{input}</div>
-                        <Button
-                          className="shrink-0"
-                          disabled={disabled || values.primaryColor === ""}
-                          onClick={() => void setFieldValue("primaryColor", "")}
-                          type="button"
-                          variant="secondary"
-                        >
-                          Сбросить
-                        </Button>
-                      </div>
+                  <footer className="border-border bg-background gap-sm px-md pt-sm sm:px-lg sm:pt-md -bottom-md md:-bottom-xl sticky z-10 flex shrink-0 flex-wrap items-center justify-end rounded-b-xl border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4">
+                    {invalidTab && (
+                      <p
+                        role="alert"
+                        className="text-body-sm text-danger-active"
+                      >
+                        Проверьте поля на вкладке «
+                        {settingsTabLabels[invalidTab]}».
+                      </p>
                     )}
-                    label="Основной цвет"
-                    name="primaryColor"
-                    onBlur={() => void setFieldTouched("primaryColor")}
-                    onChange={(color) =>
-                      void setFieldValue("primaryColor", color)
-                    }
-                    placeholder="#RRGGBB"
-                    value={values.primaryColor}
-                  />
-
-                  <WorkingHoursFields disabled={disabled} />
-
-                  <div className="border-border pt-md flex justify-end border-t">
                     <Button
-                      disabled={!dirty || disabled}
+                      className="max-sm:w-full"
+                      disabled={!canSave}
                       leftSection={
                         <IconDeviceFloppy aria-hidden="true" size={18} />
                       }
@@ -168,7 +173,7 @@ function SettingsPageContent() {
                     >
                       Сохранить
                     </Button>
-                  </div>
+                  </footer>
                 </Form>
               );
             }}

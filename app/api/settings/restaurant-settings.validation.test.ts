@@ -4,31 +4,64 @@ import { describe, it } from "node:test";
 import { getIn, validateYupSchema, yupToFormErrors } from "formik";
 import { ValidationError } from "yup";
 
-import {
-  DELIVERY_PRICE_MAX,
-  type RestaurantScheduleSettings,
-} from "@/api-contracts";
+import { DELIVERY_PRICE_MAX } from "@/api-contracts";
 import { validateRequestData } from "@/app/api/common/validate-request";
 import {
+  getInvalidSettingsTab,
   getRestaurantSettingsFormInitialValues,
   getRestaurantSettingsPatch,
   getRestaurantSettingsRequest,
+  hasRestaurantSettingsChanges,
   restaurantSettingsFormValidationSchema,
 } from "@/app/r/[slug]/admin/(protected)/settings/config";
 import { getWeekFromFirstDay } from "@/components/admin/settings/config";
 
-import { createWorkingWeek } from "./restaurant-settings.fixtures";
+import {
+  createWorkingWeek,
+  createRestaurantSettings,
+} from "./restaurant-settings.fixtures";
 import { updateRestaurantSettingsRequestSchema } from "./restaurant-settings.validation";
 
-const schedule: RestaurantScheduleSettings = {
+const schedule = {
+  ...createRestaurantSettings(),
   workingHours: createWorkingWeek({
     open: "09:00",
     close: "23:00",
     closed: false,
   }),
-  intervalMinutes: 15,
-  leadMinutes: 30,
 };
+
+const initialForm = getRestaurantSettingsFormInitialValues(schedule);
+
+describe("restaurant settings tabs", () => {
+  it("saves the pickup switch independently or together with the site color", async () => {
+    const form = { ...initialForm, pickupEnabled: false };
+    assert.deepEqual(getRestaurantSettingsPatch(form, initialForm), {
+      pickupEnabled: false,
+    });
+    form.primaryColor = "#1A2B3C";
+    await validateYupSchema(form, restaurantSettingsFormValidationSchema);
+    const patch = getRestaurantSettingsPatch(form, initialForm);
+    assert.deepEqual(patch, { pickupEnabled: false, primaryColor: "#1a2b3c" });
+    assert.deepEqual(
+      await updateRestaurantSettingsRequestSchema.validate(patch),
+      patch
+    );
+  });
+
+  it("identifies which tab needs attention after a failed submit", () => {
+    assert.equal(getInvalidSettingsTab({}), null);
+    assert.equal(
+      getInvalidSettingsTab({ primaryColor: "color" }),
+      "appearance"
+    );
+    assert.equal(
+      getInvalidSettingsTab({ primaryColor: "color", phone: "phone" }),
+      "general"
+    );
+    assert.equal(getInvalidSettingsTab({ workingHours: "hours" }), "general");
+  });
+});
 
 describe("restaurant schedule", () => {
   it("copies Monday to all days, including days off, and keeps each day editable", async () => {
@@ -64,7 +97,7 @@ describe("restaurant schedule", () => {
   });
 
   it("sends only changed fields and accepts a night shift and a day off", async () => {
-    const settings = { ...schedule, primaryColor: null, deliveryPrice: 12345 };
+    const settings = { ...schedule, deliveryPrice: 12345 };
     const initial = getRestaurantSettingsFormInitialValues(settings);
     const form = structuredClone(initial);
     assert.equal(getRestaurantSettingsPatch(form, initial), null);
@@ -89,12 +122,7 @@ describe("restaurant schedule", () => {
       workingHours[next] = { open: "01:10", close: "04:10", closed: false };
     }
 
-    const form = {
-      ...schedule,
-      workingHours,
-      primaryColor: "",
-      deliveryPrice: 0,
-    };
+    const form = { ...initialForm, workingHours };
     for (const validation of [
       () => validateYupSchema(form, restaurantSettingsFormValidationSchema),
       () =>
@@ -124,7 +152,7 @@ describe("restaurant schedule", () => {
     workingHours[2] = { open: "00:30", close: "04:00", closed: true };
 
     await validateYupSchema(
-      { ...schedule, workingHours, primaryColor: "", deliveryPrice: 0 },
+      { ...initialForm, workingHours },
       restaurantSettingsFormValidationSchema
     );
     assert.deepEqual(
@@ -140,7 +168,7 @@ describe("restaurant schedule", () => {
         await updateRestaurantSettingsRequestSchema.validate({
           ...minutes,
           restaurantId: "another",
-          timeZone: "UTC",
+          slug: "another",
         }),
         minutes
       );
@@ -148,12 +176,9 @@ describe("restaurant schedule", () => {
   });
 
   it("allows empty times only on days off and keeps interval minutes numeric", async () => {
-    const form = getRestaurantSettingsFormInitialValues({
-      ...schedule,
-      deliveryPrice: 0,
-      primaryColor: null,
-      workingHours: createWorkingWeek(),
-    });
+    const form = getRestaurantSettingsFormInitialValues(
+      createRestaurantSettings()
+    );
     assert.equal(form.intervalMinutes, 15);
     form.intervalMinutes = 60;
     await validateYupSchema(form, restaurantSettingsFormValidationSchema);
@@ -203,9 +228,7 @@ describe("restaurant schedule", () => {
       await assert.rejects(
         validateYupSchema(
           {
-            ...schedule,
-            deliveryPrice: 0,
-            primaryColor: "",
+            ...initialForm,
             ...patch,
           },
           restaurantSettingsFormValidationSchema
@@ -281,18 +304,301 @@ describe("restaurant settings request validation", () => {
   });
 });
 
-describe("restaurant settings color validation", () => {
-  it("allows clearing the color in Formik and sends null", async () => {
-    const values = getRestaurantSettingsFormInitialValues({
+describe("restaurant order settings", () => {
+  it("preserves saved coordinates after undoing manual city or address edits", () => {
+    const initial = getRestaurantSettingsFormInitialValues({
       ...schedule,
-      deliveryPrice: 30_000,
-      primaryColor: null,
+      city: "Москва",
+      address: "ул. Лесная, д. 5",
+      coordinates: [37.58, 55.78],
+    });
+    for (const field of ["city", "address"] as const) {
+      const draft = { ...initial, coordinates: null };
+      draft[field] += "1";
+      assert.deepEqual(getRestaurantSettingsPatch(draft, initial), {
+        [field]: draft[field],
+        coordinates: null,
+      });
+
+      draft[field] = ` ${initial[field]} `;
+      assert.equal(getRestaurantSettingsPatch(draft, initial), null);
+      assert.equal(hasRestaurantSettingsChanges(draft, initial), false);
+      draft.pickupEnabled = false;
+      assert.deepEqual(getRestaurantSettingsPatch(draft, initial), {
+        pickupEnabled: false,
+      });
+    }
+
+    const selected = structuredClone(initial);
+    selected.coordinates = [37.59, 55.79];
+    assert.equal(hasRestaurantSettingsChanges(selected, initial), true);
+    assert.deepEqual(getRestaurantSettingsPatch(selected, initial), {
+      coordinates: selected.coordinates,
+    });
+  });
+
+  it("disables save when reselecting a payment method only changes the order", () => {
+    const form = structuredClone(initialForm);
+    form.paymentMethods = ["card"];
+    assert.equal(hasRestaurantSettingsChanges(form, initialForm), true);
+    form.paymentMethods.push("cash");
+    assert.equal(hasRestaurantSettingsChanges(form, initialForm), false);
+    assert.equal(getRestaurantSettingsPatch(form, initialForm), null);
+  });
+
+  it("ignores hidden delivery drafts for save and keeps them for re-enabling", () => {
+    const initial = { ...initialForm, deliveryEnabled: false };
+    const form = { ...initial, deliveryEnabled: true, deliveryPrice: "200" };
+    assert.equal(hasRestaurantSettingsChanges(form, initial), true);
+    form.deliveryEnabled = false;
+    assert.equal(hasRestaurantSettingsChanges(form, initial), false);
+    assert.equal(getRestaurantSettingsPatch(form, initial), null);
+    assert.equal(
+      hasRestaurantSettingsChanges({ ...form, deliveryPrice: "" }, initial),
+      false
+    );
+    form.deliveryEnabled = true;
+    assert.deepEqual(getRestaurantSettingsPatch(form, initial), {
+      deliveryEnabled: true,
+      deliveryPrice: 20000,
+    });
+  });
+
+  it("keeps price validation available while typing and ignores equivalent prices", async () => {
+    for (const deliveryPrice of ["", ".", "99999999999999999"]) {
+      const form = { ...initialForm, deliveryPrice };
+      assert.equal(hasRestaurantSettingsChanges(form, initialForm), true);
+      await assert.rejects(
+        validateYupSchema(form, restaurantSettingsFormValidationSchema),
+        ValidationError
+      );
+    }
+    assert.equal(
+      hasRestaurantSettingsChanges(
+        { ...initialForm, deliveryPrice: "0.00" },
+        initialForm
+      ),
+      false
+    );
+  });
+
+  it("skips hidden delivery fields even when a draft is incomplete", async () => {
+    const form = {
+      ...initialForm,
+      deliveryEnabled: false,
+      deliveryPrice: "",
+      leadMinutes: -1,
+      intervalMinutes: 60 as const,
+    };
+    await validateYupSchema(form, restaurantSettingsFormValidationSchema);
+    assert.deepEqual(getRestaurantSettingsPatch(form, initialForm), {
+      deliveryEnabled: false,
+    });
+    assert.equal(
+      getRestaurantSettingsPatch(form, {
+        ...initialForm,
+        deliveryEnabled: false,
+      }),
+      null
+    );
+    await assert.rejects(
+      validateYupSchema(
+        { ...form, deliveryEnabled: true },
+        restaurantSettingsFormValidationSchema
+      ),
+      ValidationError
+    );
+    await assert.rejects(
+      validateYupSchema(
+        { ...form, phone: "123" },
+        restaurantSettingsFormValidationSchema
+      ),
+      ValidationError
+    );
+  });
+
+  it("restores delivery drafts on re-enable and saves only visible changes", async () => {
+    const form = {
+      ...initialForm,
+      deliveryEnabled: false,
+      deliveryPrice: "200",
+      leadMinutes: 45,
+      intervalMinutes: 30 as const,
+      pickupEnabled: false,
+    };
+    assert.deepEqual(getRestaurantSettingsPatch(form, initialForm), {
+      deliveryEnabled: false,
+      pickupEnabled: false,
+    });
+    form.deliveryEnabled = true;
+    await validateYupSchema(form, restaurantSettingsFormValidationSchema);
+    assert.deepEqual(getRestaurantSettingsPatch(form, initialForm), {
+      deliveryPrice: 20000,
+      leadMinutes: 45,
+      intervalMinutes: 30,
+      pickupEnabled: false,
+    });
+  });
+
+  it("serializes only changes, preserving zero, false and explicit resets", async () => {
+    const initial = getRestaurantSettingsFormInitialValues({
+      ...schedule,
+      city: "Москва",
+      address: "ул. Лесная, д. 5",
+      coordinates: [37.58, 55.78],
+      phone: "+79991234567",
+      deliveryPrice: 50_025,
     });
 
+    assert.equal(initial.deliveryPrice, 500.25);
+    assert.deepEqual(
+      getRestaurantSettingsPatch(
+        {
+          ...initial,
+          paymentMethods: ["card", "cash"],
+          deliveryPrice: "500.25",
+        },
+        initial
+      ),
+      null
+    );
+    const form = {
+      ...initial,
+      city: " Москва ",
+      address: " ул. Лесная, д. 7 ",
+      coordinates: null,
+      phone: "",
+      pickupEnabled: false,
+      deliveryPrice: "0",
+    };
+    await validateYupSchema(form, restaurantSettingsFormValidationSchema);
+    const patch = getRestaurantSettingsPatch(form, initial);
+    assert.deepEqual(patch, {
+      address: "ул. Лесная, д. 7",
+      coordinates: null,
+      phone: null,
+      pickupEnabled: false,
+      deliveryPrice: 0,
+    });
+    assert.deepEqual(
+      await updateRestaurantSettingsRequestSchema.validate(patch),
+      patch
+    );
+  });
+
+  it("clears blank contacts without resetting omitted fields", async () => {
+    const form = {
+      ...initialForm,
+      city: "  ",
+      phone: "",
+      address: " ",
+      addressComment: "",
+    };
+    await validateYupSchema(form, restaurantSettingsFormValidationSchema);
+    assert.deepEqual(
+      await updateRestaurantSettingsRequestSchema.validate({
+        city: form.city,
+        phone: form.phone,
+        address: form.address,
+      }),
+      { city: null, phone: null, address: null }
+    );
+    assert.equal(getRestaurantSettingsPatch(form, initialForm), null);
+  });
+
+  it("accepts manual addresses and normalizes contacts without accepting tenant or raw DB fields", async () => {
+    assert.deepEqual(
+      await validateRequestData(
+        {
+          city: " Казань  ",
+          address: " ул. Баумана, 1 ",
+          addressComment: "  ",
+          phone: " +79991234567 ",
+          pickupEnabled: false,
+          paymentMethods: ["cash"],
+          restaurantId: "another",
+          longitude: 30,
+          latitude: 40,
+        },
+        updateRestaurantSettingsRequestSchema
+      ),
+      {
+        city: "Казань",
+        address: "ул. Баумана, 1",
+        addressComment: null,
+        phone: "+79991234567",
+        pickupEnabled: false,
+        paymentMethods: ["cash"],
+      }
+    );
+  });
+
+  it("rejects malformed contacts, coordinates, times, switches and payment selections in both schemas", async () => {
+    for (const patch of [
+      { city: 12 },
+      { city: "123" },
+      { address: "ул. Лесная" },
+      { address: ["ул. Лесная, д. 5"] },
+      { address: {} },
+      { phone: "+7999" },
+      { addressComment: "а".repeat(501) },
+      { coordinates: [0] },
+      { coordinates: [0, 0, 0] },
+      { coordinates: [181, 0] },
+      { coordinates: [0, -91] },
+      { coordinates: ["1", 2] },
+      { coordinates: [null, 0] },
+      { deliveryEnabled: "false" },
+      { pickupEnabled: 1 },
+      { paymentMethods: [] },
+      { paymentMethods: ["card", "card"] },
+      { paymentMethods: ["online"] },
+      { paymentMethods: "cash" },
+      { paymentMethods: [null] },
+    ]) {
+      await assert.rejects(
+        validateRequestData(patch, updateRestaurantSettingsRequestSchema),
+        { status: 400 }
+      );
+      await assert.rejects(
+        validateYupSchema(
+          { ...initialForm, ...patch },
+          restaurantSettingsFormValidationSchema
+        ),
+        ValidationError
+      );
+    }
+  });
+
+  it("rejects empty updates and ignores deferred settings", async () => {
+    const deferred = {
+      deliveryMinOrder: 100,
+      pickupMinOrder: 200,
+      pickupPrepMinutes: 20,
+      freeDeliveryFrom: 300,
+      timeZone: "UTC",
+    };
+    assert.deepEqual(
+      await updateRestaurantSettingsRequestSchema.validate({
+        ...deferred,
+        deliveryEnabled: false,
+      }),
+      { deliveryEnabled: false }
+    );
+    for (const patch of [{}, { restaurantId: "other" }, deferred]) {
+      await assert.rejects(
+        updateRestaurantSettingsRequestSchema.validate(patch)
+      );
+    }
+  });
+});
+
+describe("restaurant settings color validation", () => {
+  it("allows clearing the color in Formik and sends null", async () => {
+    const initial = { ...initialForm, primaryColor: "#123456" };
+    const values = { ...initial, primaryColor: "" };
     await validateYupSchema(values, restaurantSettingsFormValidationSchema);
-    assert.deepEqual(getRestaurantSettingsRequest(values), {
-      ...schedule,
-      deliveryPrice: 30_000,
+    assert.deepEqual(getRestaurantSettingsPatch(values, initial), {
       primaryColor: null,
     });
   });
@@ -328,7 +634,7 @@ describe("restaurant settings color validation", () => {
 
     await assert.rejects(
       validateYupSchema(
-        { ...schedule, deliveryPrice: 300, primaryColor: "#123" },
+        { ...initialForm, deliveryPrice: 300, primaryColor: "#123" },
         restaurantSettingsFormValidationSchema
       ),
       message

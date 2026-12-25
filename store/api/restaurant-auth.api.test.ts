@@ -5,7 +5,7 @@ import {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "axios";
-import { createWorkingWeek } from "@/app/api/settings/restaurant-settings.fixtures";
+import { createRestaurantSettings } from "@/app/api/settings/restaurant-settings.fixtures";
 import {
   getRestaurantSettingsFormInitialValues,
   getRestaurantSettingsPatch,
@@ -46,13 +46,7 @@ describe("restaurant RTK Query session", () => {
       restaurantSettingsMutationOptions.fixedCacheKey
     );
     const pending = Promise.withResolvers<void>();
-    const settings = {
-      workingHours: createWorkingWeek(),
-      intervalMinutes: 15,
-      leadMinutes: 30,
-      deliveryPrice: 10000,
-      primaryColor: null,
-    };
+    const settings = { ...createRestaurantSettings(), deliveryPrice: 10000 };
     restaurantClient.defaults.adapter = async (config) => {
       if (config.method === "patch") {
         await pending.promise;
@@ -66,7 +60,7 @@ describe("restaurant RTK Query session", () => {
       await first.unwrap();
       const save = store.dispatch(
         updateRestaurantSettings.initiate(
-          { leadMinutes: 60 },
+          { leadMinutes: 60, pickupEnabled: false, paymentMethods: ["card"] },
           restaurantSettingsMutationOptions
         )
       );
@@ -99,6 +93,8 @@ describe("restaurant RTK Query session", () => {
         )
         .unwrap();
       assert.equal(updated.leadMinutes, 60);
+      assert.equal(updated.pickupEnabled, false);
+      assert.deepEqual(updated.paymentMethods, ["card"]);
       assert.equal(updated.deliveryPrice, 15000);
     } finally {
       pending.resolve();

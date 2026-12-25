@@ -281,6 +281,20 @@ read or update them through `SETTINGS_MANAGE`. The delivery price is stored on
 the tenant-root `Restaurant` in integer kopecks and is always loaded and updated
 through `getRestaurantDb` using the restaurant id from the verified session.
 
+Each restaurant has one physical location. City, address, address comment,
+phone and coordinates are optional. The admin API uses `coordinates` in
+`[longitude, latitude]` order, or null to clear both columns. The form clears
+coordinates when the owner edits the city or types an address manually.
+DaData suggestions use `NEXT_PUBLIC_DADATA_API_KEY` when configured.
+
+Delivery and pickup are independently enabled by default.
+Payment methods default to cash and card on receipt,
+with at least one selection required. PATCH leaves omitted fields unchanged.
+The new settings are admin-only for now.
+
+Run `node --env-file=.env --import tsx --test app/api/settings/restaurant-settings.integration.ts`
+against the migrated local database to check persistence and tenant isolation.
+
 The same row stores `workingHours` as seven JSON entries in Day.js weekday
 order (Sunday = 0). Each has `open` and `close` in HH:mm and a `closed` flag.
 Null means no working hours have been configured. Checkout offers no slots

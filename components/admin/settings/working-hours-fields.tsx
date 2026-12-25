@@ -3,30 +3,22 @@
 import { IconClock } from "@tabler/icons-react";
 import { useFormikContext } from "formik";
 
-import type { RestaurantScheduleSettings } from "@/api-contracts/restaurant-settings";
-import {
-  Button,
-  CheckboxField,
-  InputField,
-  SelectField,
-} from "@/components/ui";
+import { Button, CheckboxField, InputField } from "@/components/ui";
 import { cn } from "@/lib/class-names";
 import { deliveryDayCount } from "@/lib/delivery-time";
 
-import {
-  deliveryIntervalOptions,
-  getWeekFromFirstDay,
-  workingTimeFields,
-  workingWeek,
-} from "./config";
+import { getWeekFromFirstDay, workingTimeFields, workingWeek } from "./config";
 import { SettingsSectionHeading } from "./settings-section-heading";
-import type { WorkingHoursFieldsProps } from "./types";
+import type {
+  RestaurantSettingsFormValues,
+  SettingsFieldsProps,
+} from "./types";
 
 const rowLayout = "gap-sm @xl:grid-cols-[9rem_1fr_1fr_8rem]";
 
-export const WorkingHoursFields = ({ disabled }: WorkingHoursFieldsProps) => {
+export const WorkingHoursFields = ({ disabled }: SettingsFieldsProps) => {
   const { values, setFieldValue } =
-    useFormikContext<RestaurantScheduleSettings>();
+    useFormikContext<RestaurantSettingsFormValues>();
   const copiedWeek = getWeekFromFirstDay(values.workingHours);
 
   return (
@@ -90,23 +82,6 @@ export const WorkingHoursFields = ({ disabled }: WorkingHoursFieldsProps) => {
             </div>
           );
         })}
-      </div>
-      <div className="gap-md grid max-w-3xl sm:grid-cols-2">
-        <SelectField
-          label="Интервал доставки"
-          name="intervalMinutes"
-          data={deliveryIntervalOptions}
-          disabled={disabled}
-          allowDeselect={false}
-        />
-        <InputField
-          name="leadMinutes"
-          label="Минимальное время доставки, мин"
-          type="number"
-          min={0}
-          step={1}
-          disabled={disabled}
-        />
       </div>
       <p className="text-body-sm text-muted">
         Предзаказ доступен на {deliveryDayCount} дней, включая сегодня.

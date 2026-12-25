@@ -43,7 +43,3 @@ export function hasNamedProductVariants(
     )
   );
 }
-
-export function hasUniqueIds(ids?: readonly string[]): boolean {
-  return !ids || new Set(ids).size === ids.length;
-}

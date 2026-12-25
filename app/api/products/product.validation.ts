@@ -20,10 +20,10 @@ import {
   PRODUCT_VARIANTS_REQUIRED_MESSAGE,
   createSortOrderSchema,
   hasNamedProductVariants,
-  hasUniqueIds,
   productBadgeSchema,
   productDiscountPercentSchema,
 } from "@/lib/validation/catalog";
+import { hasUniqueIds } from "@/lib/validation/common";
 import * as yup from "yup";
 
 const nullableTextSchema = (maxLength: number, message: string) =>
